@@ -1,11 +1,10 @@
 // ─────────────────────────────────────────────────────────────
 // Territoires (phase 3) : prospérité des localités, relevés hebdomadaires, déménagements.
 // ─────────────────────────────────────────────────────────────
-import { isHiring } from './economy';
+import { isHiring, localPrices } from './economy';
 import { logEvent } from './events';
 import { chance } from './rng';
 import { toDate } from './time';
-import { localPrices } from './sim';
 import type { GameState, Settlement } from './types';
 import { businessesIn, clamp, fullName, hasTrait, locationsIn, residents, roadPath } from './util';
 

@@ -6,10 +6,10 @@
 // sans héritier. Tout repose sur la compétence réelle, l'ancienneté et la
 // relation avec le patron.
 // ─────────────────────────────────────────────────────────────
+import { finish } from './kernel';
 import { MIN_SKILL_FOR_DAYWORK, SKILL_NAMES, WORK_SKILL } from './data';
 import { P, reserveFor, transferMoney } from './economy';
 import { logEvent } from './events';
-import { finish } from './player';
 import { getRelation, modifyRelation } from './social';
 import { rand } from './rng';
 import { xpForNextLevel } from './skills';

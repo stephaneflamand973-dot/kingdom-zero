@@ -2,26 +2,25 @@
 // Actions de pouvoir du joueur (phase 4) : embuscades et arrestations au tour par tour,
 // requêtes auprès des seigneurs, service dans la garnison, dénonciations.
 // ─────────────────────────────────────────────────────────────
+import { advanceTime, finish, guard, killCharacter, registerTravel } from './kernel';
 import { applyStance, applyWounds, exchange, fighterOf, type Fighter, type Stance } from './combat';
 import { boutAction } from './tourney';
 import { commandBonus } from './mastery';
-import { ITEMS, ITEM_IDS } from './data';
-import { P, transferItem, transferMoney } from './economy';
+import { ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
+import { P, recordPrices, transferItem, transferMoney } from './economy';
 import { getEvent, logEvent } from './events';
 import { ambushRisk, freeMembers, gangsOnRoad } from './gangs';
 import { addWanted, arrestNpc, jail, payBounty, wantedFor } from './justice';
 import { activeWar } from './nobility';
 import { houseOf, joinOrg, orgList, orgsOf } from './orgs';
-import { canWork, dayWageOffer, finish, guard, work } from './player';
+import { canWork, dayWageOffer, work } from './player';
 import { chance, rand } from './rng';
-import { advanceTime, killCharacter, recordPrices } from './sim';
 import { compatibility, getRelation, modifyRelation } from './social';
 import { kin, PREGNANCY_DAYS, wed } from './family';
 import { MIN_PER_DAY, formatDuration } from './time';
 import type { ActionResult, Character, GameState, Organization } from './types';
 import { activeContract, jobOffer, signContract } from './contracts';
 import { ownedBusinesses } from './finance';
-import { SOLDIER_PAY } from './nobility';
 import { ownerFlow, reserveFor } from './economy';
 import { businessesIn, charactersAt, clamp, fullName, hereSettlement, player, qty, roadPath, settlementIdOf } from './util';
 import { toDate } from './time';
@@ -689,3 +688,7 @@ export function designateHeir(state: GameState, id: string | undefined): ActionR
   finish(state, player(state), 30);
   return { ok: true, message: `Testament rédigé : ${fullName(c)} sera ton héritier principal et le premier à pouvoir reprendre ta lignée${c.age < 14 ? ' (une fois majeur)' : ''}.`, minutes: 30 };
 }
+
+
+// les embuscades en voyage se branchent sur le noyau (le déplacement du joueur ne dépend pas de ce module)
+registerTravel(rollTravelAmbush);

@@ -6,12 +6,13 @@
 // est payée par le donneur sur ses propres deniers, et une parole non tenue
 // abîme la confiance.
 // ─────────────────────────────────────────────────────────────
+import { finish, guard } from './kernel';
 import { ITEMS } from './data';
 import { P, transferItem, transferMoney } from './economy';
-import { logEvent } from './events';
+import { chronicle, logEvent } from './events';
 import { kin } from './family';
 import { ownedBusinesses } from './finance';
-import { finish, guard, talk } from './player';
+import { talk } from './player';
 import { getRelation, modifyRelation, reputation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Character, GameState, ItemId, Quest, QuestKind } from './types';
@@ -63,12 +64,6 @@ export function socialRank(state: GameState, c: Character = state.characters[sta
 }
 
 // ── Chronique de la lignée ───────────────────────────────────
-
-export function chronicle(state: GameState, text: string): void {
-  state.chronicle ??= [];
-  state.chronicle.push({ time: state.time, generation: state.dynasty?.generation ?? 1, text });
-  if (state.chronicle.length > 400) state.chronicle.shift();
-}
 
 const CHRONICLED = new Set(['wedding', 'birth', 'title', 'founding', 'sale', 'inheritance', 'succession', 'death', 'arrest', 'jail']);
 

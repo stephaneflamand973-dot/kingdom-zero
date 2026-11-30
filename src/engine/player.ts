@@ -3,44 +3,28 @@
 // 2) modifie l'état, 3) consomme du temps simulé (le monde avance).
 // Une action refusée ne consomme pas de temps et ne modifie rien.
 // ─────────────────────────────────────────────────────────────
+import { advanceTime, eatFood, finish, guard, travelEncounter } from './kernel';
 import { ITEMS, MIN_SKILL_FOR_DAYWORK, RECIPES, WORK_SKILL, SKILL_NAMES } from './data';
 import { attemptTheft } from './crime';
-import { outputCap, P, priceForCharacter, trade, tradeRefusal, transferItem, transferMoney } from './economy';
+import { outputCap, P, priceForCharacter, recordPrices, trade, tradeRefusal, transferItem, transferMoney } from './economy';
 import { learnEvent, logEvent } from './events';
 import { fem, greeting, refusalText } from './narrative';
 import { activeLoans, businessInTrouble, createLoan, loanTerms, ownedBusinesses, repay } from './finance';
 import { acceptOrder, activeContract, deliverOrder, resign, signContract } from './contracts';
 import { festivalAt, festivalTonight, serveFestivalAle } from './society';
-import { rollTravelAmbush } from './playerPower';
 import { carryCapacity, weightOf } from './trade';
 import { buyProperty, deposit, hasAccess, leaveProperty, propertiesAt, rentProperty, withdraw } from './property';
 import { buyBusinessAsPlayer, foundAsPlayer, manage, sellBusinessAsPlayer, type OwnerOrder } from './enterprise';
 import { WEIGHT } from './data';
-import { eat as eatFood } from './npc';
 import { chance, rand, randInt } from './rng';
-import { advanceTime, recordPrices } from './sim';
 import { gainXp } from './skills';
 import { applyBeliefEffect, getRelation, modifyRelation, shareRumor } from './social';
 import { formatDuration, minutesUntilHour, toDate } from './time';
 import type { ActionResult, Business, BusinessKind, Character, GameState, ItemId, SkillId } from './types';
-import { charactersAt, clamp, fullName, hasTrait, isOpen, player, qty, travelMinutes , businessesAt, businessSettlement, settlementIdOf } from './util';
+import { charactersAt, clamp, fullName, hasTrait, isOpen, player, qty, travelMinutes, businessesAt, businessSettlement, settlementIdOf } from './util';
 
 const ok = (message: string, minutes: number, eventIds?: string[]): ActionResult => ({ ok: true, message, minutes, eventIds });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
-
-export function finish(state: GameState, p: Character, minutes: number): void {
-  advanceTime(state, minutes);
-  if (p.alive) p.activity = { kind: 'idle', locationId: p.locationId, since: state.time, note: 'Libre' };
-}
-
-export function guard(state: GameState): ActionResult | null {
-  if (state.gameOver) return no('La partie est terminée.');
-  if (state.pendingSuccession) return no('Choisis d’abord qui reprend le flambeau.');
-  if (state.encounter) return no('Tu dois d’abord régler la rencontre en cours.');
-  const p = player(state);
-  if ((p.jailedUntil ?? 0) > state.time) return no('Tu es en prison.');
-  return null;
-}
 
 // ── Déplacement ─────────────────────────────────────────────
 
@@ -51,7 +35,7 @@ export function moveTo(state: GameState, locationId: string): ActionResult {
   if (p.locationId === locationId) return no('Tu y es déjà.');
   const minutes = travelMinutes(state, p.locationId, locationId);
   // Sur les routes, des brigands peuvent surgir (phase 4)
-  const ambush = rollTravelAmbush(state, p.locationId, locationId, minutes);
+  const ambush = travelEncounter(state, p.locationId, locationId, minutes);
   if (ambush) return ambush;
   p.activity = { kind: 'travel', locationId: p.locationId, since: state.time, note: `En route vers ${state.locations[locationId].name}` };
   p.locationId = locationId;

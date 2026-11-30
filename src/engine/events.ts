@@ -52,3 +52,10 @@ export function pruneEvents(state: GameState): void {
     c.knownEvents = c.knownEvents.filter(eid => keepN.has(eid));
   }
 }
+
+/** Chronique de la lignée du joueur (déplacée de quests.ts). */
+export function chronicle(state: GameState, text: string): void {
+  state.chronicle ??= [];
+  state.chronicle.push({ time: state.time, generation: state.dynasty?.generation ?? 1, text });
+  if (state.chronicle.length > 400) state.chronicle.shift();
+}

@@ -4,6 +4,7 @@ export * from './data';
 export * from './util';
 export * from './economy';
 export * from './social';
+export * from './kernel';
 export * from './sim';
 export * from './player';
 export * from './world';

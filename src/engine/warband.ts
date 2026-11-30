@@ -5,20 +5,17 @@
 // hommes d'armes (payés chaque jour, ils le suivent, combattent à ses
 // côtés et peuvent être menés à la bataille pour une maison en guerre).
 // ─────────────────────────────────────────────────────────────
+import { finish, guard, killCharacter } from './kernel';
 import { commandExtra } from './mastery';
 import { applyWounds, autoBattle, fighterOf, type Fighter } from './combat';
-import { ITEMS, ITEM_IDS } from './data';
+import { ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
 import { fireEmployee, P, transferMoney } from './economy';
-import { logEvent } from './events';
+import { chronicle, logEvent } from './events';
 import { freeMembers, lawOnRoad } from './gangs';
 import { addWanted } from './justice';
-import { houseOf, isJailed, joinOrg, leaveOrg, orgsOf, soldiersOf } from './orgs';
-import { SOLDIER_PAY } from './nobility';
+import { houseOf, houseOfPlayer, isJailed, joinOrg, leaveOrg, orgsOf, soldiersOf } from './orgs';
 import { roadPath } from './util';
-import { finish, guard } from './player';
-import { chronicle } from './quests';
 import { chance } from './rng';
-import { killCharacter } from './sim';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Character, GameState, Organization } from './types';
@@ -74,15 +71,6 @@ export function leaveGang(state: GameState): ActionResult {
 }
 
 /** Part hebdomadaire du joueur sur le trésor de la bande (appelée après le partage entre PNJ). */
-export function playerGangShare(state: GameState, g: Organization): number {
-  const p = state.characters[state.playerId];
-  if (!p?.alive || !g.members.includes(p.id) || isJailed(state, p)) return 0;
-  const share = Math.floor(g.treasury / (2 * Math.max(2, g.members.length))) * (g.leaderId === p.id ? 2 : 1); // le chef : double part
-  if (share <= 0 || !transferMoney(state, P.o(g.id), P.c(p.id), share)) return 0;
-  logEvent(state, { type: 'dividend', actorId: p.id, importance: 2, text: `Ta part du butin de ${g.name} : ${share} d.`, witnesses: [p.id] });
-  return share;
-}
-
 /** Guetter la route avec la bande : s'il passe une caravane, on l'attaque. */
 export function gangRaid(state: GameState): ActionResult {
   const g0 = guard(state); if (g0) return g0;
@@ -330,10 +318,6 @@ export function challengeGangLeader(state: GameState): ActionResult {
 }
 
 export const HOUSE_FOUNDING = 400;
-
-export function houseOfPlayer(state: GameState): Organization | undefined {
-  return Object.values(state.orgs).find(o => o.kind === 'house' && !o.dissolved && o.leaderId === state.playerId);
-}
 
 /** Fonder sa maison : il faut un titre (écuyer ou conseiller) et 400 d pour son trésor. */
 export function foundHouse(state: GameState): ActionResult {

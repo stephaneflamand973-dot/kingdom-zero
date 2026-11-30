@@ -4,6 +4,7 @@
 // franchie (résolution horaire), puis à chaque frontière de jour.
 // `processedHours` garantit qu'une heure n'est jamais simulée deux fois.
 // ─────────────────────────────────────────────────────────────
+import { killCharacter, registerSimulation } from './kernel';
 import { dissolve } from './orgs';
 import { dailyRetinue } from './warband';
 import { dailyLifestyle, weeklyArming } from './gear';
@@ -11,17 +12,17 @@ import { learningRate } from './career';
 import { cleanupQuests, dailyChronicle, dailyQuests } from './quests';
 import { npcApproaches } from './approaches';
 import { weeklyPatronage } from './family';
-import { dailyIncidents, epidemicFactor, grainConvoy, hasIncident, hospice, processConvoys, weeklyPublicWorks, weeklyStewardship } from './incidents';
+import { dailyIncidents, grainConvoy, hospice, processConvoys, weeklyPublicWorks, weeklyStewardship } from './incidents';
 import { RECIPES, WORK_ENERGY_COST, WORK_SKILL, WORK_ATTR, FIRST_NAMES_F, FIRST_NAMES_M, LAST_NAMES } from './data';
-import { askPrice, isHiring, laborMultiplier, manageBusiness, P, payWage, runProduction, transferItem, transferMoney, weeklyWageReview, totalMoney, referencePrice, fireEmployee } from './economy';
+import { askPrice, isHiring, laborMultiplier, manageBusiness, P, payWage, runProduction, transferItem, transferMoney, weeklyWageReview, totalMoney, referencePrice, fireEmployee, recordPrices } from './economy';
 import { logEvent, pruneEvents } from './events';
 import { maxWorkHours, npcDecide } from './npc';
 import { chance, pick, randInt } from './rng';
 import { gainXp } from './skills';
 import { modifyRelation, socialHour } from './social';
-import { MIN_PER_DAY, MIN_PER_HOUR, START_OFFSET_MIN, toDate, DAYS_PER_YEAR } from './time';
+import { MIN_PER_DAY, toDate, DAYS_PER_YEAR } from './time';
 import type { Character, GameState, Inventory, ItemId } from './types';
-import { addItem, aliveCharacters, allBusinesses, businessesIn, businessSettlement, clamp, fullName, hasTrait, hereSettlement, homeSettlement, locationsIn, manorOf, newId, npcs, qty, residents, settlementIdOf, hasWork } from './util';
+import { addItem, aliveCharacters, allBusinesses, businessesIn, businessSettlement, clamp, epidemicFactor, fullName, hasIncident, hasTrait, hasWork, hereSettlement, homeSettlement, locationsIn, manorOf, newId, npcs, qty, residents, settlementIdOf } from './util';
 import { merchantsPlanTrips, processCaravans } from './trade';
 import { collectRents } from './property';
 import { weeklyTerritories } from './territory';
@@ -40,27 +41,6 @@ import { ITEM_IDS } from './data';
 
 export const HUNGER_PER_HOUR = 4;
 export const HEAD_TAX = 3;
-
-export function absoluteHour(time: number): number {
-  return Math.floor((time + START_OFFSET_MIN) / MIN_PER_HOUR);
-}
-
-/** Avance le temps de `minutes` et simule chaque heure franchie une seule fois. */
-export function advanceTime(state: GameState, minutes: number): number {
-  if (minutes < 0) throw new Error('Le temps ne recule pas');
-  const end = state.time + minutes;
-  let ticks = 0;
-  while (!state.gameOver && !state.pendingSuccession) {
-    const nextBoundary = (state.processedHours + 1) * MIN_PER_HOUR - START_OFFSET_MIN;
-    if (nextBoundary > end) break;
-    state.time = nextBoundary;
-    state.processedHours += 1;
-    hourTick(state);
-    ticks++;
-  }
-  if (!state.gameOver && !state.pendingSuccession) state.time = end;
-  return ticks;
-}
 
 // ── Besoins physiologiques ──────────────────────────────────
 
@@ -210,16 +190,6 @@ export function hourTick(state: GameState): void {
   if (pl.alive && !state.observer && state.locations[pl.locationId]?.kind !== 'road') recordPrices(state, settlementIdOf(state, pl.locationId));
 
   if (d.hour === 0) dayTick(state);
-}
-
-export function localPrices(state: GameState, settlementId: string): Partial<Record<ItemId, number>> {
-  const prices: Partial<Record<ItemId, number>> = {};
-  for (const it of ITEM_IDS) { const p = referencePrice(state, it, settlementId); if (p !== undefined) prices[it] = p; }
-  return prices;
-}
-
-export function recordPrices(state: GameState, settlementId: string): void {
-  state.priceBook[settlementId] = { day: toDate(state.time).day, prices: localPrices(state, settlementId) };
 }
 
 // ── Jour ─────────────────────────────────────────────────────
@@ -402,7 +372,7 @@ function snapshot(state: GameState): void {
 
 // ── Mort et succession ──────────────────────────────────────
 
-export function killCharacter(state: GameState, c: Character, cause: string): void {
+function die(state: GameState, c: Character, cause: string): void {
   if (!c.alive) return;
   c.alive = false;
   c.health = 0;
@@ -564,3 +534,7 @@ function migrant(state: GameState, settlementId: string, sex: 'M' | 'F', ages: [
 }
 
 export { maxWorkHours };
+
+
+// la simulation se branche sur le noyau : boucle horaire et traitement des décès
+registerSimulation(hourTick, die);

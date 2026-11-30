@@ -4,13 +4,12 @@
 import { ITEMS, PROFESSION_BY_BUSINESS, SKILL_NAMES, WORK_SKILL } from './data';
 import { askPrice, fireEmployee, P, reserveFor, trade, transferItem, transferMoney } from './economy';
 import { recordIOU } from './finance';
-import { getEvent, logEvent } from './events';
+import { chronicle, getEvent, logEvent } from './events';
 import { fem, refusalText } from './narrative';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, Grade, ItemId, JobContract, SupplyOrder } from './types';
 import { careerReview, GRADE_NAMES, gradeWage, hiringGrade, journeymanSkill } from './career';
-import { chronicle } from './quests';
 import { gainXp } from './skills';
 import { businessesIn, fullName, newId, player, qty, settlementIdOf } from './util';
 

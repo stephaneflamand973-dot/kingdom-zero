@@ -34,6 +34,8 @@ Aucune clé API, aucun service externe : tout tourne localement (polices embarqu
 ```
 src/engine/        moteur pur TypeScript — aucune dépendance à React, testable seul
   types.ts         modèles de données (état 100 % JSON sérialisable)
+  kernel.ts        noyau : le temps qui passe (advanceTime), la mort (killCharacter), finish/guard des
+                   actions, le repas ; sim.ts et playerPower.ts s'y branchent au chargement
   rng.ts           PRNG déterministe (mulberry32), état sauvegardé dans GameState
   time.ts          calendrier : heures, jours, semaines, saisons (28 j), années
   data.ts          tables de règles : biens, recettes, compétences, traits
@@ -777,6 +779,28 @@ propriétaire de la page ne peut pas le lire.
 - **Sans espace en ligne** (page ouverte hors de claude.ai, ou visiteur non connecté), tout fonctionne comme avant :
   le menu Partie l'indique. Le fichier téléchargé reste une copie de plus, que l'on garde soi-même.
 - Code : `src/ui/cloud.ts` ; tests : `tests/cloud.test.ts`.
+
+## Architecture sans boucle d'imports
+
+Une carte du code a montré que 26 des 39 modules du moteur s'importaient en boucle : chacun pouvait
+rejoindre tous les autres. Le jeu fonctionnait, car les fonctions ne s'appellent qu'en cours de partie, mais
+l'ordre de chargement était fragile et aucun de ces modules ne se testait seul. Le moteur n'a plus aucune boucle :
+chaque module ne dépend que de modules plus bas que lui.
+
+- **Un noyau** (`kernel.ts`) porte ce que tout le monde appelle : `advanceTime`, `killCharacter`, `finish`,
+  `guard` et le repas (`eatFood`). Il ne dépend que des types, des données et des utilitaires. La simulation
+  (`sim.ts`) y branche au chargement sa boucle horaire et son traitement des décès, et `playerPower.ts` les
+  embuscades de voyage. On importe donc le moteur par son index, comme le font déjà l'interface et les tests.
+- **Des fonctions rangées à leur place** :
+  - `localPrices` et `recordPrices` (relevés de prix) passent dans `economy` ;
+  - `chronicle` dans `events` ;
+  - `houseOfPlayer` dans `orgs`, et `playerGangShare` dans `gangs` ;
+  - `SOLDIER_PAY` dans `data` ;
+  - les lectures des aléas (`activeIncidents`, `hasIncident`, `incidentYield`, `incidentPrice`,
+    `epidemicFactor`) et `jobless` dans `util` ;
+  - `businessesForSale` dans `enterprise`.
+- **Rien ne change dans le jeu** : mêmes 202 tests verts, et une simulation de 16 ans donne exactement le même
+  monde qu'avant, au chiffre près.
 
 ## État réel du développement
 

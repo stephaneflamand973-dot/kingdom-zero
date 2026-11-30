@@ -1,5 +1,5 @@
 import { toDate } from './time';
-import type { Business, Character, GameState, Inventory, ItemId, Location, Road, Settlement } from './types';
+import type { Business, Character, GameState, Incident, IncidentKind, Inventory, ItemId, Location, Road, Settlement } from './types';
 
 export const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -148,4 +148,35 @@ export function hasWork(state: GameState, settlementId: string, id: import('./ty
   if (!st?.works) return false;
   const day = toDate(state.time).day;
   return st.works.some(w => w.id === id && w.ready <= day);
+}
+
+// ── Aléas en cours (déplacés de incidents.ts : simples lectures de l'état) ──
+
+export function activeIncidents(state: GameState, settlementId?: string): Incident[] {
+  const day = toDate(state.time).day;
+  return (state.incidents ?? []).filter(i => i.fromDay <= day && i.toDay >= day && (!settlementId || i.settlementId === settlementId));
+}
+export function hasIncident(state: GameState, settlementId: string, kind: IncidentKind): boolean {
+  return activeIncidents(state, settlementId).some(i => i.kind === kind);
+}
+
+/** Multiplicateur de rendement des fermes dû aux aléas. */
+export function incidentYield(state: GameState, b: Business): number {
+  if (b.kind !== 'farm' || !state.incidents?.length) return 1;
+  const sid = settlementIdOf(state, b.locationId);
+  return hasIncident(state, sid, 'secheresse') ? 0.55 : hasIncident(state, sid, 'recolte') ? 1.4 : 1;
+}
+/** Multiplicateur de prix de vente (la foire fait jouer la concurrence). */
+export function incidentPrice(state: GameState, b: Business): number {
+  if (!state.incidents?.length) return 1;
+  return hasIncident(state, settlementIdOf(state, b.locationId), 'foire') ? 0.9 : 1;
+}
+export function epidemicFactor(state: GameState, settlementId: string): number {
+  return state.incidents?.length && hasIncident(state, settlementId, 'epidemie') ? 5 : 1;
+}
+
+export function jobless(state: GameState, sid: string) {
+  return residents(state, sid).filter(c => !c.employerId && !c.masterId && c.age >= 16 && c.age < 60 && c.sick === 0
+    && c.profession !== 'seigneur' && c.profession !== 'soldat' && (c.jailedUntil ?? 0) <= state.time
+    && !state.businessOrder.some(id => state.businesses[id].ownerId === c.id));
 }

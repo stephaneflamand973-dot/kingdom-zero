@@ -2,11 +2,11 @@
 // Familles et générations (phase 5) : anniversaires, cour, mariage, naissances, enfance,
 // succession (dettes, partage, biens, tutelle des orphelins) et continuité de la lignée du joueur.
 // ─────────────────────────────────────────────────────────────
+import { eatFood as eat } from './kernel';
 import { FIRST_NAMES_F, FIRST_NAMES_M, ITEM_IDS } from './data';
 import { askPrice, P, trade, transferItem, transferMoney } from './economy';
 import { logEvent } from './events';
 import { ownedBusinesses } from './finance';
-import { eat } from './npc';
 import { orgList, orgsOf } from './orgs';
 import { chance, pick, rand, randInt } from './rng';
 import { compatibility, getRelation, modifyRelation } from './social';

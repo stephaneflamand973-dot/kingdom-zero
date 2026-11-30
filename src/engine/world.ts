@@ -1,9 +1,10 @@
 // Génération du monde initial : la région de Valcendre (phase 3 : trois localités reliées par des routes).
 // La composition est fixe (pour des tests stables) ; les détails varient avec la graine.
+import { recordPrices } from './economy';
+import { absoluteHour } from './kernel';
 import { applyStartingPerks } from './perks';
 import type { AttrId, Business, BusinessKind, Character, GameState, Inventory, ItemId, Location, OrgRole, Organization, PlayerSetup, ProfessionId, Property, Settlement, SkillId, TraitId } from './types';
 import { randInt } from './rng';
-import { absoluteHour, recordPrices } from './sim';
 import { modifyRelation } from './social';
 import { initialAmbition } from './society';
 import { birthDayFor, seedFamilies } from './family';

@@ -3,7 +3,7 @@
 // sur les routes, rançonne les commerces et saccage ceux qui refusent.
 // Les autorités n'en savent que ce que les victimes et les témoins rapportent.
 // ─────────────────────────────────────────────────────────────
-import { playerGangShare } from './warband';
+import { killCharacter } from './kernel';
 import { applyWounds, autoBattle, fighterOf } from './combat';
 import { ITEMS, ITEM_IDS } from './data';
 import { P, transferMoney } from './economy';
@@ -11,7 +11,6 @@ import { getEvent, logEvent } from './events';
 import { addWanted } from './justice';
 import { houseOf, isJailed, joinOrg, orgList } from './orgs';
 import { chance, rand } from './rng';
-import { killCharacter } from './sim';
 import { modifyRelation, getRelation } from './social';
 import { toDate } from './time';
 import type { Character, GameState, Organization, Road } from './types';
@@ -189,3 +188,12 @@ export function lordKnowsAmbushes(state: GameState, house: Organization): string
     .map(e => e!.locationId!).filter(Boolean);
 }
 
+/** Part du butin du joueur, versée chaque lundi (déplacée de warband.ts). */
+export function playerGangShare(state: GameState, g: Organization): number {
+  const p = state.characters[state.playerId];
+  if (!p?.alive || !g.members.includes(p.id) || isJailed(state, p)) return 0;
+  const share = Math.floor(g.treasury / (2 * Math.max(2, g.members.length))) * (g.leaderId === p.id ? 2 : 1); // le chef : double part
+  if (share <= 0 || !transferMoney(state, P.o(g.id), P.c(p.id), share)) return 0;
+  logEvent(state, { type: 'dividend', actorId: p.id, importance: 2, text: `Ta part du butin de ${g.name} : ${share} d.`, witnesses: [p.id] });
+  return share;
+}

@@ -4,12 +4,11 @@
 // seule la production (recettes) crée des biens et seule la consommation en détruit.
 // ─────────────────────────────────────────────────────────────
 import { commerceMargin, gestionWear, masterBonusRate, masterLabor, qualityPremium } from './mastery';
-import { incidentPrice, incidentYield, jobless } from './incidents';
-import { ITEMS, RECIPES, TOOL_WEAR_PER_TOOL, PROFESSION_BY_BUSINESS, WORK_SKILL } from './data';
+import { ITEMS, ITEM_IDS, RECIPES, TOOL_WEAR_PER_TOOL, PROFESSION_BY_BUSINESS, WORK_SKILL } from './data';
 import { logEvent } from './events';
 import { SEASON_YIELD, toDate } from './time';
 import type { Books, Business, Character, GameState, Inventory, ItemId } from './types';
-import { addItem, allBusinesses, clamp, fullName, hasTrait, isOpen, ownerName, qty , businessesIn, businessSettlement, hereSettlement, settlementIdOf, hasWork } from './util';
+import { addItem, allBusinesses, businessesIn, businessSettlement, clamp, fullName, hasTrait, hasWork, hereSettlement, incidentPrice, incidentYield, isOpen, jobless, ownerName, qty, settlementIdOf } from './util';
 import { getRelation, modifyRelation } from './social';
 
 export type Party = { t: 'c' | 'b' | 'o'; id: string };
@@ -539,3 +538,16 @@ export function referencePrice(state: GameState, item: ItemId, settlementId?: st
   const prices = pool.filter(b => b.sells.includes(item) && qty(b.stock, item) > 0).map(b => askPrice(state, b, item));
   return prices.length ? Math.min(...prices) : undefined;
 }
+
+// ── Relevés de prix (déplacés de sim.ts) ─────────────────────
+
+export function localPrices(state: GameState, settlementId: string): Partial<Record<ItemId, number>> {
+  const prices: Partial<Record<ItemId, number>> = {};
+  for (const it of ITEM_IDS) { const p = referencePrice(state, it, settlementId); if (p !== undefined) prices[it] = p; }
+  return prices;
+}
+
+export function recordPrices(state: GameState, settlementId: string): void {
+  state.priceBook[settlementId] = { day: toDate(state.time).day, prices: localPrices(state, settlementId) };
+}
+

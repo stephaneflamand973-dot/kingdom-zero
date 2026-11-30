@@ -2,6 +2,8 @@
 // Noblesse et gouvernement (phase 4) : tribut, garnison, impôts, grogne et révoltes,
 // diplomatie entre maisons, guerres et conquêtes, complots, guilde des marchands.
 // ─────────────────────────────────────────────────────────────
+import { SOLDIER_PAY } from './data';
+import { killCharacter } from './kernel';
 import { afterBattle, musteredFor, ownHost } from './warband';
 import { audienceRelief, npcWorks } from './fief';
 import { commandBonus } from './mastery';
@@ -12,13 +14,10 @@ import { addWanted, jail } from './justice';
 import { freeMembers, lordKnowsAmbushes } from './gangs';
 import { isJailed, joinOrg, leaveOrg, orgList, soldiersOf } from './orgs';
 import { chance } from './rng';
-import { killCharacter } from './sim';
 import { modifyRelation } from './social';
 import { toDate } from './time';
 import type { Character, GameState, Organization, Settlement, War } from './types';
 import { aliveCharacters, businessesIn, fullName, hasTrait, hasWork, manorOf, newId, residents, roadPath, settlementIdOf } from './util';
-
-export const SOLDIER_PAY = 40;
 
 export function landsOf(state: GameState, house: Organization): Settlement[] {
   return state.settlementOrder.map(id => state.settlements[id]).filter(s => s.lordHouseId === house.id);

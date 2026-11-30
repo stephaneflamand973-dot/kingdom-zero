@@ -82,3 +82,6 @@ export const WEIGHT: Record<ItemId, number> = { grain: 2, bread: 1, ale: 1, wood
 export const CARAVAN_CAPACITY = 90;
 /** Coût de transport estimé par unité de poids et par heure de route (péages, fourrage, usure). */
 export const TRANSPORT_COST = 0.04;
+
+/** Solde hebdomadaire d'un soldat (déplacée de nobility.ts). */
+export const SOLDIER_PAY = 40;

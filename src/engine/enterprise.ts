@@ -6,10 +6,9 @@ import { askPrice, emptyBooks, outputCap, ownerFlow, P, reserveFor, transferMone
 import { logEvent } from './events';
 import { businessValue, transferBusiness } from './finance';
 import { getRelation } from './social';
-import { businessesForSale } from './society';
 import { toDate } from './time';
 import type { ActionResult, Books, Business, BusinessKind, Character, GameState, ItemId } from './types';
-import { aliveCharacters, businessesIn, fullName, hasTrait, locationsIn, newId, player, qty, settlementIdOf } from './util';
+import { aliveCharacters, allBusinesses, businessesIn, fullName, hasTrait, locationsIn, newId, player, qty, settlementIdOf } from './util';
 import { ITEMS } from './data';
 
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -329,4 +328,18 @@ export function sellBusinessAsPlayer(state: GameState, businessId: string): Acti
     text: o.buyer ? `${fullName(p)} vend ${b.name} à ${fullName(o.buyer)} pour ${o.price} d.` : `${fullName(p)} cède ${b.name} à l'intendance pour ${o.price} d.`,
     witnesses: aliveCharacters(state).filter(c => settlementIdOf(state, c.homeId) === settlementIdOf(state, b.locationId)).map(c => c.id) });
   return { ok: true, message: o.buyer ? `${o.buyer.firstName} rachète ${b.name} : ${o.price} d dans ta bourse.` : `L’intendance reprend ${b.name} à bas prix : ${o.price} d dans ta bourse.`, minutes: 30 };
+}
+
+/** Les entreprises qu'un acheteur pourrait reprendre, avec leur prix. */
+export function businessesForSale(state: GameState, buyer?: Character): { b: Business; price: number; seller: string | null }[] {
+  const out: { b: Business; price: number; seller: string | null }[] = [];
+  for (const b of allBusinesses(state)) {
+    if (b.kind === 'manor' || b.ownerId === buyer?.id) continue;
+    const owner = b.ownerId ? state.characters[b.ownerId] : undefined;
+    const willing = !owner
+      || (!owner.isPlayer && (owner.age >= 62 || (b.daysInDeficit >= 5 && owner.money < 40 && b.treasury < reserveFor(b))));
+    if (!willing) continue;
+    out.push({ b, price: businessValue(state, b), seller: owner ? owner.id : null });
+  }
+  return out.sort((x, y) => x.price - y.price);
 }

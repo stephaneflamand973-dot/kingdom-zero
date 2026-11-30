@@ -4,6 +4,7 @@
 // 3) noter les actions réalisables, 4) exécuter la meilleure,
 // 5) modifier l'état du PNJ et des entités touchées.
 // ─────────────────────────────────────────────────────────────
+import { eatFood as eat } from './kernel';
 import { followsCaptain } from './warband';
 import { ITEM_IDS, ITEMS } from './data';
 import { attemptTheft } from './crime';
@@ -17,7 +18,7 @@ import { chance } from './rng';
 import { getRelation, modifyRelation } from './social';
 import type { Activity, ActivityKind, Business, Character, GameState, ItemId } from './types';
 import { addItem, businessesIn, charactersAt, clamp, employerOf, fullName, hasTrait, hereSettlement, homeSettlement, isOpen, locationsIn, qty, settlementIdOf } from './util';
-import { FOODS, RECIPES } from './data';
+import { RECIPES } from './data';
 
 export function maxWorkHours(c: Character): number {
   if (c.profession === 'garde' || c.profession === 'intendant') return 6;
@@ -32,16 +33,6 @@ function setActivity(state: GameState, c: Character, kind: ActivityKind, locatio
 }
 
 /** Manger depuis son inventaire. Renvoie vrai si un repas a été pris. */
-export function eat(state: GameState, c: Character): boolean {
-  const food = FOODS.find(f => qty(c.inventory, f) > 0);
-  if (!food) return false;
-  addItem(c.inventory, food, -1);
-  addItem(state.ledger.consumed, food, 1);
-  c.needs.hunger = clamp(c.needs.hunger - (ITEMS[food].food ?? 30), 0, 100);
-  c.lastMealTime = state.time;
-  return true;
-}
-
 export function workLocation(state: GameState, c: Character, b: Business, hour: number): string {
   const sid = settlementIdOf(state, b.locationId);
   if (c.profession === 'garde') {

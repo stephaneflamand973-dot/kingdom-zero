@@ -5,12 +5,12 @@
 // se paie à la forge, compte en combat et s'use. Le train de vie dépense
 // chaque jour l'argent du joueur chez les commerçants de sa localité.
 // ─────────────────────────────────────────────────────────────
+import { finish, guard } from './kernel';
 import { SELF_FORGE_SKILL } from './mastery';
 import { gainXp } from './skills';
 import { askPrice, P, tradeRefusal, transferMoney } from './economy';
 import { logEvent } from './events';
 import { refusalText } from './narrative';
-import { finish, guard } from './player';
 import { modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, GearId, GearSlot, Lifestyle } from './types';

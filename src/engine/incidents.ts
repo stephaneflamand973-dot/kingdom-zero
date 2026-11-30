@@ -3,15 +3,15 @@
 // foires. Chaque aléa a des effets mécaniques réels (rendements,
 // maladies, stocks détruits, prix) et une durée ; rien n'est décoratif.
 // ─────────────────────────────────────────────────────────────
+import { eatFood as eat } from './kernel';
 import { ITEMS } from './data';
 import { askPrice, P, trade, transferItem, transferMoney } from './economy';
-import { eat } from './npc';
 import { ownedBusinesses, transferBusiness } from './finance';
 import { logEvent } from './events';
 import { chance, pick, randInt } from './rng';
 import { toDate } from './time';
-import type { Business, GameState, Incident, IncidentKind, ItemId } from './types';
-import { addItem, aliveCharacters, businessesIn, fullName, qty, residents, roadPath, settlementIdOf } from './util';
+import type { Business, GameState, IncidentKind, ItemId } from './types';
+import { addItem, aliveCharacters, businessesIn, fullName, hasIncident, jobless, qty, residents, roadPath, settlementIdOf } from './util';
 
 export const INCIDENT_NAMES: Record<IncidentKind, string> = {
   secheresse: 'Sécheresse', recolte: 'Récolte abondante', grand_froid: 'Grand froid',
@@ -25,29 +25,6 @@ export const INCIDENT_EFFECTS: Record<IncidentKind, string> = {
   incendie: 'stocks partis en fumée',
   foire: 'prix de vente −10 %, affluence à la taverne',
 };
-
-export function activeIncidents(state: GameState, settlementId?: string): Incident[] {
-  const day = toDate(state.time).day;
-  return (state.incidents ?? []).filter(i => i.fromDay <= day && i.toDay >= day && (!settlementId || i.settlementId === settlementId));
-}
-export function hasIncident(state: GameState, settlementId: string, kind: IncidentKind): boolean {
-  return activeIncidents(state, settlementId).some(i => i.kind === kind);
-}
-
-/** Multiplicateur de rendement des fermes dû aux aléas. */
-export function incidentYield(state: GameState, b: Business): number {
-  if (b.kind !== 'farm' || !state.incidents?.length) return 1;
-  const sid = settlementIdOf(state, b.locationId);
-  return hasIncident(state, sid, 'secheresse') ? 0.55 : hasIncident(state, sid, 'recolte') ? 1.4 : 1;
-}
-/** Multiplicateur de prix de vente (la foire fait jouer la concurrence). */
-export function incidentPrice(state: GameState, b: Business): number {
-  if (!state.incidents?.length) return 1;
-  return hasIncident(state, settlementIdOf(state, b.locationId), 'foire') ? 0.9 : 1;
-}
-export function epidemicFactor(state: GameState, settlementId: string): number {
-  return state.incidents?.length && hasIncident(state, settlementId, 'epidemie') ? 5 : 1;
-}
 
 function witnessesOf(state: GameState, sid: string): string[] {
   return aliveCharacters(state).filter(c => settlementIdOf(state, c.locationId) === sid || settlementIdOf(state, c.homeId) === sid).map(c => c.id);
@@ -231,12 +208,6 @@ export function weeklyStewardship(state: GameState): void {
 }
 
 /** Adultes valides sans travail ni service d'une localité (hors seigneurs, soldats, propriétaires, prisonniers). */
-export function jobless(state: GameState, sid: string) {
-  return residents(state, sid).filter(c => !c.employerId && !c.masterId && c.age >= 16 && c.age < 60 && c.sick === 0
-    && c.profession !== 'seigneur' && c.profession !== 'soldat' && (c.jailedUntil ?? 0) <= state.time
-    && !state.businessOrder.some(id => state.businesses[id].ownerId === c.id));
-}
-
 /**
  * Hospice (phase 6) : personne ne meurt de faim tant que la localité a de quoi manger. Chaque heure, une
  * personne en danger (faim ≥ 85, rien sur elle) reçoit une ration : payée par l'intendance, sinon par la

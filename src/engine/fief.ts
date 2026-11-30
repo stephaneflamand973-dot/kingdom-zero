@@ -4,18 +4,16 @@
 // fixe l'impôt, commande des aménagements payés par le trésor de sa maison
 // (l'argent va réellement aux artisans et aux journaliers du lieu) et tient audience.
 // ─────────────────────────────────────────────────────────────
+import { finish, guard } from './kernel';
 import { P, transferMoney } from './economy';
-import { logEvent } from './events';
-import { orgList } from './orgs';
-import { finish, guard } from './player';
-import { chronicle } from './quests';
+import { chronicle, logEvent } from './events';
+import { houseOfPlayer, orgList } from './orgs';
 import { chance } from './rng';
 import { gainXp } from './skills';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, GameState, Organization, Settlement, WorkId } from './types';
 import { businessesIn, fullName, hasWork, residents, settlementIdOf } from './util';
-import { houseOfPlayer } from './warband';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });

@@ -119,3 +119,8 @@ export function onDeathOrgs(state: GameState, c: Character): void {
   }
   state.wanted = (state.wanted ?? []).filter(w => w.characterId !== c.id);
 }
+
+/** La maison que mène le joueur (déplacée de warband.ts). */
+export function houseOfPlayer(state: GameState): Organization | undefined {
+  return Object.values(state.orgs).find(o => o.kind === 'house' && !o.dissolved && o.leaderId === state.playerId);
+}

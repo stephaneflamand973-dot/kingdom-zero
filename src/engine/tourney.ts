@@ -6,15 +6,14 @@
 // peut entrer en lice et livre ses assauts lui-même, posture par posture.
 // Le prix vient réellement du trésor de la maison et des droits d'inscription.
 // ─────────────────────────────────────────────────────────────
+import { finish, guard } from './kernel';
 import { applyStance, exchange, fighterOf, type Fighter, type Stance } from './combat';
 import { P, transferMoney } from './economy';
-import { logEvent } from './events';
+import { chronicle, logEvent } from './events';
 import { GEAR, wearGear } from './gear';
 import { wantedFor } from './justice';
 import { activeWar, landsOf } from './nobility';
 import { isJailed, joinOrg, orgList } from './orgs';
-import { finish, guard } from './player';
-import { chronicle } from './quests';
 import { rand } from './rng';
 import { gainXp } from './skills';
 import { modifyRelation } from './social';

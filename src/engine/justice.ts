@@ -2,13 +2,12 @@
 // Justice (phase 4) : avis de recherche, primes, arrestations, prison.
 // Les autorités n'agissent que sur ce qu'elles savent : un crime sans témoin reste impuni.
 // ─────────────────────────────────────────────────────────────
+import { eatFood as eat, killCharacter } from './kernel';
 import { applyWounds, autoBattle, fighterOf, strength } from './combat';
 import { askPrice, P, trade, transferItem, transferMoney } from './economy';
 import { logEvent } from './events';
-import { eat } from './npc';
 import { houseOf, isJailed, isLawman } from './orgs';
 import { chance } from './rng';
-import { killCharacter } from './sim';
 import { modifyRelation } from './social';
 import { MIN_PER_DAY, toDate } from './time';
 import type { Character, GameState, Wanted } from './types';

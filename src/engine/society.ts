@@ -2,10 +2,10 @@
 // Société (phase 2) : ambitions des PNJ, rachat d'entreprises, mobilité
 // professionnelle, vengeance et calomnie, fêtes de saison, réputation par catégories.
 // ─────────────────────────────────────────────────────────────
-import { askPrice, fireEmployee, hireBest, isHiring, P, reserveFor, transferMoney } from './economy';
-import { activeLoans, businessValue, considerVengeance, createLoan, loanTerms, ownedBusinesses, transferBusiness } from './finance';
+import { askPrice, fireEmployee, hireBest, isHiring, P, transferMoney } from './economy';
+import { activeLoans, considerVengeance, createLoan, loanTerms, ownedBusinesses, transferBusiness } from './finance';
 import { getEvent, logEvent } from './events';
-import { npcFounding } from './enterprise';
+import { businessesForSale, npcFounding } from './enterprise';
 import { chance } from './rng';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
@@ -31,20 +31,6 @@ export function ambitionLabel(state: GameState, c: Character): string {
     case 'vengeance': return `Se venger de ${a.targetId ? fullName(state.characters[a.targetId]) : '?'}`;
     default: return 'Mener une vie paisible';
   }
-}
-
-/** Les entreprises qu'un acheteur pourrait reprendre, avec leur prix. */
-export function businessesForSale(state: GameState, buyer?: Character): { b: Business; price: number; seller: string | null }[] {
-  const out: { b: Business; price: number; seller: string | null }[] = [];
-  for (const b of allBusinesses(state)) {
-    if (b.kind === 'manor' || b.ownerId === buyer?.id) continue;
-    const owner = b.ownerId ? state.characters[b.ownerId] : undefined;
-    const willing = !owner
-      || (!owner.isPlayer && (owner.age >= 62 || (b.daysInDeficit >= 5 && owner.money < 40 && b.treasury < reserveFor(b))));
-    if (!willing) continue;
-    out.push({ b, price: businessValue(state, b), seller: owner ? owner.id : null });
-  }
-  return out.sort((x, y) => x.price - y.price);
 }
 
 /** Achat d'une entreprise : l'argent va au vendeur (ou au trésor du village). */
