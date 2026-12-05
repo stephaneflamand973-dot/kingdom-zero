@@ -79,6 +79,9 @@ function Decor({ sid, season }: { sid: string; season: number }) {
   );
 }
 
+/** Pictogramme de chaque localité sur la carte de la région. */
+const REGION_GLYPH: Record<string, 'mine' | 'farm' | 'square' | 'woodlot' | 'tavern' | 'market'> = { hautepierre: 'mine', staubin: 'farm', boisnoir: 'woodlot', portmorin: 'tavern', clairmarche: 'market' };
+
 export function VillageMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (id: string) => void; onSelect: (id: string) => void }) {
   const [view, setView] = useState<'local' | 'region'>('local');
   return (
@@ -240,15 +243,32 @@ function RegionMap({ state, onTravel }: { state: GameState; onTravel: (squareId:
       <path d="M-10 600 C 150 540, 220 470, 330 470 S 560 420, 700 330 S 900 260, 1010 300" fill="none" stroke="#7d9fb0" strokeWidth="14" opacity="0.55" strokeLinecap="round" />
       <path d="M560 40 L640 160 L700 90 L780 210 L860 70 L960 190 L1010 120 L1010 -10 L520 -10 Z" fill="#b3a07a" opacity="0.55" />
       {[[120, 300], [160, 260], [90, 360], [420, 220], [460, 260], [380, 250]].map(([x, y], i) => <path key={i} d={`M${x} ${y - 16} L${x + 10} ${y + 6} L${x - 10} ${y + 6} Z`} fill="#4f6b3a" opacity="0.6" />)}
-      {state.roads.map(r => {
-        const a = S[r.a], b = S[r.b];
-        return (
-          <g key={r.locationId}>
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#7a5a34" strokeWidth="6" strokeDasharray="14 8" opacity="0.7" strokeLinecap="round" />
-            <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 12} textAnchor="middle" className="road-label">{state.locations[r.locationId].name} · {r.hours} h</text>
-          </g>
-        );
-      })}
+      {(() => {
+        // le nom d'une route glisse le long de son tracé jusqu'à une place libre : ni sous le nom d'une localité, ni sur une autre route
+        const placed: { x: number; y: number; w: number }[] = [];
+        return state.roads.map(r => {
+          const a = S[r.a], b = S[r.b];
+          const label = `${state.locations[r.locationId].name} · ${r.hours} h`;
+          const w = label.length * 6.6;
+          // pénalité d'une position : chevauche le nom d'une localité (et, là où l'on est, le repère du joueur) ou une autre route
+          const cost = (x: number, y: number) => state.settlementOrder.filter(id => { const st = S[id]; return Math.abs(x - st.x) < 62 + w / 2 && y > st.y - (id === here ? 84 : 52) && y < st.y + 108; }).length
+            + placed.filter(o => Math.abs(x - o.x) < (w + o.w) / 2 + 6 && Math.abs(y - o.y) < 17).length;
+          let pos = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 12 }, best = Infinity;
+          for (const dy of [-12, 22]) for (const t of [0.5, 0.58, 0.42, 0.66, 0.34, 0.72, 0.28]) {
+            const c = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + dy };
+            const k = cost(c.x, c.y);
+            if (k < best) { best = k; pos = c; }
+            if (k === 0) break;
+          }
+          placed.push({ ...pos, w });
+          return (
+            <g key={r.locationId}>
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#7a5a34" strokeWidth="6" strokeDasharray="14 8" opacity="0.7" strokeLinecap="round" />
+              <text x={pos.x} y={pos.y} textAnchor="middle" className="road-label">{label}</text>
+            </g>
+          );
+        });
+      })()}
       {moving.map(c => {
         const t = Math.min(1, Math.max(0, (state.time - c.departTime) / Math.max(1, c.arriveTime - c.departTime)));
         const pos = posOf(c.from, c.to, t);
@@ -280,7 +300,7 @@ function RegionMap({ state, onTravel }: { state: GameState; onTravel: (squareId:
             aria-label={id === here ? `${st.name} (tu es ici)` : `Partir pour ${st.name} (${formatDuration(mins)})`}>
             <circle r={st.kind === 'bourg' ? 40 : 34} className="loc-disc" />
             <circle r={st.kind === 'bourg' ? 40 : 34} className="loc-ring" />
-            <g transform="translate(-17 -17)" className="loc-glyph"><LocationGlyph kind={id === 'hautepierre' ? 'mine' : id === 'staubin' ? 'farm' : 'square'} size={34} /></g>
+            <g transform="translate(-17 -17)" className="loc-glyph"><LocationGlyph kind={REGION_GLYPH[id] ?? 'square'} size={34} /></g>
             <text y="62" textAnchor="middle" className="loc-label">{st.name}</text>
             <text y="80" textAnchor="middle" className="settle-sub">{prosperityLabel(st.prosperity)} · {id === here ? 'tu es ici' : formatDuration(mins)}</text>
             <text y="97" textAnchor="middle" className="settle-sub house-sub">{state.orgs[st.lordHouseId]?.name ?? ''}{(st.revoltUntilDay ?? -1) >= toDate(state.time).day ? ' · révolte' : ''}</text>

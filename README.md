@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 205 tests automatisés (scénarios A–G, phases 2 à 14, invariants, fuzz) |
+| `npm test` | 210 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -802,6 +802,50 @@ chaque module ne dépend que de modules plus bas que lui.
 - **Rien ne change dans le jeu** : mêmes 202 tests verts, et une simulation de 16 ans donne exactement le même
   monde qu'avant, au chiffre près.
 
+## Phase 15 — un royaume plus vaste (première étape)
+
+Trois villages semblables ne laissaient aucune place au commerce : le pain coûtait le même prix partout, et une
+boulangerie de maître ne trouvait pas plus de clients. La région compte désormais **six localités**, dont trois
+nouvelles aux besoins opposés, reliées par **cinq nouvelles routes** :
+
+| Localité | Ce qu'elle a | Ce qui lui manque | Seigneur |
+|---|---|---|---|
+| **Bois-Noir** (hameau forestier) | deux coupes de bois très productives, un comptoir du bois | du grain : quelques essarts seulement | Maison de Morin |
+| **Port-Morin** (port fluvial) | une grande brasserie, la Forge des Ancres, une halle de port | du bois (une maigre oseraie) et du fer | Maison de Morin (siège) |
+| **Clairmarché** (ville de marché) | deux fournils rivaux, une grande halle, l'Hostellerie du Lion d'Or | du grain et du bois : peu de terres, un petit bosquet | Maison de Clairval |
+
+- **Deux nouvelles maisons nobles**, avec leur seigneur, leur héritier, leurs vassaux et leurs soldats : la Maison
+  de Morin (Ysambert et Clémence de Morin) et la Maison de Clairval (Héloïse et Arnoul de Clairval). Les marchands
+  des nouvelles villes rejoignent la guilde, et de nouveaux logements sont à louer ou à acheter.
+- **Les écarts de prix existent enfin.** Après 112 jours, le grain vaut environ 7 d dans les anciennes localités et
+  17 à 18 d dans les nouvelles ; le fer coûte 9 d à Hautepierre et 17 d à Bois-Noir ; certaines localités n'ont
+  plus d'outils à vendre.
+- **Ta partie en cours accueille les nouvelles localités.** La sauvegarde passe en version 9 au chargement :
+  l'argent et les biens des nouveaux venus sont comptés comme entrés de l'extérieur, donc les bilans restent
+  exacts, et rien ne change pour ton personnage. Une sauvegarde réelle de la version précédente sert de
+  référence dans les tests (`tests/fixtures/sauvegarde-v8.gz.b64`).
+- **Deux défauts révélés en chemin, et corrigés** :
+  - un soldat en service ou un homme d'armes pouvait être débauché comme domestique : il n'a pas d'employeur
+    inscrit, mais il sert. Il ne touchait alors plus sa solde et finissait par « déserter » ;
+  - un habitant qui déménageait d'une localité à l'autre ignorait sa capacité d'accueil : une ville pouvait
+    tripler sa population et affamer ses habitants. Il respecte désormais la même règle que les migrants venus
+    d'ailleurs.
+- **Une première version privait Port-Morin et Clairmarché de bois.** Leur fournil s'arrêtait faute de fagots,
+  et l'on y mourait de faim (45 à 73 morts en 16 ans). Elles ont maintenant un petit bois peu productif : elles
+  restent acheteuses de bois sans en être privées.
+- **Sur la carte de la région**, chaque localité a son pictogramme, et le nom d'une route se place là où il ne
+  chevauche ni une localité ni une autre route.
+- **Mesuré sur 16 ans (6 mondes)** :
+  - aucun mort de faim ;
+  - chômage de 4 à 15 % ;
+  - argent et objets exacts ;
+  - 84 à 97 habitants ;
+  - de nouveaux champions de tournoi ;
+  - 28 à 30 ms par jour simulé, mesurés seuls : une simulation allégée n'est pas nécessaire.
+- **À surveiller** : avec quatre maisons nobles, les guerres sont plus fréquentes (12 à 27 en 16 ans, contre 3 à
+  13). Prochaine étape : **les caravanes affrétées par le joueur**, qui donneront tout leur sens à ces écarts de
+  prix.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -855,8 +899,7 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   mesuré sur 16 ans) ; une simulation allégée des localités lointaines viendra avec une carte plus vaste.
 
 ### Prévu (phases suivantes)
-Caravanes affrétées par le joueur ; une région plus vaste, avec des localités lointaines simulées plus
-légèrement ; davantage de maisons nobles ; intégration optionnelle d'un modèle de langage pour les dialogues (le
+Caravanes affrétées par le joueur (phase 15, deuxième étape) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
 moteur restera l'autorité sur les faits).
 
 ### Limites connues
@@ -866,8 +909,8 @@ moteur restera l'autorité sur les faits).
   être attaqués par les brigands.
 - Le son est volontairement simple (synthèse) ; la vérification mesure qu'un signal est produit, pas sa
   qualité à l'oreille.
-- Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut) ; il n'y a que
-  deux maisons nobles à l'origine (plus celle du joueur).
+- Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). Avec quatre
+  maisons nobles (phase 15), les guerres sont devenues plus fréquentes : à surveiller.
 - Les tournois couronnent souvent les deux mêmes rivaux, les gardes les mieux équipés de la région. Les PNJ
   n'utilisent pas de postures : seul le joueur choisit sa manière de se battre.
 - Le joueur ne tient audience que dans ses propres terres. Un conseiller pèse toujours sur l'impôt d'un

@@ -16,7 +16,7 @@ const goTo = (s: GameState, loc: string, hour: number) => {
 describe('Organisations', () => {
   it('maisons, guilde et bande existent avec chefs, membres et trésors', () => {
     const s = createWorld(61);
-    expect(orgList(s, 'house').map(h => h.id).sort()).toEqual(['h_delaval', 'h_roche']);
+    expect(orgList(s, 'house').map(h => h.id).sort()).toEqual(['h_clairval', 'h_delaval', 'h_morin', 'h_roche']); // (phase 15)
     expect(s.orgs.b_loups.leaderId).toBe('raoul');
     expect(s.settlements.hautepierre.lordHouseId).toBe('h_roche');
     expect(checkIntegrity(s)).toEqual([]);

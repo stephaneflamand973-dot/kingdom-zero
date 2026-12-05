@@ -148,7 +148,7 @@ describe('Rangs et chronique', () => {
     const body = JSON.stringify(v7);
     const r = deserialize(JSON.stringify({ format: 'KINGDOM_ZERO_SAVE', version: 7, savedAt: 'x', checksum: checksum(body), state: v7 }));
     expect(r.error).toBeUndefined();
-    expect(SAVE_VERSION).toBe(8);
+    expect(SAVE_VERSION).toBe(9); // (phase 15 : v8 → v9)
     expect(r.state!.quests).toEqual([]);
     expect(r.state!.chronicle).toEqual([]);
   });

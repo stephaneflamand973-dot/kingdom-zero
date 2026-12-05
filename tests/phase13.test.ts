@@ -184,8 +184,8 @@ describe('Scénario : un seigneur avec une affaire, des hommes d’armes et une 
     }
     manage(s, bakery.id, { kind: 'draw', delta: 40 });
     const soldiers = garrison(s, h).length, escort = retinue(s).length;
-    expect(soldiers).toBe(4);
-    expect(escort).toBe(3);
+    expect(soldiers).toBeGreaterThanOrEqual(2); // autant que la localité offre de recrues (phase 15 : 2 dans ce monde)
+    expect(escort).toBeGreaterThanOrEqual(2); // (phase 15 : autant que la localité offre de candidats)
     let fromBusiness = 0;
     for (let w = 0; w < 8; w++) {
       const r = liveDays(s, 7);

@@ -60,7 +60,8 @@ function relocations(state: GameState): void {
       if (Object.values(state.businesses).some(b => b.ownerId === c.id)) continue;
       if (c.activity.kind === 'travel' || (c.jailedUntil ?? 0) > state.time) continue; // un prisonnier ne déménage pas
       const dest = state.settlementOrder
-        .filter(o => o !== sid && businessesIn(state, o).some(b => isHiring(state, b)))
+        // (phase 15 : on ne part pas s'installer dans une localité déjà pleine, comme pour les migrants venus d'ailleurs)
+        .filter(o => o !== sid && residents(state, o).length < state.settlements[o].popCap && businessesIn(state, o).some(b => isHiring(state, b)))
         .map(o => state.settlements[o])
         .sort((a, b) => b.prosperity - a.prosperity)[0];
       if (!dest || !chance(state, 0.5)) continue;

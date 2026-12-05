@@ -1,6 +1,6 @@
 // Génération du monde initial : la région de Valcendre (phase 3 : trois localités reliées par des routes).
 // La composition est fixe (pour des tests stables) ; les détails varient avec la graine.
-import { recordPrices } from './economy';
+import { recordPrices, totalItems, totalMoney } from './economy';
 import { absoluteHour } from './kernel';
 import { applyStartingPerks } from './perks';
 import type { AttrId, Business, BusinessKind, Character, GameState, Inventory, ItemId, Location, OrgRole, Organization, PlayerSetup, ProfessionId, Property, Settlement, SkillId, TraitId } from './types';
@@ -9,7 +9,7 @@ import { modifyRelation } from './social';
 import { initialAmbition } from './society';
 import { birthDayFor, seedFamilies } from './family';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 const LOCATIONS: Omit<Location, 'settlementId'>[] = [
   { id: 'square', name: 'Place du Puits', kind: 'square', x: 500, y: 330, description: 'Le cœur de Valcendre : un vieux puits, des bancs de pierre, les nouvelles qui circulent.' },
@@ -143,6 +143,7 @@ export function createWorld(seed: number, setup?: PlayerSetup): GameState {
 
   addRegion(state);
   addPower(state);
+  addKingdom(state); // phase 15 : un royaume plus vaste
   seedFamilies(state);
   finalizeRelations(state);
   recordPrices(state, 'valcendre'); // le joueur connaît les prix de son village de départ
@@ -393,4 +394,212 @@ export function addPower(state: GameState, migrating = false): void {
   bond('gaucher', 'raoul', 10, 5);        // de vieilles connaissances peu recommandables
   bond('raoul', 'colin', 25, 15);
   for (const id of state.characterOrder) for (const r of Object.values(state.characters[id].relations)) if (r.lastInteraction === undefined) r.lastInteraction = -1;
+}
+
+// ── Phase 15 : un royaume plus vaste ─────────────────────────
+// Trois localités aux besoins opposés, pour que le commerce et les caravanes aient un sens :
+// Bois-Noir croule sous le bois mais manque de grain ; Port-Morin brasse et forge mais manque de bois et de fer ;
+// Clairmarché, ville de marché aux deux fournils, a peu de terres et achète son grain au loin.
+
+const BOIS_NOIR: SettlementSpec = {
+  settlement: {
+    id: 'boisnoir', name: 'Bois-Noir', kind: 'village', x: 235, y: 112, squareId: 'bn_square', manorId: 'bn_b_manor', stewardId: 'foulques',
+    taxRate: 0.04, infrastructure: 45, yields: { woodlot: 1.8, farm: 0.6 }, popCap: 12,
+    specialty: 'Hameau forestier : chênes et charbonnières à perte de vue, mais quelques essarts seulement pour le blé.',
+  },
+  locations: [
+    { id: 'bn_square', name: 'Clairière du Chêne', kind: 'square', x: 480, y: 330, description: 'Une clairière autour d’un chêne millénaire où l’on affiche les nouvelles.' },
+    { id: 'bn_woods', name: 'Futaie du Bois-Noir', kind: 'woodlot', x: 190, y: 190, description: 'Des fûts droits et sombres, que l’on abat à la cognée depuis des générations.' },
+    { id: 'bn_woods2', name: 'Coupe des Charbonniers', kind: 'woodlot', x: 800, y: 170, description: 'Les meules fument nuit et jour ; on y fend le bois de chauffe.' },
+    { id: 'bn_farm', name: 'Essarts', kind: 'farm', x: 220, y: 480, description: 'Quelques champs gagnés sur la forêt, aux souches encore visibles.' },
+    { id: 'bn_bakery', name: 'Four du Hameau', kind: 'bakery', x: 620, y: 470, description: 'Un petit four qui chauffe vite, faute de manquer de bois.' },
+    { id: 'bn_tavern', name: 'Le Chêne Creux', kind: 'tavern', x: 340, y: 230, description: 'Une salle basse où bûcherons et charbonniers boivent après la coupe.' },
+    { id: 'bn_market', name: 'Comptoir du Bois', kind: 'market', x: 640, y: 300, description: 'On y échange fagots et madriers contre du grain venu d’ailleurs.' },
+    { id: 'bn_manor', name: 'Maison forestière', kind: 'manor', x: 760, y: 430, description: 'Le verdier de la Maison de Morin y tient le registre des coupes.' },
+    { id: 'bn_houses', name: 'Huttes des Bûcherons', kind: 'houses', x: 470, y: 520, description: 'Des huttes de rondins couvertes de bardeaux.' },
+  ],
+  businesses: [
+    { id: 'bn_b_wood', name: 'Futaie du Bois-Noir', kind: 'woodlot', loc: 'bn_woods', owner: 'josse', treasury: 160, stock: { wood: 30, tools: 2 }, maxWorkers: 3, wage: 4, open: [7, 17], sells: ['wood'], buys: ['tools'], targets: { wood: 35, tools: 2 } },
+    { id: 'bn_b_wood2', name: 'Coupe des Charbonniers', kind: 'woodlot', loc: 'bn_woods2', owner: 'ermeline', treasury: 120, stock: { wood: 20, tools: 1 }, maxWorkers: 2, wage: 4, open: [7, 17], sells: ['wood'], buys: ['tools'], targets: { wood: 25, tools: 1 } },
+    { id: 'bn_b_farm', name: 'Essarts', kind: 'farm', loc: 'bn_farm', owner: 'aubin', treasury: 110, stock: { grain: 30, tools: 1 }, maxWorkers: 2, wage: 4, open: [6, 18], sells: ['grain'], buys: ['tools'], targets: { grain: 30, tools: 1 } },
+    { id: 'bn_b_bakery', name: 'Four du Hameau', kind: 'bakery', loc: 'bn_bakery', owner: 'sibylle', treasury: 150, stock: { bread: 20, grain: 12, wood: 8 }, maxWorkers: 1, wage: 4, open: [6, 19], sells: ['bread'], buys: ['grain', 'wood'], targets: { bread: 24, grain: 14, wood: 8 } },
+    { id: 'bn_b_tavern', name: 'Le Chêne Creux', kind: 'tavern', loc: 'bn_tavern', owner: 'gervaise', treasury: 140, stock: { ale: 18, grain: 6, bread: 4 }, maxWorkers: 1, wage: 4, open: [10, 23], sells: ['ale', 'bread'], buys: ['grain', 'bread'], targets: { ale: 16, grain: 6, bread: 4 } },
+    { id: 'bn_b_market', name: 'Comptoir du Bois', kind: 'market', loc: 'bn_market', owner: 'tancrede', treasury: 260, stock: { grain: 30, wood: 10, bread: 4, tools: 1 }, maxWorkers: 0, wage: 4, open: [7, 19], sells: MARKET_ITEMS, buys: MARKET_ITEMS, targets: { bread: 8, grain: 24, wood: 10, iron: 2, tools: 2 } },
+    { id: 'bn_b_manor', name: 'Verderie de Bois-Noir', kind: 'manor', loc: 'bn_manor', owner: null, treasury: 700, stock: {}, maxWorkers: 3, wage: 3, open: [8, 20], sells: [], buys: [], targets: {} },
+  ],
+  npcs: [
+    { id: 'foulques', first: 'Foulques', last: 'Verdier', age: 51, sex: 'M', prof: 'intendant', home: 'bn_manor', job: 'bn_b_manor', money: 110, traits: ['prudent', 'honnete'], skills: { gestion: 34, diplomatie: 20 } },
+    { id: 'bn_guet', first: 'Hervé', last: 'Guet', age: 31, sex: 'M', prof: 'garde', home: 'bn_houses', job: 'bn_b_manor', money: 35, traits: ['loyal', 'travailleur'], skills: { combat: 31 }, attrs: { perception: 6 } },
+    { id: 'josse', first: 'Josse', last: 'Cognée', age: 46, sex: 'M', prof: 'bucheron', home: 'bn_houses', job: 'bn_b_wood', money: 120, traits: ['travailleur', 'avare'], skills: { agriculture: 40, gestion: 20 }, attrs: { force: 8 } },
+    { id: 'mainard', first: 'Mainard', last: 'Cognée', age: 21, sex: 'M', prof: 'bucheron', home: 'bn_houses', job: 'bn_b_wood', money: 15, traits: ['sociable', 'loyal'], skills: { agriculture: 20 }, attrs: { force: 7 } },
+    { id: 'ermeline', first: 'Ermeline', last: 'Charbon', age: 39, sex: 'F', prof: 'bucheron', home: 'bn_houses', job: 'bn_b_wood2', money: 80, traits: ['travailleur', 'rancunier'], skills: { agriculture: 32 }, attrs: { endurance: 7 } },
+    { id: 'aubin', first: 'Aubin', last: 'Lessart', age: 55, sex: 'M', prof: 'fermier', home: 'bn_farm', job: 'bn_b_farm', money: 60, traits: ['travailleur', 'timide'], skills: { agriculture: 33 } },
+    { id: 'sibylle', first: 'Sibylle', last: 'Fournier', age: 34, sex: 'F', prof: 'boulanger', home: 'bn_bakery', job: 'bn_b_bakery', money: 70, traits: ['genereux', 'sociable'], skills: { artisanat: 30 } },
+    { id: 'gervaise', first: 'Gervaise', last: 'Chênaie', age: 47, sex: 'F', prof: 'aubergiste', home: 'bn_tavern', job: 'bn_b_tavern', money: 90, traits: ['bavard', 'sociable'], skills: { artisanat: 20, commerce: 20, diplomatie: 26 } },
+    { id: 'tancrede', first: 'Tancrède', last: 'Lebois', age: 41, sex: 'M', prof: 'marchand', home: 'bn_houses', job: 'bn_b_market', money: 170, traits: ['ambitieux', 'prudent'], skills: { commerce: 40, gestion: 24, diplomatie: 20 } },
+    { id: 'colinet', first: 'Colinet', last: 'Ramée', age: 26, sex: 'M', prof: 'sans_emploi', home: 'bn_houses', money: 8, traits: ['paresseux', 'sociable'], skills: { agriculture: 14 } },
+  ],
+  bonds: [['josse', 'mainard', 45, 40], ['josse', 'ermeline', -20, -15], ['tancrede', 'josse', 20, 15], ['sibylle', 'gervaise', 30, 25]],
+};
+
+const PORT_MORIN: SettlementSpec = {
+  settlement: {
+    id: 'portmorin', name: 'Port-Morin', kind: 'bourg', x: 400, y: 530, squareId: 'pm_square', manorId: 'pm_b_manor', stewardId: 'baudri',
+    taxRate: 0.06, infrastructure: 60, yields: { farm: 0.85, woodlot: 0.5 }, popCap: 16,
+    specialty: 'Port fluvial : on y brasse et on y forge, mais l’oseraie ne suffit pas : le bois et le fer arrivent par la rivière.',
+  },
+  locations: [
+    { id: 'pm_square', name: 'Quai des Bateliers', kind: 'square', x: 500, y: 360, description: 'Des pontons, des cordages, et le cri des passeurs.' },
+    { id: 'pm_market', name: 'Halle du Port', kind: 'market', x: 650, y: 260, description: 'Une grande halle ouverte où l’on décharge les barges.' },
+    { id: 'pm_tavern', name: 'La Brasserie de l’Ancre', kind: 'tavern', x: 330, y: 250, description: 'Des cuves de cuivre et une salle pleine de bateliers assoiffés.' },
+    { id: 'pm_bakery', name: 'Fournil du Port', kind: 'bakery', x: 600, y: 480, description: 'On y cuit le pain des équipages au petit matin.' },
+    { id: 'pm_forge', name: 'Forge des Ancres', kind: 'forge', x: 280, y: 460, description: 'On y forge chaînes, ancres et outils pour tout le fleuve.' },
+    { id: 'pm_farm', name: 'Prés de la Berge', kind: 'farm', x: 150, y: 330, description: 'Des prés humides, souvent noyés au printemps.' },
+    { id: 'pm_woods', name: 'Oseraie des Berges', kind: 'woodlot', x: 120, y: 150, description: 'Des saules têtards qu’on étête pour le fagot ; peu de bois d’œuvre.' },
+    { id: 'pm_manor', name: 'Château de Morin', kind: 'manor', x: 780, y: 140, description: 'Une tour carrée qui garde l’embouchure : le siège de la Maison de Morin.' },
+    { id: 'pm_houses', name: 'Ruelle des Passeurs', kind: 'houses', x: 800, y: 450, description: 'Des maisons étroites, les pieds presque dans l’eau.' },
+  ],
+  businesses: [
+    { id: 'pm_b_tavern', name: 'La Brasserie de l’Ancre', kind: 'tavern', loc: 'pm_tavern', owner: 'ursule', treasury: 260, stock: { ale: 30, grain: 12, bread: 6 }, maxWorkers: 2, wage: 4, open: [10, 23], sells: ['ale', 'bread'], buys: ['grain', 'bread'], targets: { ale: 30, grain: 12, bread: 6 } },
+    { id: 'pm_b_forge', name: 'Forge des Ancres', kind: 'forge', loc: 'pm_forge', owner: 'gonthier', treasury: 240, stock: { tools: 5, iron: 6, wood: 4 }, maxWorkers: 2, wage: 5, open: [7, 18], sells: ['tools'], buys: ['iron', 'wood'], targets: { tools: 6, iron: 8, wood: 6 } },
+    { id: 'pm_b_bakery', name: 'Fournil du Port', kind: 'bakery', loc: 'pm_bakery', owner: 'ameline', treasury: 200, stock: { bread: 28, grain: 14, wood: 6 }, maxWorkers: 2, wage: 5, open: [6, 19], sells: ['bread'], buys: ['grain', 'wood'], targets: { bread: 30, grain: 16, wood: 8 } },
+    { id: 'pm_b_farm', name: 'Prés de la Berge', kind: 'farm', loc: 'pm_farm', owner: 'raimbaud', treasury: 140, stock: { grain: 50, tools: 2 }, maxWorkers: 3, wage: 4, open: [6, 18], sells: ['grain'], buys: ['tools'], targets: { grain: 50, tools: 2 } },
+    { id: 'pm_b_market', name: 'Halle du Port', kind: 'market', loc: 'pm_market', owner: 'enguerran', treasury: 380, stock: { grain: 30, wood: 12, iron: 4, bread: 6, tools: 2 }, maxWorkers: 0, wage: 4, open: [7, 19], sells: MARKET_ITEMS, buys: MARKET_ITEMS, targets: { bread: 10, grain: 24, wood: 12, iron: 6, tools: 3 } },
+    { id: 'pm_b_wood', name: 'Oseraie des Berges', kind: 'woodlot', loc: 'pm_woods', owner: 'gervais_pm', treasury: 100, stock: { wood: 14, tools: 1 }, maxWorkers: 2, wage: 4, open: [7, 17], sells: ['wood'], buys: ['tools'], targets: { wood: 16, tools: 1 } },
+    { id: 'pm_b_manor', name: 'Intendance de Port-Morin', kind: 'manor', loc: 'pm_manor', owner: null, treasury: 950, stock: {}, maxWorkers: 4, wage: 3, open: [8, 20], sells: [], buys: [], targets: {} },
+  ],
+  npcs: [
+    { id: 'baudri', first: 'Baudri', last: 'Passerel', age: 50, sex: 'M', prof: 'intendant', home: 'pm_manor', job: 'pm_b_manor', money: 130, traits: ['honnete', 'travailleur'], skills: { gestion: 38, diplomatie: 24 } },
+    { id: 'pm_guet', first: 'Roland', last: 'Haquet', age: 34, sex: 'M', prof: 'garde', home: 'pm_houses', job: 'pm_b_manor', money: 45, traits: ['colerique', 'loyal'], skills: { combat: 36 }, attrs: { force: 7 } },
+    { id: 'ursule', first: 'Ursule', last: 'Brasseur', age: 44, sex: 'F', prof: 'aubergiste', home: 'pm_tavern', job: 'pm_b_tavern', money: 150, traits: ['ambitieux', 'sociable'], skills: { artisanat: 34, commerce: 30, diplomatie: 28 }, attrs: { charisme: 7 } },
+    { id: 'firmin', first: 'Firmin', last: 'Brasseur', age: 19, sex: 'M', prof: 'aubergiste', home: 'pm_tavern', job: 'pm_b_tavern', money: 12, traits: ['timide', 'travailleur'], skills: { artisanat: 18 } },
+    { id: 'gonthier', first: 'Gonthier', last: 'Ancrier', age: 49, sex: 'M', prof: 'forgeron', home: 'pm_forge', job: 'pm_b_forge', money: 140, traits: ['colerique', 'travailleur'], skills: { artisanat: 44, gestion: 22 }, attrs: { force: 8 } },
+    { id: 'ameline', first: 'Ameline', last: 'Pétrin', age: 36, sex: 'F', prof: 'boulanger', home: 'pm_bakery', job: 'pm_b_bakery', money: 90, traits: ['travailleur', 'honnete'], skills: { artisanat: 35 } },
+    { id: 'raimbaud', first: 'Raimbaud', last: 'Lafosse', age: 42, sex: 'M', prof: 'fermier', home: 'pm_farm', job: 'pm_b_farm', money: 70, traits: ['paresseux', 'bavard'], skills: { agriculture: 30 } },
+    { id: 'aude', first: 'Aude', last: 'Lafosse', age: 23, sex: 'F', prof: 'fermier', home: 'pm_farm', job: 'pm_b_farm', money: 18, traits: ['travailleur', 'loyal'], skills: { agriculture: 22 } },
+    { id: 'enguerran', first: 'Enguerran', last: 'Nautier', age: 47, sex: 'M', prof: 'marchand', home: 'pm_houses', job: 'pm_b_market', money: 230, traits: ['ambitieux', 'malhonnete'], skills: { commerce: 46, gestion: 26, diplomatie: 22 }, attrs: { intelligence: 7 } },
+    { id: 'gervais_pm', first: 'Gervais', last: 'Saulier', age: 38, sex: 'M', prof: 'bucheron', home: 'pm_houses', job: 'pm_b_wood', money: 50, traits: ['travailleur', 'timide'], skills: { agriculture: 26 } },
+    { id: 'garnier', first: 'Garnier', last: 'Rame', age: 29, sex: 'M', prof: 'sans_emploi', home: 'pm_houses', money: 10, traits: ['malhonnete', 'colerique'], skills: { combat: 20, discretion: 20 } },
+    { id: 'mabile', first: 'Mabile', last: 'Rame', age: 27, sex: 'F', prof: 'sans_emploi', home: 'pm_houses', money: 14, traits: ['sociable', 'honnete'], skills: { artisanat: 14, commerce: 12 } },
+  ],
+  bonds: [['ursule', 'firmin', 50, 45], ['raimbaud', 'aude', 40, 35], ['enguerran', 'ursule', 20, 10], ['gonthier', 'enguerran', -20, -25], ['garnier', 'mabile', 35, 20]],
+};
+
+const CLAIRMARCHE: SettlementSpec = {
+  settlement: {
+    id: 'clairmarche', name: 'Clairmarché', kind: 'bourg', x: 790, y: 450, squareId: 'cm_square', manorId: 'cm_b_manor', stewardId: 'lambert',
+    taxRate: 0.06, infrastructure: 65, yields: { farm: 0.9, woodlot: 0.5 }, popCap: 17,
+    specialty: 'Ville de marché : deux fournils rivaux et une grande halle, mais peu de terres ; le grain et le bois viennent d’ailleurs.',
+  },
+  locations: [
+    { id: 'cm_square', name: 'Grand-Place', kind: 'square', x: 500, y: 330, description: 'Une place pavée bordée d’arcades, où chaque jour est jour de marché.' },
+    { id: 'cm_market', name: 'Grande Halle', kind: 'market', x: 640, y: 230, description: 'Une charpente immense ; on y trouve tout ce que la région produit.' },
+    { id: 'cm_bakery', name: 'Fournil des Arcades', kind: 'bakery', x: 330, y: 460, description: 'Le fournil le plus ancien, réputé pour sa mie serrée.' },
+    { id: 'cm_bakery2', name: 'Boulangerie de la Fontaine', kind: 'bakery', x: 690, y: 480, description: 'Un jeune fournil qui fait la guerre des prix à son aîné.' },
+    { id: 'cm_tavern', name: 'Hostellerie du Lion d’Or', kind: 'tavern', x: 290, y: 240, description: 'Marchands et colporteurs y concluent leurs affaires autour d’un pichet.' },
+    { id: 'cm_farm', name: 'Jardins de la Porte', kind: 'farm', x: 140, y: 400, description: 'Des jardins et quelques champs serrés contre les remparts.' },
+    { id: 'cm_woods', name: 'Bosquet des Remparts', kind: 'woodlot', x: 150, y: 150, description: 'Un petit bois de charmes au pied des remparts, jalousement exploité.' },
+    { id: 'cm_manor', name: 'Hôtel de Clairval', kind: 'manor', x: 820, y: 120, description: 'Une demeure de pierre blanche : le siège de la Maison de Clairval.' },
+    { id: 'cm_houses', name: 'Rue des Drapiers', kind: 'houses', x: 520, y: 540, description: 'Des maisons à pignon où vivent artisans et commis.' },
+  ],
+  businesses: [
+    { id: 'cm_b_bakery', name: 'Fournil des Arcades', kind: 'bakery', loc: 'cm_bakery', owner: 'basile', treasury: 220, stock: { bread: 26, grain: 14, wood: 6 }, maxWorkers: 2, wage: 5, open: [6, 19], sells: ['bread'], buys: ['grain', 'wood'], targets: { bread: 28, grain: 16, wood: 8 } },
+    { id: 'cm_b_bakery2', name: 'Boulangerie de la Fontaine', kind: 'bakery', loc: 'cm_bakery2', owner: 'marion', treasury: 170, stock: { bread: 20, grain: 10, wood: 5 }, maxWorkers: 2, wage: 5, open: [6, 19], sells: ['bread'], buys: ['grain', 'wood'], targets: { bread: 24, grain: 14, wood: 6 } },
+    { id: 'cm_b_tavern', name: 'Hostellerie du Lion d’Or', kind: 'tavern', loc: 'cm_tavern', owner: 'osanne', treasury: 250, stock: { ale: 24, grain: 8, bread: 6 }, maxWorkers: 1, wage: 4, open: [10, 23], sells: ['ale', 'bread'], buys: ['grain', 'bread'], targets: { ale: 22, grain: 8, bread: 6 } },
+    { id: 'cm_b_wood', name: 'Bosquet des Remparts', kind: 'woodlot', loc: 'cm_woods', owner: 'raoulin', treasury: 100, stock: { wood: 14, tools: 1 }, maxWorkers: 2, wage: 4, open: [7, 17], sells: ['wood'], buys: ['tools'], targets: { wood: 16, tools: 1 } },
+    { id: 'cm_b_farm', name: 'Jardins de la Porte', kind: 'farm', loc: 'cm_farm', owner: 'thierry', treasury: 140, stock: { grain: 50, tools: 2 }, maxWorkers: 4, wage: 4, open: [6, 18], sells: ['grain'], buys: ['tools'], targets: { grain: 40, tools: 2 } },
+    { id: 'cm_b_market', name: 'Grande Halle', kind: 'market', loc: 'cm_market', owner: 'guiot', treasury: 420, stock: { grain: 50, wood: 12, bread: 6, iron: 3, tools: 3 }, maxWorkers: 0, wage: 4, open: [7, 19], sells: MARKET_ITEMS, buys: MARKET_ITEMS, targets: { bread: 12, grain: 40, wood: 12, iron: 4, tools: 3 } },
+    { id: 'cm_b_manor', name: 'Échevinage de Clairmarché', kind: 'manor', loc: 'cm_manor', owner: null, treasury: 1000, stock: {}, maxWorkers: 4, wage: 3, open: [8, 20], sells: [], buys: [], targets: {} },
+  ],
+  npcs: [
+    { id: 'lambert', first: 'Lambert', last: 'Échevin', age: 53, sex: 'M', prof: 'intendant', home: 'cm_manor', job: 'cm_b_manor', money: 150, traits: ['prudent', 'avare'], skills: { gestion: 42, diplomatie: 26 } },
+    { id: 'cm_guet', first: 'Perceval', last: 'Arbalète', age: 28, sex: 'M', prof: 'garde', home: 'cm_houses', job: 'cm_b_manor', money: 40, traits: ['ambitieux', 'loyal'], skills: { combat: 34 }, attrs: { agilite: 7 } },
+    { id: 'basile', first: 'Basile', last: 'Arcade', age: 52, sex: 'M', prof: 'boulanger', home: 'cm_bakery', job: 'cm_b_bakery', money: 120, traits: ['avare', 'rancunier'], skills: { artisanat: 42, gestion: 24 } },
+    { id: 'helvide', first: 'Helvide', last: 'Arcade', age: 48, sex: 'F', prof: 'boulanger', home: 'cm_bakery', job: 'cm_b_bakery', money: 30, traits: ['travailleur', 'loyal'], skills: { artisanat: 30 } },
+    { id: 'marion', first: 'Marion', last: 'Fontaine', age: 29, sex: 'F', prof: 'boulanger', home: 'cm_bakery2', job: 'cm_b_bakery2', money: 60, traits: ['ambitieux', 'travailleur'], skills: { artisanat: 32, commerce: 18 } },
+    { id: 'osanne', first: 'Osanne', last: 'Lion', age: 45, sex: 'F', prof: 'aubergiste', home: 'cm_tavern', job: 'cm_b_tavern', money: 130, traits: ['sociable', 'genereux'], skills: { artisanat: 24, commerce: 26, diplomatie: 32 }, attrs: { charisme: 7 } },
+    { id: 'thierry', first: 'Thierry', last: 'Porte', age: 40, sex: 'M', prof: 'fermier', home: 'cm_farm', job: 'cm_b_farm', money: 60, traits: ['travailleur'], skills: { agriculture: 30 } },
+    { id: 'guiot', first: 'Guiot', last: 'Drapier', age: 50, sex: 'M', prof: 'marchand', home: 'cm_houses', job: 'cm_b_market', money: 260, traits: ['ambitieux', 'honnete'], skills: { commerce: 48, gestion: 30, diplomatie: 26 }, attrs: { intelligence: 7 } },
+    { id: 'raoulin', first: 'Raoulin', last: 'Charmoie', age: 44, sex: 'M', prof: 'bucheron', home: 'cm_houses', job: 'cm_b_wood', money: 55, traits: ['prudent'], skills: { agriculture: 27 } },
+    { id: 'jeannot', first: 'Jeannot', last: 'Colporteur', age: 24, sex: 'M', prof: 'sans_emploi', home: 'cm_houses', money: 12, traits: ['bavard', 'sociable'], skills: { commerce: 16 } },
+    { id: 'agathe', first: 'Agathe', last: 'Drapier', age: 22, sex: 'F', prof: 'sans_emploi', home: 'cm_houses', money: 20, traits: ['honnete', 'travailleur'], skills: { artisanat: 16, commerce: 14 } },
+  ],
+  bonds: [['basile', 'helvide', 45, 45], ['basile', 'marion', -35, -30], ['guiot', 'agathe', 45, 40], ['osanne', 'guiot', 25, 20], ['marion', 'jeannot', 20, 10]],
+};
+
+const KINGDOM_NPCS: NpcSpec[] = [
+  { id: 'ysambert', first: 'Ysambert', last: 'de Morin', age: 54, sex: 'M', prof: 'seigneur', home: 'pm_manor', money: 260, traits: ['prudent', 'genereux'], skills: { gestion: 40, commandement: 35, combat: 28, diplomatie: 34 }, attrs: { volonte: 7 } },
+  { id: 'clemence', first: 'Clémence', last: 'de Morin', age: 25, sex: 'F', prof: 'seigneur', home: 'pm_manor', money: 110, traits: ['ambitieux', 'honnete'], skills: { combat: 30, commandement: 22, diplomatie: 24 }, attrs: { agilite: 7 } },
+  { id: 'heloise', first: 'Héloïse', last: 'de Clairval', age: 46, sex: 'F', prof: 'seigneur', home: 'cm_manor', money: 300, traits: ['ambitieux', 'avare'], skills: { gestion: 46, commandement: 30, diplomatie: 38 }, attrs: { intelligence: 8, charisme: 7 } },
+  { id: 'arnoul', first: 'Arnoul', last: 'de Clairval', age: 20, sex: 'M', prof: 'seigneur', home: 'cm_manor', money: 80, traits: ['colerique', 'loyal'], skills: { combat: 34, commandement: 12 }, attrs: { force: 7 } },
+];
+
+const KINGDOM_PROPERTIES: Omit<Property, 'storage'>[] = [
+  { id: 'pr_bn_room', settlementId: 'boisnoir', locationId: 'bn_tavern', name: 'Soupente du Chêne Creux', price: 0, weeklyRent: 10, ownerId: 'gervaise', storageCap: 30 },
+  { id: 'pr_bn_hut', settlementId: 'boisnoir', locationId: 'bn_houses', name: 'Hutte de rondins', price: 160, weeklyRent: 12, ownerId: null, storageCap: 70 },
+  { id: 'pr_pm_room', settlementId: 'portmorin', locationId: 'pm_tavern', name: 'Chambre de l’Ancre', price: 0, weeklyRent: 14, ownerId: 'ursule', storageCap: 30 },
+  { id: 'pr_pm_house', settlementId: 'portmorin', locationId: 'pm_houses', name: 'Maison du Passeur', price: 320, weeklyRent: 22, ownerId: null, storageCap: 120 },
+  { id: 'pr_cm_room', settlementId: 'clairmarche', locationId: 'cm_tavern', name: 'Chambre du Lion d’Or', price: 0, weeklyRent: 18, ownerId: 'osanne', storageCap: 30 },
+  { id: 'pr_cm_house', settlementId: 'clairmarche', locationId: 'cm_houses', name: 'Maison à pignon', price: 480, weeklyRent: 30, ownerId: null, storageCap: 150 },
+];
+
+/**
+ * Phase 15 : ajoute Bois-Noir, Port-Morin et Clairmarché, leurs routes, leurs logements et les Maisons de Morin et
+ * de Clairval. Utilisé à la création du monde et pour mettre à jour une sauvegarde existante (`migrating`) :
+ * l'argent et les biens apportés par ces nouveaux venus sont alors comptés comme entrés de l'extérieur, pour que
+ * les bilans de la partie restent exacts.
+ */
+export function addKingdom(state: GameState, migrating = false): void {
+  if (state.settlements.portmorin) return;
+  const money0 = migrating ? totalMoney(state) : 0;
+  const items0 = migrating ? totalItems(state) : {};
+  for (const spec of [BOIS_NOIR, PORT_MORIN, CLAIRMARCHE]) {
+    state.settlements[spec.settlement.id] = { ...spec.settlement, prosperity: 50, history: [], lordHouseId: spec.settlement.id === 'clairmarche' ? 'h_clairval' : 'h_morin', unrest: 20, unrestWeeks: 0 };
+    state.settlementOrder.push(spec.settlement.id);
+    for (const l of spec.locations) { state.locations[l.id] = { ...l, settlementId: spec.settlement.id }; state.locationOrder.push(l.id); }
+    for (const n of spec.npcs) addNpc(state, n);
+    for (const b of spec.businesses) addBusiness(state, b);
+    attachEmployees(state, spec.npcs);
+    for (const [a, b, aff, tr] of spec.bonds) { modifyRelation(state, a, b, aff, tr); modifyRelation(state, b, a, aff, tr); }
+    for (const n of spec.npcs) state.characters[n.id].ambition = initialAmbition(state, state.characters[n.id]);
+  }
+  for (const n of KINGDOM_NPCS) { addNpc(state, n); state.characters[n.id].ambition = initialAmbition(state, state.characters[n.id]); }
+  const road = (id: string, name: string, a: string, b: string, hours: number) => {
+    if (state.locations[id]) return;
+    state.locations[id] = { id, name, kind: 'road', settlementId: 'road', x: 0, y: 0, description: `La route entre ${state.settlements[a].name} et ${state.settlements[b].name}.` };
+    state.locationOrder.push(id);
+    state.roads.push({ a, b, hours, locationId: id });
+  };
+  road('road_v_bn', 'Sentier des Charbonniers', 'valcendre', 'boisnoir', 4);
+  road('road_sa_pm', 'Chemin de halage', 'staubin', 'portmorin', 4);
+  road('road_v_pm', 'Route du Bac', 'valcendre', 'portmorin', 6);
+  road('road_hp_cm', 'Route des Marchands', 'hautepierre', 'clairmarche', 5);
+  road('road_v_cm', 'Grand Chemin', 'valcendre', 'clairmarche', 6);
+  state.properties.push(...KINGDOM_PROPERTIES.map(p => ({ ...p, storage: {} })));
+  if (state.orgOrder?.length) {
+    const add = (o: Organization) => { state.orgs[o.id] = o; state.orgOrder.push(o.id); };
+    add(org('h_morin', 'Maison de Morin', 'house', 'portmorin', 'ysambert',
+      [['ysambert', 'seigneur'], ['clemence', 'heritier'], ['baudri', 'vassal'], ['foulques', 'vassal'], ['pm_guet', 'soldat'], ['bn_guet', 'soldat']], 450));
+    add(org('h_clairval', 'Maison de Clairval', 'house', 'clairmarche', 'heloise',
+      [['heloise', 'seigneur'], ['arnoul', 'heritier'], ['lambert', 'vassal'], ['cm_guet', 'soldat']], 480));
+    const rel = (a: string, b: string, v: number) => { if (state.orgs[a] && state.orgs[b]) { state.orgs[a].relations[b] = v; state.orgs[b].relations[a] = v; } };
+    rel('h_morin', 'h_delaval', 15);       // voisins du fleuve, en bons termes
+    rel('h_clairval', 'h_roche', -30);     // la route des marchands se dispute avec les mines
+    rel('h_morin', 'h_clairval', -10);
+    // les marchands des nouvelles villes rejoignent la guilde
+    const guild = state.orgs.g_marchands;
+    if (guild && !guild.dissolved) for (const id of ['enguerran', 'guiot', 'tancrede']) if (!guild.members.includes(id)) { guild.members.push(id); guild.roles[id] = 'membre'; }
+    const bond = (a: string, b: string, aff: number, tr: number) => { modifyRelation(state, a, b, aff, tr); modifyRelation(state, b, a, aff, tr); };
+    bond('ysambert', 'clemence', 45, 40); bond('ysambert', 'baudri', 30, 35);
+    bond('heloise', 'arnoul', 30, 25); bond('heloise', 'lambert', 25, 30);
+  }
+  for (const id of state.characterOrder) for (const r of Object.values(state.characters[id].relations)) if (r.lastInteraction === undefined) r.lastInteraction = -1;
+  if (migrating) {
+    state.ledger.externalMoneyIn += totalMoney(state) - money0;
+    const items1 = totalItems(state);
+    for (const it of Object.keys(items1) as ItemId[]) {
+      const d = (items1[it] ?? 0) - (items0[it] ?? 0);
+      if (d > 0) state.ledger.externalItemsIn[it] = (state.ledger.externalItemsIn[it] ?? 0) + d;
+    }
+  }
 }

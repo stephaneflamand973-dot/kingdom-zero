@@ -417,7 +417,8 @@ export function dailyServants(state: GameState): void {
     if (m.money <= 220 || isChild(m) || staff >= Math.min(3, Math.floor(m.money / 260))) continue;
     const sid = settlementIdOf(state, m.homeId);
     const s = residents(state, sid)
-      .filter(x => x.id !== m.id && !x.employerId && !x.masterId && !isChild(x) && x.age < 65 && x.profession !== 'seigneur' && (x.jailedUntil ?? 0) <= state.time)
+      // (un soldat en service ou un homme d'armes n'entre pas en domesticité : il n'a pas d'employeur inscrit, mais il sert)
+      .filter(x => x.id !== m.id && !x.employerId && !x.masterId && !isChild(x) && x.age < 65 && x.profession !== 'seigneur' && x.profession !== 'soldat' && !x.captainId && (x.jailedUntil ?? 0) <= state.time)
       .filter(x => getRelation(state, m.id, x.id).trust > -20)
       .sort((a, b) => a.money - b.money || (a.id < b.id ? -1 : 1))[0];
     if (!s) continue;

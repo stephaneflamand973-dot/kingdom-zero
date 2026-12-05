@@ -2,7 +2,7 @@
 import { cleanSelfDealings } from './finance';
 import { checkIntegrity } from './invariants';
 import type { Festival, GameState } from './types';
-import { addPower, addRegion, SAVE_VERSION, valcendreSettlement } from './world';
+import { addKingdom, addPower, addRegion, SAVE_VERSION, valcendreSettlement } from './world';
 import { birthDayFor, seedFamilies } from './family';
 import { initialAmbition } from './society';
 
@@ -76,6 +76,8 @@ const MIGRATIONS: Record<number, (s: GameState) => GameState> = {
   6: s => { s.convoys ??= []; return s; },
   // v7 → v8 (phase 7) : requêtes et chronique de la lignée
   7: s => { s.quests ??= []; s.chronicle ??= []; s.chronicleSeq ??= s.eventSeq; return s; },
+  // v8 → v9 (phase 15) : un royaume plus vaste. Bois-Noir, Port-Morin et Clairmarché rejoignent la partie en cours.
+  8: s => { addKingdom(s, true); return s; },
 };
 
 export function deserialize(text: string): { state?: GameState; error?: string; savedAt?: string; repaired?: string[] } {
