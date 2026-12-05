@@ -480,7 +480,10 @@ L'onglet Affaires affiche l'échelle des grades, la barre de progression de la c
 d'apprentissage et ce qu'il manque pour le grade suivant.
 
 Mesuré sur des carrières simulées (fournil et forge) : apprenti deux à trois semaines, maître vers la
-semaine 12, contremaître vers la semaine 27 (une année compte 16 semaines). Les simulations de 16 ans restent
+semaine 12, contremaître vers la semaine 27 (une année compte 16 semaines). *Mesure refaite le 5 décembre :
+depuis que la courbe d'expérience a été adoucie (compétences sans plafond), un joueur au pilote automatique
+passe maître vers la semaine 6 à 9 et contremaître vers la semaine 10 à 15. Il a environ 2 200 à 3 500 d à la
+semaine 12, contre 900 à 1 700 d à l'époque.* Les simulations de 16 ans restent
 identiques (aucun mort de faim, bilans exacts).
 
 ## Phase 9 — ton personnage, ton foyer, ta lignée
@@ -1229,6 +1232,20 @@ gardée après un rechargement, et la console n'a affiché aucune erreur.
 
 Reste ouvert : la réputation affichée passe de « Apprécié » à « Ordinaire » juste après avoir trinqué, ce
 qui déroute. Ce n'est pas corrigé.
+
+## Playtest du 5 décembre, deuxième boucle — le joueur pressé
+
+Profil *pressé* : on enchaîne « Vivre une semaine » trois fois, puis « Vivre une saison », sans lire.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C6 | Des nouvelles sans rapport entre elles étaient regroupées « du même genre » sous le titre générique « Nouvelle » | 3 | Les titres génériques (Nouvelle, Fait majeur, C'est fait, Impossible) ne se regroupent plus | corrigé, testé, non revu en jeu |
+| C7 | En pilote automatique, on passe maître boulanger en 6 semaines et l'on a 1 500 d au jour 50 | 2 | Aucune correction : c'est une conséquence de la courbe d'expérience adoucie, retrouvée par dichotomie. La question est laissée au joueur (voir ci-dessous) | ouvert, décision à prendre |
+| C8 | Trinquer avec vingt inconnus bienveillants faisait tomber la réputation de « Apprécié » à « Ordinaire » | 3 | La réputation compte au moins dix avis : sous dix connaissances, les autres comptent comme neutres | corrigé et testé |
+
+**À décider :** veut-on revenir à un rythme proche de l'ancien (maître vers la semaine 12) ? Par exemple,
+en exigeant huit semaines satisfaisantes au lieu de quatre pour passer maître, sans toucher à la courbe
+d'expérience.
 
 ## Playtests
 

@@ -156,7 +156,9 @@ export function reputation(state: GameState, targetId: string): { score: number;
     sum += (r.affinity + r.trust) / 2;
     n++;
   }
-  return { score: n ? Math.round(sum / n) : 0, known: n };
+  // quelques avis ne font pas une réputation : en dessous de dix connaissances, les autres comptent comme neutres
+  // (sinon trinquer avec vingt inconnus bienveillants faisait chuter l'« Apprécié » d'un seul ami — playtest)
+  return { score: n ? Math.round(sum / Math.max(n, 10)) : 0, known: n };
 }
 
 export function reputationLabel(score: number, known: number): string {

@@ -23,9 +23,29 @@ describe('Notifications', () => {
     expect(many).toHaveLength(MAX_TOASTS);
     expect(many[0].text).toBe('a');
   });
+  it('des nouvelles sans rapport ne sont pas regroupées « du même genre »', () => {
+    const s = mergeToasts([], [t('Nouvelle', 'Le fournil manque de grain'), t('Nouvelle', 'Perrine est satisfaite'), t('Nouvelle', 'Un vol au marché')]);
+    expect(s.map(x => x.text)).toEqual(['Le fournil manque de grain', 'Perrine est satisfaite', 'Un vol au marché']);
+  });
   it('les durées gardent deux chiffres pour les minutes', () => {
     expect(formatDuration(7 * 60 + 8)).toBe('7 h 08');
     expect(formatDuration(5 * 60 + 30)).toBe('5 h 30');
     expect(formatDuration(120)).toBe('2 h');
+  });
+});
+
+import { createWorld, reputation, reputationLabel } from '../src/engine';
+describe('Réputation', () => {
+  it('se faire des connaissances bienveillantes ne fait pas baisser la réputation', () => {
+    const s = createWorld(5);
+    const me = s.playerId;
+    const others = s.characterOrder.filter(id => id !== me && s.characters[id].alive);
+    for (const id of others) delete s.characters[id].relations[me];
+    s.characters[others[0]].relations[me] = { affinity: 40, trust: 40 } as never;
+    const one = reputation(s, me).score;
+    for (const id of others.slice(1, 21)) s.characters[id].relations[me] = { affinity: 8, trust: 6 } as never;
+    const many = reputation(s, me);
+    expect(many.score).toBeGreaterThanOrEqual(one);
+    expect(reputationLabel(many.score, many.known)).toBe('Ordinaire');
   });
 });

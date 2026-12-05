@@ -2,6 +2,8 @@ import type { Toast } from './useGame';
 
 /** Au plus trois notifications à l'écran : le reste se lit dans le récit et le journal. */
 export const MAX_TOASTS = 3;
+/** Titres génériques : des nouvelles sans rapport entre elles, qu'on ne regroupe pas sous « du même genre » (playtest C6). */
+const UNGROUPED = new Set(['C’est fait', 'Impossible', 'Nouvelle', 'Fait majeur']);
 
 /**
  * Ajoute des notifications à la pile affichée (les plus récentes en tête) :
@@ -15,7 +17,7 @@ export function mergeToasts(current: Toast[], fresh: Toast[]): Toast[] {
   for (const t of fresh) byTitle.set(t.title, [...(byTitle.get(t.title) ?? []), t]);
   for (const t of fresh) {
     const same = byTitle.get(t.title)!;
-    if (same.length >= 3 && t.title !== 'C’est fait' && t.title !== 'Impossible') {
+    if (same.length >= 3 && !UNGROUPED.has(t.title)) {
       if (same[0] !== t) continue;
       batch.push({ ...t, text: `${t.text} (et ${same.length - 1} autres du même genre : voir le journal)` });
     } else batch.push(t);
