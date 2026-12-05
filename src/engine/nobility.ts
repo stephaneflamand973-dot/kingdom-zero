@@ -230,7 +230,15 @@ function diplomacy(state: GameState): void {
       const claim = att.claimId && state.settlements[att.claimId]?.lordHouseId === def.id ? state.settlements[att.claimId] : undefined;
       // une maison dépossédée veut reprendre ses terres, même sans être belliqueuse
       if (relation(att, def) > -60 || !(claim || hasTrait(lord, 'ambitieux') || hasTrait(lord, 'colerique'))) continue;
-      const sa = militaryStrength(state, att) + att.treasury / 100, sd = militaryStrength(state, def) + def.treasury / 100;
+      // contrepoids (phase 15) : qui tient déjà la moitié du royaume ne conquiert plus par ambition,
+      // et les autres maisons s'unissent contre lui
+      if (att.treasury < 40) continue; // sans trésor, pas d'armée : la guerre cesserait dès la première bataille
+      const hegemon = landsOf(state, att).length * 2 >= state.settlementOrder.length;
+      if (hegemon && !claim) continue;
+      const sa = militaryStrength(state, att) + att.treasury / 100;
+      const sd = hegemon
+        ? houses.filter(h => h.id !== att.id && h.leaderId && landsOf(state, h).length).reduce((t, h) => t + militaryStrength(state, h) + h.treasury / 100, 0)
+        : militaryStrength(state, def) + def.treasury / 100;
       if (sa < sd * (claim ? 0.8 : 1.1)) continue;
       const target = claim ?? landsOf(state, def).find(st => landsOf(state, att).some(own => roadPath(state, own.id, st.id)?.roads.length === 1));
       if (!target) continue;

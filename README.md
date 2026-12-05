@@ -1091,6 +1091,47 @@ coûtait 27 à 29 ms par jour pour environ 98 habitants.
 - **Vérifié** : 226 tests, dont 1 nouveau. Un défaut se sait dès qu'il est appris, jamais avant, et l'index suit
   les nouveaux événements.
 
+## Phase 15 — pas de maître unique du royaume (neuvième étape)
+
+En comptant les guerres du monde 99 (11 au lieu de 5), on a trouvé un défaut plus grave : l'effet boule de neige.
+Une maison qui gagne lève plus de tribut et plus de soldats, et gagne encore. Dans 5 mondes sur 6, une seule
+maison régnait sur les 6 localités entre la 8ᵉ et la 12ᵉ année. Le jeu politique s'éteignait : plus de seigneur
+rival à servir ni à défier.
+
+- **Satiété** : une maison qui tient déjà la moitié du royaume ne conquiert plus par ambition. Elle ne se bat que
+  pour reprendre une terre qu'elle revendique.
+- **Coalition** : contre une telle maison, les autres maisons pèsent ensemble au moment de décider d'une guerre.
+- **Pas de guerre sans trésor** : une maison sans au moins 40 d ne déclare plus la guerre. C'était déjà la règle
+  des soulèvements. Les maisons dépossédées attaquaient chaque année, sans le sou, et étaient repoussées dès la
+  première bataille : 6 fois de suite dans un monde.
+- **Héritage des maisons éteintes** : les terres et le trésor vont ensemble à la maison vivante qui a le moins de
+  terres. Avant, les terres allaient à la plus riche et le trésor à la première de la liste.
+- **Mesure** : 6 mondes, 16 ans. Partage des localités entre les maisons, de la plus grande à la plus petite :
+
+  | Monde | Avant, année 8 | Avant, année 16 | Après, année 8 | Après, année 16 |
+  |---|---|---|---|---|
+  | 1234 | 6 | 6 | 3/2/1 | 3/3 |
+  | 2024 | 4/2 | 5/1 | 3/2/1 | 3/3 |
+  | 42 | 5/1 | 6 | 3/2/1 | 3/2/1 |
+  | 5 | 4/1/1 | 6 | 2/2/2 | 3/2/1 |
+  | 7 | 6 | 6 | 3/2/1 | 3/3 |
+  | 99 | 4/2 | 6 | 3/2/1 | 2/2/2 |
+
+  On compte 4 à 12 guerres en 16 ans. Les terres changent encore de mains : reconquêtes, extinctions,
+  soulèvements.
+- **Prix à payer** : un chômage de 8 à 14 %, au lieu de 4 à 13 %. Il y a moins de tribut concentré dans une seule
+  maison, donc moins d'ouvrages publics financés.
+- **Un piège de test évité** : la première version du test « qui tient la moitié ne conquiert plus » passait même
+  sans la règle. Le joueur, jamais nourri, mourait de faim, et le monde s'arrêtait. Le test fait maintenant
+  tourner le monde en observateur, vérifie que 29 semaines se sont écoulées, et échoue bien si l'on retire la
+  règle.
+- **Vérifié** :
+  - 228 tests, dont 2 nouveaux ;
+  - 16 ans sur 6 mondes, sans mort de faim, avec un argent, des objets et une intégrité exacts ;
+  - un fuzz de 4 333 jours, avec des comptes exacts ;
+  - les anciennes sauvegardes se chargent ;
+  - le jeu tourne dans le navigateur, sans erreur.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -1156,16 +1197,19 @@ moteur restera l'autorité sur les faits).
   être attaqués par les brigands.
 - Le son est volontairement simple (synthèse) ; la vérification mesure qu'un signal est produit, pas sa
   qualité à l'oreille.
-- Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). Avec quatre
-  maisons nobles, les guerres étaient trop fréquentes : 5 à 9 en 16 ans depuis les périodes de repos.
+- Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). On compte 4 à 12
+  guerres en 16 ans. Leur nombre reste sensible au hasard ; aucune maison ne tient plus de la moitié du royaume.
 - Les tournois couronnent souvent les deux mêmes rivaux, les gardes les mieux équipés de la région : le
-  champion le plus titré gagne un tiers des tournois. Les postures des PNJ n'y ont rien changé.
+  champion le plus titré gagne un tiers des tournois. Les postures des PNJ n'y ont rien changé. Décision du
+  5 décembre : on le garde, c'est une gloire locale.
+- En début de partie, la charrette ne conseille rien pendant quelques jours, le temps que les prix s'écartent
+  d'une ville à l'autre. Décision du 5 décembre : c'est voulu.
 - Le joueur ne tient audience que dans ses propres terres. Un conseiller pèse toujours sur l'impôt d'un
   seigneur PNJ par ses requêtes.
 - Carrière : seul le joueur a des grades (les PNJ gardent un salaire unique par atelier). Un joueur qui
   thésaurise sans rien dépenser finit par assécher les caisses des ateliers, qui ne peuvent plus le payer :
   c'est la conséquence de l'économie fermée, visible surtout au pilote automatique.
-- Un chômage résiduel de 4 à 11 % subsiste : des jeunes entre deux places, des ateliers publics limités par
+- Un chômage résiduel de 8 à 14 % subsiste : des jeunes entre deux places, des ateliers publics limités par
   ce que la maison seigneuriale peut financer.
 - L'hospice et l'aumône entre localités garantissent la survie sans enquête de mérite : un tricheur ou un
   voleur affamé est nourri comme les autres.

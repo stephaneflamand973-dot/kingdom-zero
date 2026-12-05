@@ -91,13 +91,16 @@ export function dissolve(state: GameState, o: Organization, cause: string): void
     text: `${o.name} disparaît (${cause}).`,
     witnesses: o.kind === 'gang' ? o.members.slice() : aliveCharacters(state).map(c => c.id),
   });
-  // Les terres d'une maison éteinte reviennent à la maison voisine la plus forte
-  if (o.kind === 'house') {
-    const heirHouse = orgList(state, 'house').sort((a, b) => b.treasury - a.treasury)[0];
-    for (const sid of state.settlementOrder) if (state.settlements[sid].lordHouseId === o.id && heirHouse) state.settlements[sid].lordHouseId = heirHouse.id;
+  // Les terres d'une maison éteinte reviennent à la maison vivante qui en a le moins (puis la plus riche) :
+  // le royaume se garde d'un seul maître (phase 15). Trésor et réserve suivent les terres.
+  const lands = (h: Organization) => state.settlementOrder.filter(sid => state.settlements[sid].lordHouseId === h.id).length;
+  const heir = o.kind === 'house'
+    ? orgList(state, 'house').filter(h => h.id !== o.id && h.leaderId).sort((a, b) => lands(a) - lands(b) || b.treasury - a.treasury || (a.id < b.id ? -1 : 1))[0]
+      ?? orgList(state, 'house').filter(h => h.id !== o.id)[0]
+    : undefined;
+  if (o.kind === 'house' && heir) {
+    for (const sid of state.settlementOrder) if (state.settlements[sid].lordHouseId === o.id) state.settlements[sid].lordHouseId = heir.id;
   }
-  // Le trésor et la réserve restent dans l'organisation dissoute (bilan exact) ; ils sont récupérés plus bas
-  const heir = o.kind === 'house' ? orgList(state, 'house')[0] : undefined;
   if (heir) {
     heir.treasury += o.treasury; o.treasury = 0;
     for (const [k, v] of Object.entries(o.stash)) { heir.stash[k as keyof typeof heir.stash] = (heir.stash[k as keyof typeof heir.stash] ?? 0) + v!; }
