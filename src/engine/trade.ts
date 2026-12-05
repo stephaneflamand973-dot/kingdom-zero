@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────
 import { CARAVAN_CAPACITY, ITEMS, ITEM_IDS, TRANSPORT_COST, WEIGHT } from './data';
 import { askPrice, bidPrice, outputCap, P, reserveFor, trade, transferMoney, type Party } from './economy';
+import { settleDelivery } from './contracts';
 import { logEvent } from './events';
 import type { Business, Caravan, Character, GameState, Inventory, ItemId } from './types';
 import { addItem, businessesIn, de, fullName, inventoryText, newId, npcs, qty, residents, roadPath, settlementIdOf } from './util';
@@ -278,16 +279,31 @@ function charterArrives(state: GameState, cv: Caravan): void {
     return;
   }
   const loaded = cargoText(cv.cargo);
-  const revenue = owner.alive ? sellCargo(state, cv, cv.to, P.c(owner.id)) : 0;
+  // les commandes prises par le joueur dans cette localité sont livrées d'abord, au prix convenu (phase 15)
+  let contracted = 0;
+  const notes: string[] = [];
+  if (owner.alive) for (const o of state.orders) {
+    if (o.status !== 'taken' || o.takerId !== owner.id) continue;
+    const b = state.businesses[o.businessId];
+    if (!b || settlementIdOf(state, b.locationId) !== cv.to) continue;
+    const n = Math.min(o.qty - o.delivered, qty(cv.cargo, o.item));
+    if (n <= 0) continue;
+    addItem(cv.cargo, o.item, -n);
+    addItem(b.stock, o.item, n);
+    const note = settleDelivery(state, o, owner, n);
+    contracted += n * o.unitPrice; // payé comptant ou reconnu en dette
+    notes.push(`${n} ${n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name} livrés à ${b.name} (${note}${(o.status as string) === 'done' ? ', commande honorée' : `, reste ${o.qty - o.delivered}`})`);
+  }
+  const revenue = contracted + (owner.alive ? sellCargo(state, cv, cv.to, P.c(owner.id)) : 0); // créances comprises
   const profit = revenue - cv.cost;
   const left = cargoText(cv.cargo);
   const route = cv.routeId ? state.tradeRoutes?.find(r => r.id === cv.routeId) : undefined;
   if (route) route.profit += profit;
   logEvent(state, {
     type: 'caravan', actorId: d.id, targetId: owner.id, locationId: dest.squareId, importance: 3,
-    text: left
-      ? `Ta charrette arrive à ${dest.name} (${loaded}) : ${revenue} d de ventes, pour ${cv.cost} d engagés (marchandise et frais). Les acheteurs n’ont pas tout pris : ${left} reviennent avec la charrette.`
-      : `Ta charrette arrive à ${dest.name} (${loaded}) : ${revenue} d de ventes, pour ${cv.cost} d engagés (marchandise et frais) — ${profit >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(profit)} d.`,
+    text: (notes.length ? `Commande : ${notes.join(' ; ')}. ` : '') + (left
+      ? `Ta charrette arrive à ${dest.name} (${loaded}) : ${revenue} d de ventes${contracted ? ` (dont ${contracted} d de commande, payés ou reconnus en dette)` : ""}, pour ${cv.cost} d engagés (marchandise et frais). Les acheteurs n’ont pas tout pris : ${left} reviennent avec la charrette.`
+      : `Ta charrette arrive à ${dest.name} (${loaded}) : ${revenue} d de ventes${contracted ? ` (dont ${contracted} d de commande, payés ou reconnus en dette)` : ""}, pour ${cv.cost} d engagés (marchandise et frais) — ${profit >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(profit)} d.`),
     witnesses: residents(state, cv.to).filter(c => c.locationId === dest.squareId).map(c => c.id), data: { revenue, profit },
   });
   const path = roadPath(state, cv.to, cv.from)!;

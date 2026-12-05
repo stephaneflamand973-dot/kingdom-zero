@@ -23,6 +23,15 @@ export function notableFor(state: GameState, sinceSeq: number): WorldEvent[] {
     && (e.actorId === p.id || e.targetId === p.id || known.has(e.id))).reverse();
 }
 
+/** Le récit (fil des actions) est-il visible à l'écran ? */
+function feedVisible(): boolean {
+  if (typeof document === 'undefined') return true;
+  const el = document.querySelector('.feed');
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.bottom > 40 && r.top < window.innerHeight - 40 && r.height > 0;
+}
+
 function toneOf(e: WorldEvent, playerId: string): ToastTone {
   if (e.type === 'incident') return (e.data?.kind === 'foire' || e.data?.kind === 'recolte') ? 'good' : 'major';
   if (e.type === 'approach') return e.data?.kind === 'provoke' || e.data?.kind === 'creditor' ? 'bad' : 'good';
@@ -108,6 +117,12 @@ export function useGame() {
       r = { ok: false, message: `Une erreur inattendue a interrompu l’action (${(err as Error).message}). La partie continue ; pense à sauvegarder.`, minutes: 0 };
     }
     push(r.message, r.ok);
+    // le récit est hors de l'écran (onglet Affaires, page défilée…) : le résultat s'affiche aussi en notification (C8)
+    if (r.message && !feedVisible()) {
+      toastSeq.current += 1;
+      const t: Toast = { id: toastSeq.current, text: r.message, tone: r.ok ? 'info' : 'bad', title: r.ok ? 'C’est fait' : 'Impossible' };
+      setToasts(ts => [t, ...ts].slice(0, 5));
+    }
     const me = ref.current.characters[pid];
     sound.play(!r.ok ? 'fail' : me && me.money !== money0 ? 'coin' : 'click');
     notify(notableFor(ref.current, seq0).filter(e => !r.message.includes(e.text)), pid);

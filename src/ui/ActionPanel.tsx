@@ -1,4 +1,4 @@
-import { enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepOptions, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
+import { enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
@@ -39,21 +39,29 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
           {orgsOf(state, p.id, 'house').some(h => h.roles[p.id] === 'soldat') && (loc.kind === 'square' || loc.kind === 'road') && <button className="btn" disabled={over} onClick={() => act(s => patrol(s, 4))} title="4 h · service de la garnison">🛡 Patrouiller (4 h)</button>}
           {loc.kind === 'woodlot' && <button className="btn" disabled={over} onClick={() => act(s => forage(s, 3))} title="3 h · Agriculture">🪵 Ramasser du bois (3 h)</button>}
           {loc.kind === 'woodlot' && <button className="btn" disabled={over} onClick={() => act(s => forage(s, 3, 'grain'))} title="3 h · racines, baies et glands : maigre pitance, surtout l’hiver">🌰 Cueillir (3 h)</button>}
-          {practicableHere(state).map(k => (
-            <button key={k} className="btn" disabled={over || p.skills[k] >= 100} onClick={() => act(s => train(s, k))} title={`1 h · ${SKILL_NAMES[k]} ${p.skills[k]}/100`}>{k === 'combat' ? '⚔ ' : '📖 '}{PRACTICE[k].label}</button>
-          ))}
           <button className="btn ghost" disabled={over} onClick={() => act(s => wait(s, 60))} title="touche A" aria-keyshortcuts="A">⌛ Attendre 1 h<Kbd k="A" /></button>
           <button className="btn ghost" disabled={over} onClick={() => act(s => wait(s, minutesUntilHour(s.time, stop.hour)))} title="touche J" aria-keyshortcuts="J">⌛ Jusqu'{stop.label}<Kbd k="J" /></button>
           <button className="btn ghost" disabled={over} onClick={() => act(s => liveDays(s, 7))} title="L’IA conduit ton personnage : il travaille, mange, dort. S’arrête en cas d’imprévu. Touche V" aria-keyshortcuts="V">📅 Vivre une semaine<Kbd k="V" /></button>
           <button className="btn ghost" disabled={over} onClick={() => act(s => liveDays(s, 28))} title="Une saison entière au fil des jours">🍂 Vivre une saison</button>
         </div>
+        {practicableHere(state).length > 0 && (
+          <details className="training">
+            <summary className="small">S’entraîner ici ({practicableHere(state).length} exercice{practicableHere(state).length > 1 ? 's' : ''}, 1 h chacun)</summary>
+            <div className="action-grid">
+              {practicableHere(state).map(k => (
+                <button key={k} className="btn" disabled={over || p.skills[k] >= 100} onClick={() => act(s => train(s, k))} title={`1 h · ${SKILL_NAMES[k]} ${p.skills[k]}/100`}>{k === 'combat' ? '⚔ ' : '📖 '}{PRACTICE[k].label}</button>
+              ))}
+            </div>
+          </details>
+        )}
         <h3 className="sub">Repos</h3>
         <div className="action-grid">
           {sleepOptions(state).map(o => (
-            <button key={o.mode} className="btn" disabled={over || !o.ok || p.needs.energy >= 95} title={o.reason ?? (d.hour >= 18 || d.hour < 5 ? 'Jusqu’à 6h' : 'Sieste de 4 h')}
+            <button key={o.mode} className="btn" disabled={over || !o.ok || p.needs.energy >= 95} title={o.reason}
               onClick={() => act(s => sleep(s, o.mode))}>🌙 {o.label}{o.mode === firstSleep && <Kbd k="D" />}</button>
           ))}
         </div>
+        <p className="muted small">{sleepMinutes(state) > 4 * 60 ? `Une nuit complète : jusqu’à 6 h (${Math.round(sleepMinutes(state) / 60)} h).` : 'Une sieste de 4 heures : la nuit complète commence à 17 h.'}</p>
         {festivalTonight(state, loc.id) && loc.kind !== 'tavern' && <p className="notice">{festivalAt(state, loc.id)!.name} ce soir à l’auberge : la bière est offerte par l’intendance.</p>}
         {p.needs.hunger >= 75 && <p className="warn" role="alert">Tu es affamé : ta santé va décliner si tu ne manges pas.</p>}
         {p.needs.energy <= 15 && <p className="warn" role="alert">Tu tiens à peine debout : repose-toi.</p>}

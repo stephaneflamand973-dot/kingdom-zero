@@ -236,6 +236,12 @@ export function sleepOptions(state: GameState): { mode: SleepMode; label: string
   return out;
 }
 
+/** Durée du sommeil : la nuit entière à partir de 17 h (jusqu'à 6 h), sinon une sieste de 4 heures. */
+export function sleepMinutes(state: GameState): number {
+  const d = toDate(state.time);
+  return d.hour >= 17 || d.hour < 5 ? minutesUntilHour(state.time, 6) : 4 * 60;
+}
+
 export function sleep(state: GameState, mode: SleepMode): ActionResult {
   const g = guard(state); if (g) return g;
   const p = player(state);
@@ -243,8 +249,7 @@ export function sleep(state: GameState, mode: SleepMode): ActionResult {
   if (!opt) return no('Impossible de dormir ainsi ici.');
   if (!opt.ok) return no(opt.reason ?? 'Impossible.');
   if (p.needs.energy >= 95) return no("Tu n'as pas sommeil.");
-  const d = toDate(state.time);
-  const minutes = d.hour >= 18 || d.hour < 5 ? minutesUntilHour(state.time, 6) : 4 * 60;
+  const minutes = sleepMinutes(state);
   const quality = mode === 'inn' || mode === 'home' ? 1 : mode === 'barn' ? 0.75 : 0.5;
   let paid = '';
   if (mode === 'inn') {

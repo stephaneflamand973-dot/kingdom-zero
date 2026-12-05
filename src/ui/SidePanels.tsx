@@ -264,7 +264,7 @@ function Charrettes({ game }: { game: Game }) {
                   <tr key={l.item}>
                     <td>{ITEM_ICON[l.item]} {ITEMS[l.item].plural}<div className="muted small">{l.avail} dispo · {l.weight} lb</div></td>
                     <td className="num">{l.buy} d</td>
-                    <td className="num" title={l.known ? 'D’après ta dernière vente là-bas' : 'Estimation d’après le dernier relevé des prix (avec retard)'}>{l.known ? '' : '≈ '}{l.sale} d</td>
+                    <td className="num" title={l.contract ? `Commande prise : ${l.contract} à ${l.contractPrice} d` : l.known ? 'D’après ta dernière vente là-bas' : 'Estimation d’après le dernier relevé des prix (avec retard)'}>{l.contract ? '📜 ' : l.known ? '' : '≈ '}{l.sale} d{l.contract ? <div className="muted small">commande : {l.contract}</div> : null}</td>
                     <td className={`num ${l.margin > 0 ? 'ok' : 'ko'}`}>{l.margin > 0 ? '+' : ''}{l.margin}</td>
                     <td>{l.demand}</td>
                     <td><div className="row-actions">
@@ -281,7 +281,7 @@ function Charrettes({ game }: { game: Game }) {
                 <tbody>{owned.map(l => (
                   <tr key={l.item}>
                     <td>{ITEM_ICON[l.item]} {ITEMS[l.item].plural}<div className="muted small">tu en as {l.have} · {l.weight} lb</div></td>
-                    <td className="num">{l.known ? '' : '≈ '}{l.sale} d</td>
+                    <td className="num">{l.contract ? '📜 ' : l.known ? '' : '≈ '}{l.sale} d{l.contract ? <div className="muted small">commande : {l.contract}</div> : null}</td>
                     <td>{l.demand}</td>
                     <td><div className="row-actions">
                       <input type="number" min={0} max={l.have} value={o(l.item) || ''} placeholder="0" style={{ width: 52 }} onChange={e => setOwn(x => ({ ...x, [l.item]: Math.max(0, Math.floor(Number(e.target.value) || 0)) }))} />

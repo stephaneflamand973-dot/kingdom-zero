@@ -11,7 +11,7 @@ import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, Grade, ItemId, JobContract, SupplyOrder } from './types';
 import { careerReview, GRADE_NAMES, gradeWage, hiringGrade, journeymanSkill } from './career';
 import { gainXp } from './skills';
-import { businessesIn, fullName, newId, player, qty, settlementIdOf } from './util';
+import { businessesIn, fullName, newId, player, qty, roadPath, settlementIdOf } from './util';
 
 export const CONTRACT_HOURS = 24;
 
@@ -165,20 +165,66 @@ export function postOrder(state: GameState, b: Business, item: ItemId): SupplyOr
   return o;
 }
 
+export const MAX_TAKEN_ORDERS = 3;
+
+/** Délai accordé pour une commande prise ailleurs : le voyage s'ajoute aux trois jours (phase 15). */
+export function orderDelay(state: GameState, o: SupplyOrder, fromSettlement: string): number {
+  const to = settlementIdOf(state, state.businesses[o.businessId].locationId);
+  if (to === fromSettlement) return ORDER_DAYS;
+  const path = roadPath(state, fromSettlement, to);
+  return ORDER_DAYS + Math.ceil((path?.hours ?? 12) / 6);
+}
+
 export function acceptOrder(state: GameState, orderId: string): ActionResult {
   const p = player(state);
   const o = state.orders.find(x => x.id === orderId);
   if (!o || o.status !== 'open') return { ok: false, message: 'Cette commande n’est plus disponible.', minutes: 0 };
   if (state.businesses[o.businessId]?.ownerId === p.id) return { ok: false, message: 'C’est la commande de ta propre affaire : vends-lui directement tes marchandises, ou dépose de l’argent pour qu’elle en achète.', minutes: 0 };
-  if (state.locations[p.locationId].kind !== 'square' || settlementIdOf(state, p.locationId) !== settlementIdOf(state, state.businesses[o.businessId].locationId)) {
-    return { ok: false, message: 'Le tableau des commandes se consulte sur la place de la localité concernée.', minutes: 0 };
-  }
-  if (state.orders.filter(x => x.takerId === p.id && x.status === 'taken').length >= 2) return { ok: false, message: 'Tu as déjà deux commandes en cours.', minutes: 0 };
+  // phase 15 : les marchands colportent les commandes ; chaque place affiche celles de toute la région
+  const here = settlementIdOf(state, p.locationId);
+  const there = settlementIdOf(state, state.businesses[o.businessId].locationId);
+  if (state.locations[p.locationId].kind !== 'square') return { ok: false, message: 'Le tableau des commandes se consulte sur la place d’une localité.', minutes: 0 };
+  if (here !== there && !roadPath(state, here, there)) return { ok: false, message: 'Aucune route ne mène là-bas.', minutes: 0 };
+  if (state.orders.filter(x => x.takerId === p.id && x.status === 'taken').length >= MAX_TAKEN_ORDERS) return { ok: false, message: `Tu as déjà ${MAX_TAKEN_ORDERS} commandes en cours.`, minutes: 0 };
+  const days = orderDelay(state, o, here);
   o.status = 'taken';
   o.takerId = p.id;
-  o.deadlineDay = toDate(state.time).day + ORDER_DAYS;
+  o.deadlineDay = toDate(state.time).day + days;
   const b = state.businesses[o.businessId];
-  return { ok: true, message: `Tu t'engages à livrer ${o.qty} ${ITEMS[o.item].plural} à ${b.name} d'ici ${ORDER_DAYS} jours (${o.unitPrice} d pièce).`, minutes: 5 };
+  return { ok: true, message: `Tu t'engages à livrer ${o.qty} ${ITEMS[o.item].plural} à ${b.name}${here !== there ? ` (${state.settlements[there].name})` : ''} d'ici ${days} jours (${o.unitPrice} d pièce).${here !== there ? ' Tu peux les porter toi-même, ou les envoyer par charrette : le charretier livrera la commande avant de vendre le reste.' : ''}`, minutes: 5 };
+}
+
+/**
+ * Paiement d'une livraison de `n` unités (déjà remises au client) : caisse, puis bourse du propriétaire,
+ * puis reconnaissance de dette. Clôt la commande quand tout est livré. Renvoie le détail du paiement.
+ */
+export function settleDelivery(state: GameState, o: SupplyOrder, taker: Character, n: number): string {
+  const b = state.businesses[o.businessId];
+  const due = n * o.unitPrice;
+  const cash = Math.min(due, b.treasury);
+  transferMoney(state, P.b(b.id), P.c(taker.id), cash);
+  o.delivered += n;
+  let note = `${cash} d reçus`;
+  const owner = b.ownerId ? state.characters[b.ownerId] : undefined;
+  if (cash < due && owner && owner.id !== taker.id) {
+    // Le propriétaire signe une reconnaissance de dette, sans intérêt
+    const rest = due - cash;
+    const fromPurse = Math.min(owner.money, rest);
+    transferMoney(state, P.c(owner.id), P.c(taker.id), fromPurse);
+    if (fromPurse) note += `, ${fromPurse} d payés par ${owner.firstName} de sa poche`;
+    const still = rest - fromPurse;
+    if (still > 0) {
+      recordIOU(state, taker, owner, still, `pour la commande de ${ITEMS[o.item].plural}`);
+      note += `, ${still} d reconnus en dette par ${owner.firstName}`;
+    }
+  }
+  if (o.delivered >= o.qty) {
+    o.status = 'done';
+    if (owner) modifyRelation(state, owner.id, taker.id, 4, 6);
+    logEvent(state, { type: 'order_done', actorId: taker.id, targetId: owner?.id, businessId: b.id, importance: 2,
+      text: `${fullName(taker)} livre la commande de ${o.qty} ${ITEMS[o.item].plural} à ${b.name}.`, witnesses: owner ? [owner.id] : [] });
+  }
+  return note;
 }
 
 /** Livraison (totale ou partielle). Une caisse insuffisante transforme le reste en créance. */
@@ -191,31 +237,8 @@ export function deliverOrder(state: GameState, orderId: string): ActionResult {
   const n = Math.min(o.qty - o.delivered, qty(p.inventory, o.item));
   if (n <= 0) return { ok: false, message: `Tu n'as pas de ${ITEMS[o.item].plural} à livrer.`, minutes: 0 };
   transferItem(state, P.c(p.id), P.b(b.id), o.item, n);
-  const due = n * o.unitPrice;
-  const cash = Math.min(due, b.treasury);
-  transferMoney(state, P.b(b.id), P.c(p.id), cash);
-  o.delivered += n;
-  let note = `${cash} d reçus`;
-  const owner = b.ownerId ? state.characters[b.ownerId] : undefined;
-  if (cash < due && owner && owner.id !== p.id) {
-    // Le propriétaire signe une reconnaissance de dette au joueur, sans intérêt
-    const rest = due - cash;
-    const fromPurse = Math.min(owner.money, rest);
-    transferMoney(state, P.c(owner.id), P.c(p.id), fromPurse);
-    if (fromPurse) note += `, ${fromPurse} d payés par ${owner.firstName} de sa poche`;
-    const still = rest - fromPurse;
-    if (still > 0) {
-      recordIOU(state, p, owner, still, `pour la commande de ${ITEMS[o.item].plural}`);
-      note += `, ${still} d reconnus en dette par ${owner.firstName}`;
-    }
-  }
-  if (o.delivered >= o.qty) {
-    o.status = 'done';
-    if (owner) modifyRelation(state, owner.id, p.id, 4, 6);
-    logEvent(state, { type: 'order_done', actorId: p.id, targetId: owner?.id, businessId: b.id, importance: 2,
-      text: `${fullName(p)} livre la commande de ${o.qty} ${ITEMS[o.item].plural} à ${b.name}.`, witnesses: owner ? [owner.id] : [] });
-  }
-  return { ok: true, message: `Tu livres ${n} ${n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name} à ${b.name} : ${note}.${o.status === 'done' ? ' Commande honorée.' : ` Reste ${o.qty - o.delivered}.`}`, minutes: 10 };
+  const note = settleDelivery(state, o, p, n);
+  return { ok: true, message: `Tu livres ${n} ${n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name} à ${b.name} : ${note}.${(o.status as string) === 'done' ? ' Commande honorée.' : ` Reste ${o.qty - o.delivered}.`}`, minutes: 10 };
 }
 
 /** Le marchand honore lui-même les commandes qu'il peut servir depuis sa halle. */

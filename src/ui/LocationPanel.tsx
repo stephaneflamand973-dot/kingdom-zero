@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   GEAR, GEAR_IDS, gearPriceFor, buyGear, repairCost, repairGear, retinue,
   GRADE_NAMES, gradeOf, foundingCost, opportunityLabel, businessDiagnosis, moveTo, recommendedCapital,
-  activeContract, applyForJob, businessesForSale, deliver, jobOffer, openOrders, quitJob, takeOrder,
+  activeContract, applyForJob, businessesForSale, deliver, jobOffer, openOrders, quitJob, takeOrder, MAX_TAKEN_ORDERS, orderDelay, roadPath, referencePrice,
   masteryNotes, sellOwnBusiness, saleOffer, weekResult, reserveFor, type Books,
   buyHome, carryCapacity, found, FOUNDABLE, FOUNDING_COST, hasAccess, ITEM_IDS, leaveHome, ownerOrder, propertiesAt, purchaseBusiness,
   purchaseOffer, rentHome, RECIPES, settlementIdOf, store, takeOut, weightOf, WEIGHT, type BusinessKind, type Property,
@@ -193,8 +193,11 @@ function ContractRow({ game, b }: { game: Game; b: Business }) {
 function NoticeBoard({ game }: { game: Game }) {
   const { state, act } = game;
   const p = state.characters[state.playerId];
-  const orders = openOrders(state, settlementIdOf(state, p.locationId));
+  const here = settlementIdOf(state, p.locationId);
+  const orders = openOrders(state, here);
+  const far = openOrders(state).filter(o => settlementIdOf(state, state.businesses[o.businessId].locationId) !== here && roadPath(state, here, settlementIdOf(state, state.businesses[o.businessId].locationId)));
   const mine = state.orders.filter(o => o.status === 'taken' && o.takerId === p.id);
+  const full = mine.length >= MAX_TAKEN_ORDERS;
   return (
     <div className="board">
       <h3 className="sub">Tableau des commandes</h3>
@@ -205,11 +208,30 @@ function NoticeBoard({ game }: { game: Game }) {
           <li key={o.id}>
             <span className="ico">{ITEM_ICON[o.item]}</span>
             <div><b>{o.qty} {ITEMS[o.item].plural}</b> pour {state.businesses[o.businessId].name}<div className="muted small">{o.unitPrice} d pièce · 3 jours pour livrer</div></div>
-            <button className="btn sm" disabled={!!state.gameOver || mine.length >= 2} onClick={() => act(s => takeOrder(s, o.id))}>Accepter</button>
+            <button className="btn sm" disabled={!!state.gameOver || full} onClick={() => act(s => takeOrder(s, o.id))}>Accepter</button>
           </li>
         ))}
       </ul>
-      {mine.length > 0 && <p className="small">Tes commandes en cours : {mine.map(o => `${o.qty - o.delivered} ${ITEMS[o.item].plural} → ${state.businesses[o.businessId].name}`).join(' ; ')}</p>}
+      {far.length > 0 && <>
+        <h3 className="sub">Commandes d’ailleurs</h3>
+        <p className="muted small">Les marchands colportent les commandes de toute la région. Le délai tient compte de la route ; une charrette affrétée livre la commande à son arrivée, avant de vendre le reste.</p>
+        <ul className="orders">
+          {far.map(o => {
+            const b = state.businesses[o.businessId];
+            const there = settlementIdOf(state, b.locationId);
+            const local = referencePrice(state, o.item, here);
+            return (
+              <li key={o.id}>
+                <span className="ico">{ITEM_ICON[o.item]}</span>
+                <div><b>{o.qty} {ITEMS[o.item].plural}</b> pour {b.name}, à {state.settlements[there].name}
+                  <div className="muted small">{o.unitPrice} d pièce{local !== undefined ? ` (ici ${local} d)` : ' (introuvable ici)'} · {orderDelay(state, o, here)} jours pour livrer · {roadPath(state, here, there)!.hours} h de route</div></div>
+                <button className="btn sm" disabled={!!state.gameOver || full} onClick={() => act(s => takeOrder(s, o.id))}>Accepter</button>
+              </li>
+            );
+          })}
+        </ul>
+      </>}
+      {mine.length > 0 && <p className="small">Tes commandes en cours : {mine.map(o => `${o.qty - o.delivered} ${ITEMS[o.item].plural} → ${state.businesses[o.businessId].name} (${state.settlements[settlementIdOf(state, state.businesses[o.businessId].locationId)].name}, avant le jour ${o.deadlineDay + 1})`).join(' ; ')}</p>}
     </div>
   );
 }

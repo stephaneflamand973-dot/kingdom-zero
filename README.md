@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 218 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 221 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -917,8 +917,34 @@ Les écarts de prix entre localités deviennent une affaire pour le joueur. Dans
   - les 7 anciennes sauvegardes se chargent avec un bilan de 0 ;
   - un essai dans le navigateur : charge de 60 à 150 livres avec la charrette louée, retour à 60 en la rendant,
     tournée établie avec son premier départ.
-- **Pas encore fait** : les contrats de livraison (une échoppe commande une quantité à livrer dans une autre
-  localité, à prix convenu).
+
+## Phase 15 — les commandes d'ailleurs (quatrième étape)
+
+Les commandes d'approvisionnement existaient déjà, mais seulement pour la localité où l'on se trouvait. Or les
+pénuries sont presque toujours ailleurs : sur 112 jours d'un monde de référence, 57 commandes ont été affichées
+(fer pour Port-Morin et Hautepierre, grain pour Bois-Noir et Port-Morin, bois pour Clairmarché…) et 42 ont
+expiré sans que personne ne les livre.
+
+- **Chaque place affiche aussi les « commandes d'ailleurs »**, colportées par les marchands. Pour chacune : le
+  prix convenu, le prix du même bien ici (le grain se commande à 12 d à Clairmarché et s'achète 6 d à
+  Valcendre), le délai et la longueur de la route.
+- **Le délai tient compte du voyage** : trois jours, plus un jour par tranche de 6 heures de route.
+- **Trois commandes à la fois** au plus, au lieu de deux.
+- **Livrer à pied** comme avant, ou **par charrette** : à l'arrivée, le charretier livre d'abord tes commandes
+  dans cette localité, au prix convenu, puis vend le reste. Le paiement suit la règle habituelle : la caisse de
+  l'établissement, puis la bourse du patron, et le reste en reconnaissance de dette.
+- **Le devis de la charrette en tient compte** : la colonne « Là-bas » affiche 📜 et le prix de la commande, et le
+  débouché inclut la quantité commandée. Les tournées aussi.
+- **Bilan honnête** : une première version comptait la dette reconnue comme de l'argent perdu. Dans un essai,
+  une boulangerie de Clairmarché, qui n'avait que 12 d en caisse, avait reconnu 142 d de dette, et le récit
+  annonçait « perte de 38 d ». Les sommes dues comptent désormais dans les ventes, avec la mention « payés ou
+  reconnus en dette ».
+- **Vérifié** :
+  - 3 tests : délai, livraison par charrette avec comptes exacts, limite de trois ;
+  - un essai dans le navigateur : la commande de grain est acceptée, le devis affiche 📜 12 d, la charrette
+    part, et la commande est honorée à l'arrivée.
+  - un fuzz de 4 689 jours simulés, avec 331 commandes prises par le joueur, dont 14 honorées, et des comptes
+    exacts. Il a tourné avant la correction du bilan ; la suite complète, elle, a été relancée après.
 
 ## Playtests
 
@@ -937,10 +963,13 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   - **C4** : « jusqu'à 10 h » devient « 10 h possibles aujourd'hui ».
   - **C5** : les notifications ne cachent plus le panneau d'actions.
   - **C7** : plus d'erreur 404 au chargement.
-  - Restent ouverts :
-    - les trois boutons d'entraînement en tête des actions sur la place, peu utiles au début ;
-    - aucun retour visible d'un achat quand le récit est hors de l'écran ;
-    - la première nuit à la belle étoile ne dure que 4 heures.
+  - Corrigés ensuite (5 décembre, cycle de la phase 15), vérifiés dans le navigateur sur un écran de téléphone :
+    - **C6** : les exercices d'entraînement sont regroupés dans une section repliable, « S'entraîner ici
+      (3 exercices, 1 h chacun) », au lieu d'encombrer les actions courantes ;
+    - **C8** : quand le récit n'est pas à l'écran (onglet Affaires, page défilée), le résultat d'une action
+      s'affiche aussi en notification, « C'est fait » ou « Impossible » ;
+    - **C9** : la nuit complète commence à 17 h au lieu de 18 h, et la durée du sommeil est écrite sous les boutons
+      (« Une nuit complète : jusqu'à 6 h », ou « Une sieste de 4 heures : la nuit complète commence à 17 h »).
 
 ## État réel du développement
 
@@ -971,7 +1000,7 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   mesuré sur 16 ans) ; une simulation allégée des localités lointaines viendra avec une carte plus vaste.
 
 ### Prévu (phases suivantes)
-Contrats de livraison entre localités (phase 15, suite) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
+Suite de la phase 15 (à définir au prochain cycle) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
 moteur restera l'autorité sur les faits).
 
 ### Limites connues

@@ -81,7 +81,8 @@ function offer(state: GameState, from: string, item: ItemId): Offer {
 
 export interface CharterLine {
   item: ItemId; buy: number; avail: number; sale: number; known: boolean; margin: number; weight: number;
-  demand: number; // ce que la destination devrait absorber à son prix d'achat (estimation)
+  demand: number; // ce que la destination devrait absorber (estimation), commandes du joueur comprises
+  contract: number; contractPrice: number; // dont commandes que le joueur a prises là-bas, et leur prix
 }
 
 /** Devis : pour chaque bien vendu ici, le prix d'achat, la quantité disponible, le prix espéré là-bas et la marge par unité. */
@@ -94,12 +95,13 @@ export function charterQuote(state: GameState, to: string): { lines: CharterLine
   for (const it of ITEM_IDS) {
     const o = offer(state, from, it);
     if (!o.avail) continue;
-    const demand = Math.ceil(demandEstimate(state, to, it) * 0.6);
+    const c = contractedAt(state, to, it);
+    const demand = Math.ceil(demandEstimate(state, to, it) * 0.6) + c.n;
     if (demand <= 0) continue; // personne n'en achète là-bas
     const memo = state.tradeMemory[`${p.id}:${to}:${it}`];
-    const sale = expectedSale(state, to, it, p.id);
+    const sale = c.n ? c.price : expectedSale(state, to, it, p.id);
     const margin = Math.round((sale - o.price - TRANSPORT_COST * path.hours * WEIGHT[it]) * 10) / 10;
-    lines.push({ item: it, buy: o.price, avail: o.avail, sale, known: memo !== undefined, margin, weight: WEIGHT[it], demand });
+    lines.push({ item: it, buy: o.price, avail: o.avail, sale, known: memo !== undefined, margin, weight: WEIGHT[it], demand, contract: c.n, contractPrice: c.price });
   }
   lines.sort((a, b) => b.margin / b.weight - a.margin / a.weight);
   return { lines, hours: path.hours, fees: charterFees(path.hours) };
@@ -118,13 +120,28 @@ function homesIn(state: GameState, from: string) {
 }
 
 /** Pour les biens du joueur : prix espéré et débouché à destination (ceux que personne n'achète là-bas sont omis). */
-export function ownQuote(state: GameState, from: string, to: string, withBag = true): { item: ItemId; have: number; sale: number; known: boolean; demand: number; weight: number }[] {
+export function ownQuote(state: GameState, from: string, to: string, withBag = true): { item: ItemId; have: number; sale: number; known: boolean; demand: number; weight: number; contract: number }[] {
   const p = state.characters[state.playerId];
   const have = ownStock(state, from, withBag);
-  return ITEM_IDS.filter(it => qty(have, it) > 0).map(it => ({
-    item: it, have: qty(have, it), sale: expectedSale(state, to, it, p.id), known: state.tradeMemory[`${p.id}:${to}:${it}`] !== undefined,
-    demand: Math.ceil(demandEstimate(state, to, it) * 0.6), weight: WEIGHT[it],
-  })).filter(l => l.demand > 0);
+  return ITEM_IDS.filter(it => qty(have, it) > 0).map(it => {
+    const c = contractedAt(state, to, it);
+    return {
+      item: it, have: qty(have, it), sale: c.n ? c.price : expectedSale(state, to, it, p.id), known: !!c.n || state.tradeMemory[`${p.id}:${to}:${it}`] !== undefined,
+      demand: Math.ceil(demandEstimate(state, to, it) * 0.6) + c.n, weight: WEIGHT[it], contract: c.n,
+    };
+  }).filter(l => l.demand > 0);
+}
+
+/** Commandes prises par le joueur auprès d'établissements de `to`, pour ce bien : quantité restant due et prix (le plus bas). */
+export function contractedAt(state: GameState, to: string, item: ItemId): { n: number; price: number } {
+  let n = 0, price = Infinity;
+  for (const o of state.orders) {
+    if (o.status !== 'taken' || o.takerId !== state.playerId || o.item !== item) continue;
+    const b = state.businesses[o.businessId];
+    if (!b || settlementIdOf(state, b.locationId) !== to) continue;
+    n += o.qty - o.delivered; price = Math.min(price, o.unitPrice);
+  }
+  return { n, price: n ? price : 0 };
 }
 
 type Qty = Partial<Record<ItemId, number>>;
@@ -262,7 +279,7 @@ function runRoute(state: GameState, r: TradeRoute): string {
   let budget = p.money - charterFees(roadPath(state, r.from, r.to)?.hours ?? 0).cart - charterFees(roadPath(state, r.from, r.to)?.hours ?? 0).carter;
   for (const [it, n] of clean(r.order)) {
     const o = offer(state, r.from, it);
-    const demand = Math.ceil(demandEstimate(state, r.to, it) * 0.6);
+    const demand = Math.ceil(demandEstimate(state, r.to, it) * 0.6) + contractedAt(state, r.to, it).n;
     let k = Math.min(n, o.avail, Math.max(0, demand), Math.floor((CARAVAN_CAPACITY - weight) / WEIGHT[it]));
     // budget : au prix du lot le plus cher qu'il faudra prendre (prudence)
     while (k > 0 && costOf(o, k) > budget) k--;
