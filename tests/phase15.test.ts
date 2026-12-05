@@ -84,7 +84,8 @@ describe('Mise à jour des sauvegardes (v8 → v9)', () => {
     expect(itemBalance(i0, s, totalItems(s))).toEqual({});
     expect(checkIntegrity(s)).toEqual([]);
     // et la partie continue normalement
-    advanceTime(s, 28 * MIN_PER_DAY);
+    for (let d = 0; d < 28; d++) { p.needs.hunger = 0; p.needs.energy = 100; advanceTime(s, MIN_PER_DAY); }
+    expect(s.gameOver).toBeUndefined();
     expect(checkIntegrity(s)).toEqual([]);
     expect(moneyBalance(m0, s)).toBe(0);
     expect(itemBalance(i0, s, totalItems(s))).toEqual({});

@@ -112,7 +112,10 @@ describe('Requêtes nées de la simulation', () => {
 
   it('en vivant quelques semaines, des requêtes de plusieurs types apparaissent d’elles-mêmes', () => {
     const s = createWorld(2);
-    for (let i = 0; i < 40; i++) advanceTime(s, MIN_PER_DAY);
+    // le joueur reste nourri : mort, il figerait le monde (et les requêtes ne naissent que pour un joueur vivant)
+    const p = s.characters[s.playerId];
+    for (let i = 0; i < 40; i++) { p.needs.hunger = 0; p.needs.energy = 100; advanceTime(s, MIN_PER_DAY); }
+    expect(s.gameOver).toBeUndefined();
     const kinds = new Set(quests(s).map(q => q.kind));
     expect(quests(s).length).toBeGreaterThanOrEqual(3);
     expect(kinds.size).toBeGreaterThanOrEqual(2);

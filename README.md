@@ -1132,6 +1132,31 @@ rival à servir ni à défier.
   - les anciennes sauvegardes se chargent ;
   - le jeu tourne dans le navigateur, sans erreur.
 
+## Tests : plus jamais de monde figé (dixième étape)
+
+Une partie se termine à la mort du joueur. Ensuite, faire avancer le temps ne simule plus rien. Un test qui
+oublie de nourrir le joueur peut donc passer sur un monde figé, et ne rien prouver.
+
+- **Audit** : une instrumentation provisoire a relevé chaque test qui faisait avancer une partie terminée, ou
+  dont la partie s'arrêtait en route.
+  - « Les requêtes apparaissent d'elles-mêmes » (phase 7) et « une carrière vécue » (phase 8) se figeaient dès
+    la première semaine : 36 et 38 jours simulés pour rien.
+  - Le chargement d'une ancienne sauvegarde (phase 15) perdait 497 heures sur 672.
+  - L'escorte des charrettes et la réparation d'une sauvegarde perdaient quelques heures.
+  - Le fuzz de la phase 6 n'est pas en cause : la mort y fait partie du jeu, et il s'arrête proprement.
+- **Corrigés** : chaque test garde le joueur en vie, ou le fait vivre avec le pilote automatique, et vérifie que
+  la partie continue. Le test de carrière vérifie maintenant ce que dit son titre : l'apprenti passe compagnon
+  (en une semaine au fournil). Avant, il ne vérifiait que l'intégrité.
+- **Découverte** : en mode observateur, aucune requête ne naît, car elles s'adressent au joueur. Le test des
+  requêtes ne passait que grâce aux quelques jours vécus avant la mort du joueur.
+- **Garde-fou permanent** : le moteur appelle un crochet (`kernelHooks.onFrozenAdvance`) quand on fait avancer
+  une partie terminée. Dans le jeu, ce crochet est vide. Dans les tests, `tests/setup.ts` fait échouer le test
+  avec un message clair, qui conseille de garder le joueur en vie ou de passer en observateur.
+- **Vérifié** :
+  - 229 tests, dont 1 pour le garde-fou lui-même ;
+  - le fuzz complet passe sans déclencher le garde-fou ;
+  - les anciennes sauvegardes se chargent.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

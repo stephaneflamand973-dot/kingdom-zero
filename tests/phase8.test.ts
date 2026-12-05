@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceTime, allBusinesses, applyForJob, askRaise, businessesIn, careerReview, careerStatus, checkIntegrity, createWorld, eligibleGrade,
-  foundingCost, FOUNDING_COST, gradeOf, gradeWage, hiringGrade, jobOffer, journeymanSkill, killCharacter, learningRate, manageBusiness,
-  MIN_PER_DAY, minutesUntilHour, moneyBalance, raiseChance, socialRank, totalMoney, weeklyContractReview, type Business, type GameState,
+  foundingCost, FOUNDING_COST, gradeOf, gradeWage, hiringGrade, jobOffer, journeymanSkill, killCharacter, learningRate, liveDays, manageBusiness,
+  minutesUntilHour, moneyBalance, raiseChance, socialRank, totalMoney, weeklyContractReview, type Business, type GameState,
 } from '../src/engine';
 
 const signAt = (s: GameState, kind: Business['kind']) => {
@@ -182,10 +182,13 @@ describe('Le contremaître et l’atelier', () => {
     const m0 = totalMoney(s);
     let grade = 'apprenti';
     for (let w = 0; w < 6 && grade === 'apprenti'; w++) {
-      for (let d = 0; d < 7; d++) { if (s.encounter) s.encounter = undefined; advanceTime(s, MIN_PER_DAY); }
-      // le joueur fait ses heures (travail réel au fournil)
+      // le joueur vit sa semaine (pilote automatique) : il fait ses heures au fournil, mange et dort
+      liveDays(s, 7);
+      if (s.encounter) s.encounter = undefined;
       grade = careerStatus(s)?.grade ?? grade;
     }
+    expect(s.gameOver).toBeUndefined();
+    expect(grade).toBe('compagnon');
     expect(checkIntegrity(s)).toEqual([]);
     expect(moneyBalance(m0, s)).toBe(0);
   }, 20000);

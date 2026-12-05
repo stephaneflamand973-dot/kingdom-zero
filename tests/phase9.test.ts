@@ -319,7 +319,8 @@ describe('Reprendre une ancienne partie', () => {
     expect(t.businesses[bakery.id].ownerId).toBeNull();
     expect(t.characters.player.money).toBe(0);
     // la partie réparée se joue normalement
-    advanceTime(t, 3 * MIN_PER_DAY);
+    for (let d = 0; d < 3; d++) { t.characters[t.playerId].needs.hunger = 0; advanceTime(t, MIN_PER_DAY); }
+    expect(t.gameOver).toBeUndefined();
     expect(checkIntegrity(t)).toEqual([]);
   });
 

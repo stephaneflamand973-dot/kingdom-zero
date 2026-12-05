@@ -35,8 +35,15 @@ export function absoluteHour(time: number): number {
 }
 
 /** Avance le temps de `minutes` et simule chaque heure franchie une seule fois. */
+/**
+ * Crochet de diagnostic : appelé quand on fait avancer une partie déjà terminée (le monde ne bouge plus).
+ * Les tests s'en servent pour ne jamais passer sur un monde figé.
+ */
+export const kernelHooks: { onFrozenAdvance?: (state: GameState, minutes: number) => void } = {};
+
 export function advanceTime(state: GameState, minutes: number): number {
   if (minutes < 0) throw new Error('Le temps ne recule pas');
+  if (state.gameOver && minutes > 0) kernelHooks.onFrozenAdvance?.(state, minutes);
   const tick = hourTick ?? needSim();
   const end = state.time + minutes;
   let ticks = 0;

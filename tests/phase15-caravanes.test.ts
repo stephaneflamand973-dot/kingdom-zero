@@ -88,7 +88,8 @@ describe('Charrettes affrétées par le joueur', () => {
     // en route, l'escorte reste avec la charrette au lieu de suivre le joueur
     for (const id of ids) expect(s.characters[id].locationId).toBe(s.characters[cv.merchantId].locationId);
     expect(escortCandidates(s)).toEqual([]);
-    advanceTime(s, 4 * MIN_PER_DAY);
+    for (let d = 0; d < 4; d++) { p.needs.hunger = 0; p.needs.energy = 100; advanceTime(s, MIN_PER_DAY); }
+    expect(s.gameOver).toBeUndefined();
     expect(playerCaravans(s)).toEqual([]);
     for (const id of ids) if (s.characters[id].alive) expect(s.characters[id].activity.kind).not.toBe('travel');
     expect(checkIntegrity(s)).toEqual([]);
