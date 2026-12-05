@@ -357,7 +357,7 @@ export interface Encounter {
   round: number;
 }
 
-export interface Festival { day: number; alePaid: number; name: string; settlementId: string }
+export interface Festival { day: number; alePaid: number; name: string; settlementId: string; playerJoined?: boolean }
 
 /** Localité de la région (phase 3) : son intendance, ses routes, sa prospérité. */
 export interface Settlement {

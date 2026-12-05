@@ -1,7 +1,7 @@
 // Playtest du 5 décembre (C75) : le joueur en pilote automatique vivait en vagabond et thésaurisait
 // jusqu'au tiers de la monnaie du royaume ; son train de vie suit désormais sa bourse.
 import { describe, expect, it } from 'vitest';
-import { createWorld, eat } from '../src/engine';
+import { createWorld, eat, feastDrink, settlementIdOf, toDate } from '../src/engine';
 import { AUTO_LIFE, autoLifestyle, lifestyleCost, setLifestyle } from '../src/engine/gear';
 import { gradeWage } from '../src/engine/career';
 
@@ -51,5 +51,21 @@ describe('Manger depuis la besace (C76)', () => {
     expect(p.inventory.bread).toBe(1);
     expect(p.inventory.grain ?? 0).toBe(0);
     expect(eat(s).message).toMatch(/miche de pain/);
+  });
+});
+
+describe('Fête de saison quand la bière offerte est bue (C77)', () => {
+  it('on se joint une fois à la fête sans chope, pas deux', () => {
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const tavern = Object.values(s.businesses).find(b => b.kind === 'tavern' && settlementIdOf(s, b.locationId) === settlementIdOf(s, p.locationId))!;
+    p.locationId = tavern.locationId;
+    const d = toDate(s.time);
+    s.time += Math.max(0, (19 - d.hour) * 60);
+    s.festivals.push({ day: toDate(s.time).day, alePaid: 0, name: 'Fête du Printemps', settlementId: settlementIdOf(s, tavern.locationId) });
+    const r1 = feastDrink(s);
+    expect(r1.ok).toBe(true);
+    expect(r1.message).toMatch(/déjà toutes bues/);
+    expect(feastDrink(s).ok).toBe(false);
   });
 });

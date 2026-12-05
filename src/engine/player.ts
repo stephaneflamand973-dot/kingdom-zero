@@ -525,11 +525,18 @@ export function feastDrink(state: GameState): ActionResult {
   const tavern = businessesAt(state, p.locationId).find(b => b.kind === 'tavern');
   if (!tavern) return no('La fête a lieu à l’auberge.');
   if (!festivalTonight(state, p.locationId)) return no("Il n'y a pas de fête ce soir.");
-  if (!serveFestivalAle(state, p, tavern)) return no('Les chopes offertes sont toutes servies.');
-  p.needs.hunger = clamp(p.needs.hunger - 4, 0, 100);
+  const f = festivalAt(state, tavern.locationId)!;
+  const served = serveFestivalAle(state, p, tavern);
+  // Les chopes offertes partent vite : qui arrive tard se mêle quand même à la fête, une fois par soir (playtest C77).
+  if (!served && f.playerJoined) return no('Les chopes offertes sont toutes servies, et tu as déjà fait le tour des convives.');
+  f.playerJoined = true;
+  if (served) p.needs.hunger = clamp(p.needs.hunger - 4, 0, 100);
+  else p.needs.social = clamp(p.needs.social + 10, 0, 100);
   for (const c of charactersAt(state, p.locationId)) if (c.activity.kind === 'socialize') modifyRelation(state, c.id, p.id, 1, 0);
   finish(state, p, 30);
-  return ok(`Tu trinques avec le village à la ${festivalAt(state, tavern.locationId)!.name.toLowerCase()}. Les convives présents te voient d'un œil plus amical.`, 30);
+  return ok(served
+    ? `Tu trinques avec le village à la ${f.name.toLowerCase()}. Les convives présents te voient d'un œil plus amical.`
+    : `Les chopes offertes sont déjà toutes bues, mais tu te mêles à la ${f.name.toLowerCase()} : chansons, danses et poignées de main. Les convives présents te voient d'un œil plus amical.`, 30);
 }
 
 export function applyForJob(state: GameState, businessId: string): ActionResult {
