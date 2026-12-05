@@ -1489,6 +1489,16 @@ Même partie, profil débutant : renvoyé du fournil, le joueur accepte sur la p
 
 Observé, non changé : le pain coûte 4 d à Valcendre et se vend 16 d à Clairmarché, de quoi nourrir un colporteur ; « Ramasser du bois (3 h) », gratuit, est en haut du panneau d'actions et le débutant ne l'a pas vu avant d'acheter.
 
+## Playtest du 5 décembre, vingt-quatrième boucle — le joueur pressé, sur mobile
+
+Profil pressé, téléphone (390 × 844), partie neuve : Entrée pour commencer, 8 h à la ferme, « Vivre une saison », un tournoi, de nouveau « Vivre une saison ».
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C63 | Sur l'écran de création, Entrée dans le champ Prénom ne faisait rien : il fallait descendre jusqu'à « Commencer » | 4 | Entrée dans un champ texte (prénom, nom, graine) lance la partie si le nom est rempli | corrigé et vérifié en jeu |
+
+Vu et sans souci : le pilote s'arrête au matin du tournoi (C40), la carte de fin de combat (C42) se lit bien sur téléphone. Observé, non changé (décision de design, voir C7) : un mois de pilote automatique rapporte 566 d, plus que la caisse du fournil qui emploie le joueur (453 d) ; et le pilote ne loue jamais de toit, même avec 500 d en poche.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
