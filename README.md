@@ -1526,6 +1526,14 @@ Toujours non vérifié en jeu : les cartes d'alliés en combat (C43), faute d'ho
 |---|---|---|---|---|
 | C67 | Sur la carte, après avoir touché un lieu, l'infobulle « Grand-Place · Tu es ici » pouvait rester affichée et cacher la Grande Halle et l'Hôtel de Clairval | 4 | L'infobulle ne s'ouvre qu'au survol d'une vraie souris, et se ferme quand on choisit un lieu | corrigé ; vérifié avec l'outil de test (souris) ; un tapotement émulé ne la faisait déjà pas apparaître, le cas « doigt » n'est donc pas reproduit |
 
+## Playtest du 5 décembre, vingt-huitième boucle — une embuscade sur téléphone
+
+Même partie, sur téléphone : retour de Clairmarché, trois brigands masqués réclament 311 d. Au passage, C59 est vérifié : en rentrant vers son atelier, la fenêtre de départ ne dit plus « tes heures attendront ».
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C68 | Sur téléphone, la fenêtre d'embuscade ne montrait que « Frapper » : Fuir, Parlementer, Payer et Se rendre étaient sous le pli, derrière quatre cartes de combattants et deux encadrés de texte de hauteur fixe. Un débutant se battait à un contre trois sans savoir qu'il pouvait payer | 2 | Sur petit écran : adversaires sur deux colonnes, encadrés plus bas, actions sur deux colonnes. Les huit actions tiennent dans l'écran | corrigé et vérifié en jeu (parlementer, fuir, payer) |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

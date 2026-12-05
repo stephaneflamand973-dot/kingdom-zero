@@ -334,6 +334,17 @@ h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color:
 .fighter.you { border-color: #5c8a3a; }
 .fighter.down { opacity: .45; }
 .fighter > div { flex: 1; min-width: 0; }
+/* téléphone : avec trois brigands, seuls « Frapper » restait visible ; Fuir, Parlementer et Payer étaient sous le pli (playtest C68) */
+@media (max-width: 760px) {
+  .encounter .fighters { grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+  .encounter .fighter:first-child { grid-column: 1 / -1; }
+  .encounter .fighter { gap: 6px; padding: 4px 6px; }
+  .encounter .fighter svg { width: 26px; height: 26px; }
+  .encounter .combat-log { height: 84px; }
+  .encounter .dialog-result { height: 4.4em; }
+  .encounter .talk-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .encounter .talk-grid .btn { padding: 6px 4px; }
+}
 .hpbar { height: 8px; background: rgba(74,42,20,.15); border-radius: 99px; overflow: hidden; margin: 3px 0; }
 .hpbar > div { height: 100%; background: #5c8a3a; transition: width .3s; }
 .hpbar.foe > div { background: #a8322d; }
