@@ -23,7 +23,7 @@ export function CharacterCreation({ game, canCancel, onLoad }: { game: Game; can
     setLast(LAST[Math.floor(Math.random() * LAST.length)]);
     setAge(18 + Math.floor(Math.random() * 15));
   };
-  // Entrée dans un champ texte lance la partie, comme un formulaire (playtest C63)
+  // Entrée dans un champ texte lance la partie, comme un formulaire (playtest C63) ; un champ vide le dit (C71)
   const onEnter = (e: { key: string }) => { if (e.key === 'Enter' && firstName.trim() && lastName.trim()) start(); };
   const start = () => game.newGame({ firstName, lastName, sex, age, perks }, seed.trim() ? Math.abs(Math.floor(Number(seed))) || undefined : undefined);
   return (
@@ -35,8 +35,8 @@ export function CharacterCreation({ game, canCancel, onLoad }: { game: Game; can
         {game.startupError && <p className="warn" role="alert">Ta sauvegarde automatique n’a pas pu être lue ({game.startupError}). Elle a été mise de côté et ne sera pas écrasée : essaie « Charger une partie ».</p>}
         {onLoad && <p className="small">Tu as déjà une partie ? <button className="link" onClick={onLoad}>Charger une partie sauvegardée ou importer un fichier</button></p>}
         <div className="cc-grid">
-          <label>Prénom<input value={firstName} maxLength={24} onChange={e => setFirst(e.target.value)} onKeyDown={onEnter} data-autofocus /></label>
-          <label>Nom<input value={lastName} maxLength={24} onChange={e => setLast(e.target.value)} onKeyDown={onEnter} /></label>
+          <label>Prénom<input value={firstName} maxLength={24} onChange={e => setFirst(e.target.value)} onKeyDown={onEnter} data-autofocus />{!firstName.trim() && <span className="warn small">Il te faut un prénom pour commencer.</span>}</label>
+          <label>Nom<input value={lastName} maxLength={24} onChange={e => setLast(e.target.value)} onKeyDown={onEnter} />{!lastName.trim() && <span className="warn small">Il te faut un nom pour commencer.</span>}</label>
           <fieldset className="opt-group"><legend>Sexe</legend>
             <label><input type="radio" name="sex" checked={sex === 'M'} onChange={() => setSex('M')} /> Homme</label>
             <label><input type="radio" name="sex" checked={sex === 'F'} onChange={() => setSex('F')} /> Femme</label>

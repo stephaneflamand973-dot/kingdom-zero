@@ -1550,6 +1550,16 @@ Même partie, sur téléphone. Le joueur veut une escorte après l'embuscade, et
 |---|---|---|---|---|
 | C70 | On cherchait à l'aveugle qui pouvait s'engager : l'onglet Pouvoir ne listait que les gens présents au même endroit | 3 | Quand personne n'est prêt ici, l'onglet liste ceux qui le sont ailleurs dans la localité, avec « Y aller » ; s'il n'y a personne, il le dit (« Personne, dans cette localité, n'est libre de s'engager pour l'instant… ») | corrigé ; la phrase « personne » est vérifiée en jeu (Valcendre) ; la liste « ailleurs » est vérifiée par un test seulement |
 
+## Playtest du 5 décembre, trente et unième boucle — le casseur, sur ordinateur
+
+Profil casseur, partie neuve : champ Prénom vidé puis Entrée, prénom trop long, tous les atouts, double clic sur un lieu, clic sur un départ puis rechargement de la page dans la fenêtre de confirmation.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C71 | Prénom vidé puis Entrée : rien ne se passait, sans un mot (le bouton « Commencer », grisé, est hors de l'écran) | 4 | « Il te faut un prénom pour commencer. » sous le champ vide (de même pour le nom), sans étirer le champ voisin | corrigé et vérifié en jeu |
+
+Vu et sans souci : le prénom est coupé à 24 caractères ; un double clic sur un lieu ne fait qu'un trajet ; recharger la page dans la fenêtre de départ ne fait pas partir et reprend la partie à l'identique (« La partie reprend… »).
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
