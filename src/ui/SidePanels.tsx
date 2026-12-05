@@ -152,7 +152,7 @@ function Affaires({ game }: { game: Game }) {
         <Carriere game={game} />
       </>) : <p className="muted small">Aucune place. Entre en apprentissage dans un atelier (aucune expérience exigée), ou travaille à la journée puis demande une place à un patron qui te connaît.</p>}
       <h4>Logement</h4>
-      {homes.length === 0 && <p className="muted small">Aucun. Une chambre se loue à l’auberge, une maison s’achète auprès de l’intendance.</p>}
+      {homes.length === 0 && <p className="muted small">Aucun. Une chambre se loue à l’auberge ; une maison (chaumières, ruelles) se loue ou s’achète sur place : chaque logement libre s’affiche dans son lieu, avec « Louer » et « Acheter ».</p>}
       {homes.map(pr => (
         <div key={pr.id} className="card-line"><div><b>{pr.name}</b> · {state.settlements[pr.settlementId].name}<div className="muted small">{pr.ownerId === p.id ? 'Propriété' : `Loyer ${pr.weeklyRent} d, prochain dans ${Math.max(0, (pr.rentDueDay ?? day) - day)} j`} · coffre {Object.values(pr.storage).reduce((a, b) => a + (b ?? 0), 0)} objets</div></div></div>
       ))}
