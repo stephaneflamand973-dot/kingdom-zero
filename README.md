@@ -1329,6 +1329,15 @@ de l'écran, passage à l'auberge.
 | C28 | À l'auberge, les boutons Acheter et Vendre dépassaient à droite du cadre | 4 | Sur téléphone, les deux boutons s'empilent | corrigé et vérifié en jeu |
 | C29 | Le badge « location » d'une chambre se coupait en « locatio / n » | 4 | Le badge reste sur une ligne | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, onzième boucle — les requêtes
+
+Même partie, sur téléphone, en suivant l'objectif « Tenir une promesse » jusqu'à l'onglet Requêtes.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C30 | L'onglet Requêtes affichait le rang « Compagnon », puis « pour devenir maître de métier : posséder sa propre affaire », alors que le journal venait d'annoncer que le joueur était passé maître au Fournil. Les deux échelles employaient les mêmes mots | 3 | Le rang social dit « Artisan » puis « Patron » ; « compagnon » et « maître » restent réservés aux grades d'atelier. Les conditions ne changent pas | corrigé et vérifié en jeu |
+| C31 | « Parler à Marion Fontaine — Hostellerie du Lion d'Or » : on ne savait pas dans quel village aller, et sur téléphone l'info-bulle n'apparaît pas | 3 | La localité est ajoutée quand ce n'est pas la tienne : « Hostellerie du Lion d'Or, à Clairmarché » | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

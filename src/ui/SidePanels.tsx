@@ -785,7 +785,13 @@ function Requetes({ state, onTalk }: { state: GameState; onTalk: (id: string) =>
   const p = state.characters[state.playerId];
   const rank = socialRank(state);
   const day = toDate(state.time).day;
-  const where = (id: string) => { const c = state.characters[id]; return c ? state.locations[c.locationId]?.name ?? '?' : '?'; };
+  const where = (id: string) => { // la localité aussi quand ce n'est pas la tienne : « Hostellerie du Lion d'Or » seule ne dit pas où aller (playtest C31)
+    const c = state.characters[id];
+    if (!c) return '?';
+    const sid = settlementIdOf(state, c.locationId);
+    const town = sid !== settlementIdOf(state, p.locationId) ? state.settlements[sid]?.name : undefined;
+    return `${state.locations[c.locationId]?.name ?? '?'}${town ? `, à ${town}` : ''}`;
+  };
   const who = (id: string) => {
     const c = state.characters[id];
     const here = c?.alive && c.locationId === p.locationId;

@@ -44,7 +44,9 @@ export function socialRank(state: GameState, c: Character = state.characters[sta
   const rep = reputation(state, c.id).score;
   const k = activeContract(state, c.id);
   const contract = (!!k && k.grade !== 'apprenti') || (!!c.employerId && !c.isPlayer);
-  const names = ['Vagabond', 'Journalier', 'Compagnon', 'Maître de métier', 'Notable', 'Écuyer', 'Conseiller'];
+  // « Artisan » et « Patron », pas « Compagnon » et « Maître de métier » : ces mots sont déjà les grades d'atelier,
+  // et un maître boulanger salarié lisait « Compagnon » ici (playtest C30)
+  const names = ['Vagabond', 'Journalier', 'Artisan', 'Patron', 'Notable', 'Écuyer', 'Conseiller'];
   let level = 0;
   if (c.money >= 20 || c.employerId || owns) level = 1;
   if (contract || owns) level = 2;
