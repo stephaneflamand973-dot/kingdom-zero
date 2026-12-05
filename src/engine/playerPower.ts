@@ -551,6 +551,21 @@ export function autoSteward(state: GameState, p: Character): string[] {
       if (n > 0 && transferMoney(state, P.b(b.id), P.o(h.id), n)) { ownerFlow(state, b, n, true, true); done.push(`${n} d des bénéfices de ${b.name} versés au trésor de ${h.name} pour la solde`); }
     }
   }
+  // 3. comme tout patron du pays, on renfloue de ses deniers une affaire tombée sous sa réserve, tant qu'elle se
+  //    lance (quatre semaines) ou qu'elle a gagné de l'argent la semaine passée : sinon le pilote automatique
+  //    laissait mourir la boutique d'un joueur riche, faute de quoi payer ses ouvriers (playtest C12)
+  const day = toDate(state.time).day;
+  for (const b of ownedBusinesses(state, p).filter(x => x.kind !== 'manor').sort((x, y) => x.id < y.id ? -1 : 1)) {
+    // sans ouvrier, de quoi embaucher (l'embauche exige 1,2 fois la réserve), sinon la réserve seule
+    const reserve = b.employees.length ? reserveFor(b) : Math.ceil(reserveFor(b) * 1.3);
+    if (b.treasury >= reserve) continue;
+    const last = b.books?.past[0];
+    const young = b.founded !== undefined && day - b.founded < 28;
+    const earned = !!last && last.sales + last.other - last.purchases - last.wages - last.taxes >= 0;
+    if (!young && !earned) continue;
+    const n = Math.min(reserve - b.treasury, p.money - target - 100);
+    if (n > 0 && transferMoney(state, P.c(p.id), P.b(b.id), n)) { ownerFlow(state, b, n, false); done.push(`${n} d de ta bourse versés à la caisse de ${b.name}`); }
+  }
   return done;
 }
 

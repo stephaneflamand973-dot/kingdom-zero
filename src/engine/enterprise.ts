@@ -174,7 +174,7 @@ export function foundAsPlayer(state: GameState, kind: BusinessKind, capital: num
   if (p.money < cost + capital) return no(`Il te faut ${cost} d de travaux et ${capital} d de fonds de roulement (${cost + capital} d).`);
   const b = foundBusiness(state, p, kind, loc.settlementId, capital);
   if (!b) return no('La fondation a échoué.');
-  return { ok: true, message: `Tu fondes ${b.name}, à ${state.locations[b.locationId].name}. Dès demain matin, l’affaire achète ses marchandises avec les ${capital} d de sa caisse${b.maxWorkers > 0 ? ' et embauche si elle peut payer une journée de gages' : ''}. Va sur place pour la diriger (gages, effectifs, caisse)${b.kind !== 'market' ? ' ou y travailler toi-même' : ''} ; elle figure dans l’onglet Affaires.`, minutes: 120 };
+  return { ok: true, message: `Tu fondes ${b.name} à ${state.settlements[settlementIdOf(state, b.locationId)].name}${state.locations[b.locationId].kind === 'square' ? `, sur ${state.locations[b.locationId].name}` : `, près de ${state.locations[b.locationId].name}`}. Dès demain matin, l’affaire achète ses marchandises avec les ${capital} d de sa caisse${b.maxWorkers > 0 ? ' et embauche si elle peut payer une journée de gages' : ''}. Va sur place pour la diriger (gages, effectifs, caisse)${b.kind !== 'market' ? ' ou y travailler toi-même' : ''} ; elle figure dans l’onglet Affaires.`, minutes: 120 };
 }
 
 /** Intérêt d'ouvrir tel établissement dans une localité : rareté locale de ce qu'il vend. */

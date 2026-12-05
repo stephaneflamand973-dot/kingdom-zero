@@ -1247,6 +1247,21 @@ Profil *pressé* : on enchaîne « Vivre une semaine » trois fois, puis « Vivr
 en exigeant huit semaines satisfaisantes au lieu de quatre pour passer maître, sans toucher à la courbe
 d'expérience.
 
+## Playtest du 5 décembre, troisième boucle — le joueur méthodique et sa première affaire
+
+On reprend la partie du joueur pressé, qui a 1 500 d, et on explore pour savoir quoi faire de cet argent.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C10 | Le cadre « Fonder un établissement » paraissait vide : c'était un panneau repliable sans triangle | 2 | Les panneaux repliables à titre de section ont un triangle ▸/▾ | corrigé et vérifié en jeu |
+| C11 | « Tu fondes Boulangerie de Nulle-Part, à Fournil de Perrine » | 4 | « Tu fondes Boulangerie de Nulle-Part à Valcendre, près de Fournil de Perrine » | corrigé, non revu en jeu |
+| C12 | Au pilote automatique, la boutique d'un joueur riche se vidait et renvoyait son ouvrière, faute de caisse | 2 | L'intendant renfloue l'affaire de la bourse du joueur, comme le font les patrons PNJ, tant qu'elle se lance (4 semaines) ou qu'elle a gagné de l'argent la semaine passée. Sans ouvrier, il la remonte à 1,3 fois sa réserve, juste assez pour embaucher. Le joueur garde au moins 180 d en poche | corrigé et vérifié en jeu (caisse 44 → 63 d, une ouvrière embauchée) |
+
+Mesure de C12 sur 6 mondes : le joueur vit 6 semaines, fonde une boulangerie, puis vit encore 8 semaines.
+À la 8e semaine, les six boutiques sont toujours à lui. Leur caisse totale est de 1 411 d, contre 295 d
+sans la règle. Le coût pour la bourse du joueur est d'environ 440 d par monde sur ces 8 semaines. Dans un
+bourg où le pain est déjà bien servi, la boutique reste souvent sans ouvrier : c'est le marché, pas un bug.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
