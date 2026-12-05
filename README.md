@@ -1277,8 +1277,15 @@ double-clics, rechargements, et une nouvelle partie lancée en pleine partie.
 Ce qui tient bien : un double-clic ne déplace qu'une fois, un prénom trop long est coupé proprement, la
 partie survit aux rechargements, et la nouvelle partie demande une confirmation.
 
-Reste ouvert sur téléphone : la barre du haut occupe près de 40 % de l'écran, et les lieux de la carte sont
-petits sous le doigt. Une barre compacte pour téléphone serait un chantier à part.
+**Cinquième boucle, toujours sur téléphone.**
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| — | La barre du haut occupait près de 40 % de l'écran (320 px) | 3 | Barre compacte : blason et pastille de saison masqués, jauges sur une seule ligne. Elle mesure environ 155 px | corrigé et vérifié en jeu |
+| C17 | En-têtes du tableau de marchandises coupés (« STOC », « ACHA ») | 3 | En-têtes resserrés sur téléphone | corrigé et vérifié en jeu |
+| C18 | Des boutons coupaient leurs mots en deux (« apprentissa-ge », « Rachet-er »), et « 2 h » passait sur deux lignes | 3 | Les boutons gardent leurs mots entiers | corrigé et vérifié en jeu |
+
+Reste ouvert : les lieux de la carte restent petits sous le doigt.
 
 ## Playtests
 

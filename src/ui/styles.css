@@ -425,6 +425,8 @@ kbd { font-family: var(--serif); background: var(--wood-3); border: 1px solid va
 /* Débordements sur petit écran : les colonnes de grille peuvent rétrécir */
 .loc-grid > *, .person > *, .biz, .biz-head > * { min-width: 0; }
 .person, .biz { overflow-wrap: anywhere; }
+.person .btn, .biz .btn { overflow-wrap: normal; } /* un bouton ne coupe pas ses mots en deux ; « 2 h » reste sur une ligne (playtest C18) */
+.biz .btn.sm { white-space: nowrap; }
 
 /* ── Phase 7 : requêtes, rang, chronique ─────────────────────── */
 .rank-box { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(201,162,74,.06); margin-bottom: 10px; }
@@ -505,3 +507,16 @@ details > summary.sub { cursor: pointer; list-style: none; }
 details > summary.sub::-webkit-details-marker { display: none; }
 details > summary.sub::before { content: '▸'; color: var(--gold); font-size: .9em; letter-spacing: 0; }
 details[open] > summary.sub::before { content: '▾'; }
+/* Téléphone : barre du haut compacte (playtest, quatrième boucle : elle prenait 40 % de l'écran).
+   Le blason et la saison (déjà dans la date) s'effacent, les jauges passent sur une ligne. */
+@media (max-width: 760px) {
+  .topbar { gap: 6px 12px; padding: 6px 10px; }
+  .brand, .time .season, .money .tb-sub, .status .tb-sub { display: none; }
+  .tb-block .tb-sub { font-size: .62rem; }
+  .tb-strong { font-size: .92rem; }
+  .tb-gauges { flex-direction: row; gap: 10px; order: 10; }
+  .tb-gauges .gauge { flex: 1; grid-template-columns: auto 1fr auto; gap: 4px; font-size: .7rem; }
+  .tb-tools { order: 11; width: 100%; justify-content: flex-end; }
+  .icon-btn { min-width: 32px; padding: 4px 7px; }
+  .shop th, .prices th { letter-spacing: 0; font-size: .6rem; } /* en-têtes entiers sur téléphone (playtest C17) */
+}
