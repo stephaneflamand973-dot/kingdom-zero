@@ -54,6 +54,31 @@ describe('Dettes', () => {
     expect(s.loans.filter(l => l.borrowerId === 'player')).toHaveLength(0);
   });
 
+  it('une petite dette se paie sur la marchandise de l’affaire : l’affaire reste à son patron (phase 15)', () => {
+    const s = createWorld(23);
+    s.observer = true;
+    const mine = s.businesses.b_mine;
+    const thibault = s.characters.thibault;
+    const loan = s.loans.find(l => l.borrowerId === 'gautier')!;
+    loan.borrowerId = 'thibault';
+    thibault.money = 0;
+    mine.treasury = 0;
+    loan.missed = 1;
+    loan.nextDueDay = toDate(s.time).day;
+    loan.remaining = 40;
+    const stock0 = Object.values(mine.stock).reduce((t, n) => t + (n ?? 0), 0);
+    expect(stock0).toBeGreaterThan(0);
+    const m0 = totalMoney(s), i0 = totalItems(s);
+    processLoans(s);
+    expect(loan.status).toBe('defaulted');
+    expect(mine.ownerId).toBe('thibault');
+    expect(Object.values(mine.stock).reduce((t, n) => t + (n ?? 0), 0)).toBeLessThan(stock0);
+    expect(s.events.some(e => e.type === 'seizure' && e.text.includes('saisit à'))).toBe(true);
+    expect(checkIntegrity(s)).toEqual([]);
+    expect(moneyBalance(m0, s)).toBe(0);
+    expect(itemBalance(i0, s, totalItems(s))).toEqual({});
+  });
+
   it('un défaut entraîne la saisie des biens puis de l’entreprise du débiteur', () => {
     const s = createWorld(23);
     s.observer = true;
@@ -66,9 +91,11 @@ describe('Dettes', () => {
     mine.treasury = 0;
     loan.missed = 1;
     loan.nextDueDay = toDate(s.time).day;
+    loan.remaining = 5000; // une dette que le stock de la mine ne couvre pas
     const m0 = totalMoney(s), i0 = totalItems(s);
     processLoans(s);
     expect(loan.status).toBe('defaulted');
+    expect(s.events.some(e => e.type === 'seizure' && e.text.includes('saisit à'))).toBe(true); // la marchandise d'abord
     expect(mine.ownerId).toBe('bertrand');
     const seizure = s.events.find(e => e.type === 'seizure');
     expect(seizure?.causeIds?.length).toBe(1);

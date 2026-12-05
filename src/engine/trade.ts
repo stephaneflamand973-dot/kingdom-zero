@@ -8,6 +8,7 @@ import { CARAVAN_CAPACITY, ITEMS, ITEM_IDS, TRANSPORT_COST, WEIGHT } from './dat
 import { askPrice, bidPrice, outputCap, P, reserveFor, trade, transferMoney, type Party } from './economy';
 import { settleDelivery } from './contracts';
 import { logEvent } from './events';
+import { ambushRisk } from './gangs';
 import type { Business, Caravan, Character, GameState, Inventory, ItemId } from './types';
 import { addItem, businessesIn, de, fullName, inventoryText, newId, npcs, qty, residents, roadPath, settlementIdOf } from './util';
 
@@ -39,7 +40,7 @@ export function marketOf(state: GameState, merchant: Character): Business | unde
     ?? Object.values(state.businesses).find(b => b.kind === 'market' && b.ownerId === merchant.id);
 }
 
-interface Lot { source: Business; item: ItemId; n: number; price: number }
+interface Lot { source: Business; item: ItemId; n: number; price: number; own?: boolean }
 
 /** Ce qu'une localité peut absorber d'un bien, d'après ce que l'on sait de ses établissements. */
 export function demandEstimate(state: GameState, settlementId: string, item: ItemId): number {
@@ -97,6 +98,126 @@ function loadCargo(state: GameState, fund: Business, from: string, to: string, h
   return { cargo, cost, lots };
 }
 
+/**
+ * Planificateur de chargement (phase 15), commun au joueur et aux marchands : pour chaque bien, la courbe
+ * « gain selon la quantité » (recette espérée − coût d'achat − transport), puis on remplit la charrette par
+ * paliers, au meilleur gain à la livre. Un palier peut sauter plusieurs unités (un acheteur plein fait chuter
+ * le prix d'un coup) et doit rapporter au moins 10 % de ce qu'il coûte : les prix auront bougé à l'arrivée.
+ * `cost(it, n)` : coût d'achat de n unités ; `revenue(it, n)` : recette espérée ; `cap(it)` : quantité disponible.
+ */
+export function planCargo(opts: {
+  cap: (it: ItemId) => number; cost: (it: ItemId, n: number) => number; revenue: (it: ItemId, n: number) => number;
+  perUnit: (it: ItemId) => number; room: number; budget: number;
+  /** ce qui sort vraiment de la caisse (par défaut le coût) : un marchand ne paie pas sa propre marchandise */
+  spend?: (it: ItemId, n: number) => number;
+}): { order: Partial<Record<ItemId, number>>; gain: number; weight: number; cost: number } {
+  let room = opts.room, money = opts.budget;
+  const curves: { it: ItemId; g: number[]; c: number[]; m: number[]; k: number }[] = [];
+  for (const it of ITEM_IDS) {
+    const cap = Math.min(opts.cap(it), Math.floor(Math.max(0, room) / WEIGHT[it]));
+    if (cap <= 0) continue;
+    const t = opts.perUnit(it);
+    const g = [0], cs = [0];
+    for (let n = 1; n <= cap; n++) cs.push(opts.cost(it, n));
+    for (let n = 1; n <= cap; n++) g.push(opts.revenue(it, n) - cs[n] - t * n);
+    const ms = opts.spend ? [0, ...Array.from({ length: cap }, (_, i) => opts.spend!(it, i + 1))] : cs;
+    if (g.some(x => x > 0)) curves.push({ it, g, c: cs, m: ms, k: 0 });
+  }
+  let gain = 0;
+  for (;;) {
+    let best: { c: typeof curves[number]; n: number; ratio: number } | undefined;
+    for (const c of curves) {
+      const w = WEIGHT[c.it];
+      for (let n = c.k + 1; n < c.g.length && (n - c.k) * w <= room && c.m[n] - c.m[c.k] <= money; n++) {
+        const dg = c.g[n] - c.g[c.k];
+        if (dg < 0.1 * (c.c[n] - c.c[c.k])) continue;
+        const ratio = dg / ((n - c.k) * w);
+        if (!best || ratio > best.ratio) best = { c, n, ratio };
+      }
+    }
+    if (!best) break;
+    room -= (best.n - best.c.k) * WEIGHT[best.c.it];
+    money -= best.c.m[best.n] - best.c.m[best.c.k];
+    gain += best.c.g[best.n] - best.c.g[best.c.k];
+    best.c.k = best.n;
+  }
+  const order: Partial<Record<ItemId, number>> = {};
+  let weight = 0, cost = 0;
+  for (const c of curves) if (c.k > 0) { order[c.it] = c.k; weight += c.k * WEIGHT[c.it]; cost += c.c[c.k]; }
+  return { order, gain: Math.round(gain), weight, cost };
+}
+
+/** Risque d'embuscade sur la route `from` → `to` (chaque homme d'escorte retire un cinquième du risque, au plus les deux tiers). */
+export function pathRisk(state: GameState, from: string, to: string, escorts = 0): number {
+  const path = roadPath(state, from, to);
+  if (!path) return 0;
+  const f = Math.max(0.35, 1 - 0.2 * escorts);
+  let safe = 1;
+  for (const road of path.roads) safe *= Math.pow(1 - Math.min(1, ambushRisk(state, road) * f), road.hours);
+  return 1 - safe;
+}
+
+/** Ce que rapporteraient `n` unités livrées à `to`, après les caravanes déjà en route vers là-bas. */
+export function netSale(state: GameState, to: string, it: ItemId, n: number): number {
+  let ahead = 0;
+  for (const cv of state.caravans) if (cv.status === 'en_route' && !cv.returning && cv.to === to) ahead += qty(cv.cargo, it);
+  const before = ahead ? simulateSale(state, to, it, ahead).revenue : 0;
+  return simulateSale(state, to, it, ahead + n).revenue - before;
+}
+
+/** Les lots qu'un marchand peut prendre ici pour un bien, du moins cher au plus cher (sa halle garde un tiers, les autres la moitié). */
+function lotsFor(state: GameState, fund: Business, from: string, it: ItemId): Lot[] {
+  const out: Lot[] = [];
+  for (const s of businessesIn(state, from)) {
+    if (!s.sells.includes(it)) continue;
+    const keep = s.id === fund.id ? Math.ceil((s.targets[it] ?? 0) / 3) : Math.ceil((s.targets[it] ?? 0) / 2);
+    const n = qty(s.stock, it) - keep;
+    // sa propre marchandise compte à sa valeur de gros (sans la marge de la halle) et ne sort pas de la caisse
+    if (n > 0) out.push(s.id === fund.id ? { source: s, item: it, n, price: Math.max(1, Math.round(askPrice(state, s, it) / 1.15)), own: true } : { source: s, item: it, n, price: askPrice(state, s, it) });
+  }
+  // il vide d'abord ses propres rayons (rien à débourser), puis achète chez les moins chers
+  return out.sort((a, b) => Number(!!b.own) - Number(!!a.own) || a.price - b.price || (a.source.id < b.source.id ? -1 : 1));
+}
+const lotsCost = (lots: Lot[], n: number, cashOnly = false) => { let left = n, c = 0; for (const l of lots) { if (left <= 0) break; const k = Math.min(left, l.n); if (!(cashOnly && l.own)) c += k * l.price; left -= k; } return c; };
+
+/** Le meilleur voyage d'un marchand depuis sa halle : destination, cargaison et gain espéré (phase 15). */
+function merchantPlan(state: GameState, fund: Business, from: string, to: string): { order: Partial<Record<ItemId, number>>; gain: number } {
+  const path = roadPath(state, from, to);
+  if (!path) return { order: {}, gain: 0 };
+  const keep = 1 - 0.5 * pathRisk(state, from, to, 0);
+  const lots = Object.fromEntries(ITEM_IDS.map(it => [it, lotsFor(state, fund, from, it)])) as Record<ItemId, Lot[]>;
+  const plan = planCargo({
+    cap: it => Math.min(40, lots[it].reduce((t, l) => t + l.n, 0)),
+    cost: (it, n) => lotsCost(lots[it], n),
+    spend: (it, n) => lotsCost(lots[it], n, true),
+    revenue: (it, n) => netSale(state, to, it, n) * keep,
+    perUnit: it => TRANSPORT_COST * path.hours * WEIGHT[it],
+    room: CARAVAN_CAPACITY,
+    budget: Math.max(0, fund.treasury - Math.floor(reserveFor(fund) / 2)),
+  });
+  return { order: plan.order, gain: plan.gain };
+}
+
+/** Achète une cargaison décidée d'avance, lot par lot chez les moins chers (sa propre halle : pris sur le stock). */
+function buyOrder(state: GameState, fund: Business, from: string, order: Partial<Record<ItemId, number>>): { cargo: Inventory; cost: number } {
+  const cargo: Inventory = {};
+  let cost = 0;
+  for (const [it, want] of Object.entries(order) as [ItemId, number][]) {
+    let left = want;
+    for (const l of lotsFor(state, fund, from, it)) {
+      if (left <= 0) break;
+      const n = Math.min(left, l.n);
+      if (l.source.id !== fund.id && !transferMoney(state, P.b(fund.id), P.b(l.source.id), n * l.price)) continue;
+      cost += n * l.price;
+      addItem(l.source.stock, it, -n);
+      addItem(cargo, it, n);
+      left -= n;
+      state.stats.trades += 1;
+    }
+  }
+  return { cargo, cost };
+}
+
 /** Chaque matin, les marchands disponibles décident d'un voyage (lundi et jeudi). */
 export function merchantsPlanTrips(state: GameState): void {
   for (const m of npcs(state)) {
@@ -108,25 +229,20 @@ export function merchantsPlanTrips(state: GameState): void {
     if (settlementIdOf(state, m.locationId) !== home) continue;
     // le marchand engage ses deniers personnels dans l'expédition (au-delà de sa réserve)
     if (m.money > 80) transferMoney(state, P.c(m.id), P.b(market.id), m.money - 80);
-    // destination la plus prometteuse : on essaie chaque localité et on garde la meilleure cargaison simulée
-    let best: { to: string; hours: number; value: number } | undefined;
+    // destination la plus prometteuse : la meilleure cargaison planifiée d'après ce que les acheteurs de là-bas
+    // prendraient vraiment (caisse, place, caravanes déjà en route), le coût réel et le risque de la route (phase 15)
+    let best: { to: string; hours: number; order: Partial<Record<ItemId, number>>; gain: number } | undefined;
     for (const to of state.settlementOrder) {
       if (to === home) continue;
       const path = roadPath(state, home, to);
       if (!path) continue;
-      let value = 0;
-      for (const it of ITEM_IDS) {
-        if (demandEstimate(state, to, it) <= 0) continue;
-        const local = businessesIn(state, home).filter(b => b.sells.includes(it) && qty(b.stock, it) > 0).map(b => askPrice(state, b, it));
-        if (!local.length) continue;
-        const gain = expectedSale(state, to, it, m.id) - Math.min(...local) - TRANSPORT_COST * path.hours * WEIGHT[it];
-        if (gain > 0) value += gain / WEIGHT[it];
-      }
-      if (value > 0 && (!best || value > best.value)) best = { to, hours: path.hours, value };
+      const plan = merchantPlan(state, market, home, to);
+      if (plan.gain > 0 && (!best || plan.gain > best.gain)) best = { to, hours: path.hours, ...plan };
     }
-    if (!best) continue;
-    const { cargo, cost } = loadCargo(state, market, home, best.to, best.hours);
-    if (weightOf(cargo) < 10) { // pas assez pour justifier le voyage : on remet en rayon
+    // un voyage doit valoir la peine : au moins une journée de gages de charretier
+    if (!best || best.gain < 12) continue;
+    const { cargo, cost } = buyOrder(state, market, home, best.order);
+    if (weightOf(cargo) < 10) { // trop peu trouvé en route vers la charrette : on remet en rayon
       for (const it of ITEM_IDS) if (qty(cargo, it)) addItem(market.stock, it, qty(cargo, it));
       continue;
     }

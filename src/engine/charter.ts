@@ -13,8 +13,7 @@ import { askPrice, P, transferMoney } from './economy';
 import { logEvent } from './events';
 import { finish, guard } from './kernel';
 import { isJailed } from './orgs';
-import { ambushRisk } from './gangs';
-import { carryCapacity, depart, simulateSale, weightOf } from './trade';
+import { carryCapacity, depart, pathRisk, planCargo, simulateSale, weightOf } from './trade';
 import type { ActionResult, Business, Caravan, Character, GameState, Inventory, ItemId, TradeRoute } from './types';
 import { addItem, businessesIn, fullName, inventoryText, jobless, newId, qty, roadPath, settlementIdOf } from './util';
 import { MIN_PER_DAY, toDate, WEEKDAYS } from './time';
@@ -135,12 +134,7 @@ export function inbound(state: GameState, to: string, item: ItemId): number {
  * Une patrouille présente aujourd'hui sur une route la rend plus sûre ; demain, elle aura pu partir.
  */
 export function routeRisk(state: GameState, from: string, to: string, escorts = 0): number {
-  const path = roadPath(state, from, to);
-  if (!path) return 0;
-  const f = Math.max(0.35, 1 - 0.2 * escorts);
-  let safe = 1;
-  for (const road of path.roads) safe *= Math.pow(1 - Math.min(1, ambushRisk(state, road) * f), road.hours);
-  return 1 - safe;
+  return pathRisk(state, from, to, escorts);
 }
 
 /**
@@ -153,46 +147,20 @@ export function bestLoad(state: GameState, to: string, own: Partial<Record<ItemI
   const p = state.characters[state.playerId];
   const from = townOf(state, p.locationId);
   const path = from && from !== to ? roadPath(state, from, to) : undefined;
-  const order: Partial<Record<ItemId, number>> = {};
-  if (!path || !from) return { order, gain: 0, weight: 0, cost: 0 };
+  if (!path || !from) return { order: {}, gain: 0, weight: 0, cost: 0 };
   let money = budget ?? p.money - (() => { const f = charterFees(path.hours); return f.cart + f.carter; })();
   const keep = 1 - 0.5 * routeRisk(state, from, to, 0);
-  let room = CARAVAN_CAPACITY - ITEM_IDS.reduce((t, it) => t + (own[it] ?? 0) * WEIGHT[it], 0);
-  const curves: { it: ItemId; g: number[]; c: number[]; k: number }[] = [];
-  for (const it of ITEM_IDS) {
-    const o = offer(state, from, it);
-    const cap = Math.min(o.avail, Math.floor(Math.max(0, room) / WEIGHT[it]));
-    if (cap <= 0) continue;
-    const base = own[it] ? saleValue(state, to, it, own[it]!).revenue : 0;
-    const t = TRANSPORT_COST * path.hours * WEIGHT[it];
-    const g = [0], cs = [0];
-    for (let n = 1; n <= cap; n++) cs.push(costOf(o, n));
-    // recette espérée : une embuscade réussie emporte la moitié de la cargaison
-    for (let n = 1; n <= cap; n++) g.push((saleValue(state, to, it, (own[it] ?? 0) + n).revenue - base) * keep - cs[n] - t * n);
-    if (g.some(x => x > 0)) curves.push({ it, g, c: cs, k: 0 });
-  }
-  let gain = 0;
-  for (;;) {
-    let best: { c: typeof curves[number]; n: number; ratio: number } | undefined;
-    for (const c of curves) {
-      const w = WEIGHT[c.it];
-      for (let n = c.k + 1; n < c.g.length && (n - c.k) * w <= room && c.c[n] - c.c[c.k] <= money; n++) {
-        const dg = c.g[n] - c.g[c.k];
-        // chaque palier doit rapporter au moins 10 % de ce qu'il coûte : les prix de là-bas auront bougé
-        if (dg < 0.1 * (c.c[n] - c.c[c.k])) continue;
-        const ratio = dg / ((n - c.k) * w);
-        if (!best || ratio > best.ratio) best = { c, n, ratio };
-      }
-    }
-    if (!best) break;
-    room -= (best.n - best.c.k) * WEIGHT[best.c.it];
-    money -= best.c.c[best.n] - best.c.c[best.c.k];
-    gain += best.c.g[best.n] - best.c.g[best.c.k];
-    best.c.k = best.n;
-  }
-  let weight = 0, cost = 0;
-  for (const c of curves) if (c.k > 0) { order[c.it] = c.k; weight += c.k * WEIGHT[c.it]; cost += c.c[c.k]; }
-  return { order, gain: Math.round(gain), weight, cost };
+  const offers = Object.fromEntries(ITEM_IDS.map(it => [it, offer(state, from, it)])) as Record<ItemId, Offer>;
+  const base = (it: ItemId) => own[it] ? saleValue(state, to, it, own[it]!).revenue : 0;
+  // recette espérée : une embuscade réussie emporte la moitié de la cargaison ; tes biens déjà chargés se vendent d'abord
+  return planCargo({
+    cap: it => offers[it].avail,
+    cost: (it, n) => costOf(offers[it], n),
+    revenue: (it, n) => (saleValue(state, to, it, (own[it] ?? 0) + n).revenue - base(it)) * keep,
+    perUnit: it => TRANSPORT_COST * path.hours * WEIGHT[it],
+    room: CARAVAN_CAPACITY - ITEM_IDS.reduce((t, it) => t + (own[it] ?? 0) * WEIGHT[it], 0),
+    budget: money,
+  });
 }
 
 /** Combien de ce bien trouverait preneur à `to` aujourd'hui (commandes comprises), dans la limite d'une charrette. */

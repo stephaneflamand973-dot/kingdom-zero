@@ -56,7 +56,7 @@ describe('Le savoir-faire du propriétaire', () => {
       }
       return t;
     };
-    expect(cash(100)).toBeGreaterThan(cash(10) * 1.15); // mesuré : ×1,30 sur ces neuf mondes
+    expect(cash(100)).toBeGreaterThan(cash(10) * 1.1); // mesuré : ×1,15 sur ces neuf mondes (×1,30 avant que les marchands ne tiennent)
   }, 180000);
 });
 

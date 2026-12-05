@@ -1157,6 +1157,36 @@ oublie de nourrir le joueur peut donc passer sur un monde figé, et ne rien prou
   - le fuzz complet passe sans déclencher le garde-fou ;
   - les anciennes sauvegardes se chargent.
 
+## Phase 15 — des marchands qui tiennent (onzième étape)
+
+Les maisons de commerce se faisaient saisir pour des dettes minuscules, et leurs voyages ne rapportaient
+presque rien. On a trouvé trois causes :
+
+1. **Le capital dormait en rayon.** La halle payait son propre stock comme si elle l'achetait au comptant,
+   ce qui épuisait sa trésorerie. Désormais, le planificateur de chargement (le même que le bouton
+   « Remplir au mieux » du joueur) prend d'abord le stock de la halle, qui ne coûte rien en argent. Il n'achète
+   aux autres boutiques que ce qui reste rentable, à au moins 10 % de marge sur chaque lot.
+2. **Une halle entière saisie pour 80 deniers.** Avant de saisir une boutique, le créancier prend d'abord des
+   marchandises, à leur prix de référence, jusqu'à hauteur de la dette. La boutique n'est saisie que s'il
+   reste plus de 30 deniers dus. Un emprunteur dont la caravane est sur la route n'emprunte plus.
+3. **Des héritiers sans métier.** Un héritier qui reprend une boutique et n'a pas d'autre emploi en prend le
+   métier, par exemple marchand pour une halle. Avant, une halle de Port-Morin restait aux mains d'un
+   « sans emploi » qui ne commerçait jamais.
+
+Mesures sur 6 mondes, 4 ans de simulation :
+
+| | avant | après |
+|---|---|---|
+| voyages | 31 à 45 | 36 à 121 |
+| solde des voyages | +46 à +510 d | +1 349 à +4 612 d |
+| halles saisies | 3 à 5 | 0 à 1 |
+| halles tenues par un marchand | 1 à 3 sur 6 | 4 à 6 sur 6 |
+
+Les défauts de paiement restent nombreux (13 à 22), mais ils se règlent désormais en marchandises.
+Sur 16 ans et 6 mondes, il n'y a eu aucune mort de faim, et le chômage est de 3 à 7 %. Effet secondaire :
+le commerce rapporte davantage à tout le monde, si bien que l'écart entre un maître artisan et un novice
+s'est réduit de ×1,30 à ×1,15. Le seuil du test a été abaissé à ×1,1 et la mesure réelle est notée.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -1242,7 +1272,7 @@ moteur restera l'autorité sur les faits).
 - Le trésor du village est souvent trop maigre pour offrir la bière des fêtes.
 - Le commerce régional reste modeste : l'écart entre prix d'achat et prix de vente des établissements
   est large, les caravanes ne partent que lorsqu'une pénurie creuse les prix.
-- Les marchands s'endettent souvent et finissent saisis par leurs créanciers : leurs expéditions sont
-  risquées, et la même histoire se répète d'une partie à l'autre.
+- Les marchands font encore souvent défaut. Ils remboursent alors en marchandises, et la saisie d'une
+  halle est devenue rare (0 à 1 en 4 ans). Le voyage de retour se charge encore avec l'ancienne règle.
 - Une mort de faim reste théoriquement possible si toute la région manque de vivres en même temps, ou pour
   un voyageur bloqué sur la route ; cela n'est arrivé dans aucune des 14 simulations de 16 ans.

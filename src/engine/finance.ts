@@ -248,6 +248,31 @@ export function defaultLoan(state: GameState, loan: Loan, why: string): void {
     witnesses: [lender.id, borrower.id, ...charactersAt(state, borrower.locationId).map(c => c.id)],
     data: { loan: loan.id },
   });
+  // Avant l'affaire elle-même, sa marchandise (phase 15) : une petite dette ne coûte pas une halle pleine.
+  // Le créancier range ce qu'il saisit dans son propre établissement s'il en a un, sinon il l'emporte.
+  if (borrower.alive && loan.remaining > 0) {
+    const shop = ownedBusinesses(state, lender)[0];
+    const to = shop ? P.b(shop.id) : P.c(lender.id);
+    for (const b of ownedBusinesses(state, borrower)) {
+      if (b.kind === 'manor') continue;
+      const taken: string[] = [];
+      for (const it of ITEM_IDS) {
+        if (loan.remaining <= 0) break;
+        const price = referencePrice(state, it) ?? ITEMS[it].base;
+        const n = Math.min(qty(b.stock, it), Math.ceil(loan.remaining / price));
+        if (n > 0 && transferItem(state, P.b(b.id), to, it, n)) {
+          loan.remaining = Math.max(0, loan.remaining - n * price);
+          taken.push(`${n} ${n > 1 ? ITEMS[it].plural : ITEMS[it].name}`);
+        }
+      }
+      if (taken.length) logEvent(state, {
+        type: 'seizure', actorId: lender.id, targetId: borrower.id, businessId: b.id, locationId: b.locationId, importance: 2,
+        text: `${fullName(lender)} saisit à ${b.name} ${taken.join(', ')} pour couvrir la dette de ${fullName(borrower)}.`,
+        witnesses: [lender.id, borrower.id, ...b.employees], causeIds: [ev.id],
+      });
+      if (loan.remaining <= 0) break;
+    }
+  }
   // Saisie de l'entreprise si la dette reste importante
   const biz = borrower.alive ? ownedBusinesses(state, borrower)[0] : undefined;
   if (biz && loan.remaining >= 30 && biz.kind !== 'manor') {
@@ -279,6 +304,9 @@ export function transferBusiness(state: GameState, b: Business, newOwner: Charac
   b.ownerId = newOwner.id;
   if (newOwner.isPlayer) b.books = undefined; // nouveaux comptes
   if (!newOwner.employerId) newOwner.employerId = b.id; // un propriétaire déjà employé ailleurs devient rentier
+  // sans autre emploi, il tient lui-même l'affaire et en prend le métier (phase 15) : un repreneur de halle
+  // devient marchand et part sur les routes, au lieu de laisser dormir la marchandise
+  if (!newOwner.isPlayer && newOwner.employerId === b.id && b.kind !== 'manor' && newOwner.profession !== 'seigneur' && newOwner.profession !== 'soldat') newOwner.profession = PROFESSION_BY_BUSINESS[b.kind];
   if (!newOwner.isPlayer) newOwner.ambition = { kind: 'faire_fortune', since: state.time };
   // un ancien propriétaire salarié ailleurs garde ce travail-là (sinon fiche et registre du patron divergent)
   if (oldOwner && oldOwner.alive && (!oldOwner.employerId || oldOwner.employerId === b.id)) {
@@ -314,6 +342,8 @@ export function considerVengeance(state: GameState, c: Character, targetId: stri
 export function npcBorrowing(state: GameState): void {
   for (const owner of npcs(state)) {
     if (activeLoans(state, { borrowerId: owner.id }).length) continue;
+    // un marchand dont la caravane est en route n'est pas à court : son argent voyage avec la marchandise (phase 15)
+    if (state.caravans.some(cv => cv.status === 'en_route' && cv.merchantId === owner.id && !cv.ownerId)) continue;
     for (const b of ownedBusinesses(state, owner)) {
       const weekWages = b.wage * 8 * Math.max(1, b.employees.length) * 5;
       if (b.treasury >= b.wage * 8 * Math.max(1, b.employees.length) || owner.money >= 50) continue;
