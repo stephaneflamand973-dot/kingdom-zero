@@ -259,7 +259,7 @@ export function dayTick(state: GameState): void {
         st.infrastructure = clamp(st.infrastructure + workers.length * 0.05, 0, 100);
       }
       if (crew.length && d.weekday === 0) logEvent(state, { type: 'work', importance: 1, locationId: st.squareId,
-        text: `Corvée à ${st.name} : ${crew.length} habitant${crew.length > 1 ? 's' : ''} sans emploi remettent les chemins en état.` });
+        text: `Corvée à ${st.name} : ${crew.length} habitant${crew.length > 1 ? 's' : ''} sans emploi ${crew.length > 1 ? 'remettent' : 'remet'} les chemins en état.` });
     }
   }
   // Aléas : météo, épidémies, incendies, foires (phase 6)
