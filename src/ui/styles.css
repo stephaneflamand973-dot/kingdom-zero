@@ -322,6 +322,9 @@ h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color:
 
 /* ── Phase 4 : combat, pouvoir ── */
 .encounter h2 { color: #7a1f1a; }
+/* hauteurs fixes : le récit du combat qui s'allonge ne pousse plus les boutons sous le doigt (playtest C34) */
+.encounter .dialog-result { height: 7.2em; overflow: auto; }
+.encounter .combat-log { height: 150px; }
 .fighters { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
 .fighter { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.35); border: 1px solid #c4ab7c; border-radius: 8px; padding: 6px 8px; }
 .fighter.you { border-color: #5c8a3a; }

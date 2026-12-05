@@ -6,7 +6,7 @@ import {
   gangOf, retinue, retinueCap, recruitsHere, hireManAtArms, dismissManAtArms, gangRaid, leaveGang, RETINUE_BOUNTY, RETINUE_PAY,
   designateHeir, heirOptions, tryForChild, PERKS, fighterOf, GEAR, LIFESTYLES, lifestyleOf, setLifestyle, type Lifestyle,
   acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
-  activeIncidents, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
+  activeIncidents, moveTo, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
   charterCaravan, charterQuote, bestLoad, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
@@ -43,7 +43,7 @@ export function SidePanels({ game, onTalk, tab, onTab }: { game: Game; onTalk: (
         {tab === 'journal' && <Journal state={state} />}
         {tab === 'monde' && <Monde state={state} />}
         {tab === 'pouvoir' && <Pouvoir state={state} game={game} />}
-        {tab === 'requetes' && <Requetes state={state} onTalk={onTalk} />}
+        {tab === 'requetes' && <Requetes state={state} onTalk={onTalk} act={game.act} />}
       </div>
     </section>
   );
@@ -781,7 +781,7 @@ function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void })
   );
 }
 
-function Requetes({ state, onTalk }: { state: GameState; onTalk: (id: string) => void }) {
+function Requetes({ state, onTalk, act }: { state: GameState; onTalk: (id: string) => void; act: Game['act'] }) {
   const p = state.characters[state.playerId];
   const rank = socialRank(state);
   const day = toDate(state.time).day;
@@ -795,7 +795,14 @@ function Requetes({ state, onTalk }: { state: GameState; onTalk: (id: string) =>
   const who = (id: string) => {
     const c = state.characters[id];
     const here = c?.alive && c.locationId === p.locationId;
-    return <button className="link" disabled={!here} onClick={() => here && onTalk(id)} title={here ? 'Lui parler' : `Se trouve à ${where(id)}`}>{c ? fullName(c) : '?'}</button>;
+    // dans la même localité, le nom mène à la personne et ouvre la conversation : on ne la poursuit plus
+    // d'un lieu à l'autre pendant qu'elle se déplace (playtest C35)
+    const near = !here && c?.alive && !state.gameOver && settlementIdOf(state, c.locationId) === settlementIdOf(state, p.locationId);
+    const go = () => {
+      act(s => moveTo(s, c!.locationId));
+      if (!state.encounter && state.characters[id]?.locationId === state.characters[state.playerId].locationId) onTalk(id);
+    };
+    return <button className="link" disabled={!here && !near} onClick={() => here ? onTalk(id) : near && go()} title={here ? 'Lui parler' : near ? `Aller à ${where(id)} et lui parler` : `Se trouve à ${where(id)}`}>{c ? fullName(c) : '?'}</button>;
   };
   const left = (d: number) => d - day <= 0 ? 'dernier jour' : `${d - day} j restants`;
   const accepted = acceptedQuests(state);

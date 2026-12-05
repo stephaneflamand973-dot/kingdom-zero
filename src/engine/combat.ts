@@ -31,6 +31,9 @@ export function strength(fighters: Fighter[]): number {
 
 export interface RoundLog { text: string }
 
+/** Majuscule en tête de phrase : les brigands s'appellent « le brigand au foulard » (playtest C33). */
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** Un échange de coups : chaque combattant debout frappe un adversaire debout. */
 export function exchange(state: GameState, a: Fighter[], b: Fighter[], log: string[]): void {
   const strike = (atk: Fighter, targets: Fighter[]) => {
@@ -41,8 +44,8 @@ export function exchange(state: GameState, a: Fighter[], b: Fighter[], log: stri
     if (rand(state) < hit) {
       const dmg = Math.max(1, Math.round((randInt(state, 3, 8) + atk.attack * 0.4 - t.defense * 0.3) * (atk.dmgMul ?? 1)));
       t.hp = Math.max(0, t.hp - dmg);
-      log.push(`${atk.name} touche ${t.name} (−${dmg})${t.hp === 0 ? ` : ${t.name} s'effondre` : ''}.`);
-    } else log.push(`${t.name} esquive ${atk.name}.`);
+      log.push(cap(`${atk.name} touche ${t.name} (−${dmg})${t.hp === 0 ? ` : ${t.name} s'effondre` : ''}.`));
+    } else log.push(cap(`${t.name} esquive ${atk.name}.`));
   };
   for (const f of a) strike(f, b);
   for (const f of b) strike(f, a);

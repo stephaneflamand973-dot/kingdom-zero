@@ -1338,6 +1338,22 @@ Même partie, sur téléphone, en suivant l'objectif « Tenir une promesse » ju
 | C30 | L'onglet Requêtes affichait le rang « Compagnon », puis « pour devenir maître de métier : posséder sa propre affaire », alors que le journal venait d'annoncer que le joueur était passé maître au Fournil. Les deux échelles employaient les mêmes mots | 3 | Le rang social dit « Artisan » puis « Patron » ; « compagnon » et « maître » restent réservés aux grades d'atelier. Les conditions ne changent pas | corrigé et vérifié en jeu |
 | C31 | « Parler à Marion Fontaine — Hostellerie du Lion d'Or » : on ne savait pas dans quel village aller, et sur téléphone l'info-bulle n'apparaît pas | 3 | La localité est ajoutée quand ce n'est pas la tienne : « Hostellerie du Lion d'Or, à Clairmarché » | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, douzième boucle — la requête de Saint-Aubin
+
+Même partie, sur téléphone : une nuit d'attente, le voyage vers Saint-Aubin (27 % de risque), une embuscade
+fuie, puis la requête « Nouvelles » d'Hugo Daubenton acceptée et le départ pour Port-Morin.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C32 | « Jusqu'au matin » (touche J) laisse passer la nuit éveillé : énergie 42 → 12, « Épuisé ». On s'attendait à dormir | 3 | La nuit, le bouton s'appelle « Veiller jusqu'au matin », et son info-bulle renvoie à « Repos » | corrigé et vérifié en jeu |
+| C33 | Dans le combat : « Ils n'ont pas envie de discuter. le brigand au foulard touche… » (phrase en minuscule) | 4 | Chaque ligne du combat commence par une majuscule (test `playtest-combat`, qui échoue sans le correctif). Le tirage au sort est inchangé | corrigé ; vérifié par le test, pas encore revu en combat |
+| C34 | Pendant l'embuscade, le récit du combat grandissait et poussait les boutons d'environ 225 px : un second tapotement tombe sur un autre geste | 3 | Le résultat du tour et le récit du combat ont une hauteur fixe, avec défilement | corrigé, non vérifié en jeu (pas d'autre embuscade dans la session) |
+| C35 | La requête disait Hugo au Grand Domaine ; le temps d'y aller (17 min), il était parti au Moulin-Fournil. On poursuit les habitants d'un lieu à l'autre | 3 | Dans l'onglet Requêtes, le nom d'une personne de ta localité t'emmène à elle et ouvre la conversation si elle y est encore. Un tapotement sur « Hugo Daubenton » : trajet de 22 min, puis le dialogue s'ouvre et la requête s'accepte | corrigé et vérifié en jeu |
+
+À noter, sans correction : l'objectif affiché retombe sur « Avoir deux repas d'avance » chaque fois que la
+besace se vide, même pour un maître boulanger riche de 2 000 d (déjà relevé) ; l'onglet ouvert revient à
+« Personnage » après un rechargement.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
