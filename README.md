@@ -1066,6 +1066,31 @@ Jusqu'ici, seul le joueur choisissait sa posture (frapper, coup puissant, parer,
   - dans le navigateur, un assaut contre Gaucher Delaval : sa carte affiche « jeu franc, sans détour », et le
     récit « Gaucher se met en garde. ».
 
+## Phase 15 — mesurer la vitesse et la gagner sans rien changer (huitième étape)
+
+La feuille de route prévoyait une simulation allégée des localités lointaines si un jour simulé dépassait
+40 ms. Les simulations de 16 ans affichaient de 39 à 70 ms par jour, mais ce chiffre trompait :
+
+- six simulations tournaient en même temps sur quatre processeurs ;
+- elles passaient par tsx, qui ajoute à chaque appel entre modules un accesseur d'export et un nommage de
+  fonction, soit environ 13 % du temps. Le jeu compilé par Vite n'a pas ce surcoût.
+
+**Mesurée comme dans le jeu**, sur un code regroupé en un seul fichier, une simulation seule de 150 jours
+coûtait 27 à 29 ms par jour pour environ 98 habitants.
+
+- **Le point chaud** : avant de prêter, chaque PNJ vérifiait si l'emprunteur avait déjà fait défaut. Pour cela,
+  il relisait tout ce qu'il savait, des centaines d'événements, pour chaque prêteur possible. Un index des
+  défauts par débiteur, refait seulement quand la liste des événements change, donne la même réponse.
+- **Résultat** : 20 ms par jour, soit 28 % de moins. La simulation allégée n'est pas nécessaire.
+- **Le même monde, à l'octet près** :
+  - la somme de contrôle de la sauvegarde est identique après 150 jours, sur deux mondes ;
+  - deux simulations de 16 ans donnent exactement le même résultat qu'avant ;
+  - le fuzz retrouve les mêmes chiffres, à l'unité.
+- **Une piste écartée** : trier autrement les rumeurs à colporter semblait prometteur. Mesuré trois fois, c'était
+  plus lent (24 ms contre 21). Abandonné.
+- **Vérifié** : 226 tests, dont 1 nouveau. Un défaut se sait dès qu'il est appris, jamais avant, et l'index suit
+  les nouveaux événements.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -1116,8 +1141,9 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   au début ; les jeunes ménages qui s'installent rééquilibrent peu à peu.
 - Les PNJ peuvent fonder une affaire, mais les conditions (épargne, pénurie locale) sont rarement réunies :
   aucune fondation spontanée sur les simulations de référence.
-- Niveaux de détail : les 50 à 65 habitants sont tous simulés finement à l’heure (17 à 30 ms par jour simulé,
-  mesuré sur 16 ans) ; une simulation allégée des localités lointaines viendra avec une carte plus vaste.
+- Niveaux de détail : la centaine d'habitants des six localités sont tous simulés finement à l'heure, pour
+  environ 20 ms par jour simulé dans le jeu compilé. Une simulation allégée des localités lointaines n'est pas
+  nécessaire à cette taille.
 
 ### Prévu (phases suivantes)
 Suite de la phase 15 (à définir au prochain cycle) ; intégration optionnelle d'un modèle de langage pour les dialogues (le

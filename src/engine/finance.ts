@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────
 import { ITEMS, ITEM_IDS, PROFESSION_BY_BUSINESS } from './data';
 import { P, referencePrice, reserveFor, transferItem, transferMoney } from './economy';
-import { getEvent, logEvent } from './events';
+import { logEvent } from './events';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { Business, Character, GameState, Loan } from './types';
@@ -28,10 +28,22 @@ export function debtOf(state: GameState, id: string): number {
 
 /** L'observateur sait-il (par témoignage ou rumeur) que la personne a déjà fait défaut ? */
 export function knownBadDebtor(state: GameState, observer: Character, targetId: string): boolean {
-  return observer.knownEvents.some(id => {
-    const e = getEvent(state, id);
-    return !!e && e.type === 'default' && e.actorId === targetId;
-  });
+  const ids = defaultsBy(state).get(targetId);
+  return !!ids && ids.some(id => observer.knownEvents.includes(id));
+}
+
+// Index des défauts de paiement par débiteur, refait seulement quand la liste des événements change
+// (ajout ou élagage). Les défauts sont rares : on évite de parcourir tout ce que sait chaque prêteur.
+const defaultIndex = new WeakMap<GameState, { key: string; map: Map<string, string[]> }>();
+function defaultsBy(state: GameState): Map<string, string[]> {
+  const ev = state.events;
+  const key = `${ev.length}:${ev[0]?.id ?? ''}:${ev[ev.length - 1]?.id ?? ''}`;
+  const hit = defaultIndex.get(state);
+  if (hit && hit.key === key) return hit.map;
+  const map = new Map<string, string[]>();
+  for (const e of ev) if (e.type === 'default' && e.actorId) { const l = map.get(e.actorId); if (l) l.push(e.id); else map.set(e.actorId, [e.id]); }
+  defaultIndex.set(state, { key, map });
+  return map;
 }
 
 export interface LoanTerms {
