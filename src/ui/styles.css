@@ -495,3 +495,4 @@ kbd { font-family: var(--serif); background: var(--wood-3); border: 1px solid va
 @keyframes toast-in-left { from { opacity: 0; transform: translateX(-40px) scale(.96); } }
 .prices td.num { white-space: nowrap; }
 .training { margin: 8px 0 4px; } .training summary { cursor: pointer; color: var(--muted); } .training .action-grid { margin-top: 6px; }
+.prices .advice { color: inherit; white-space: nowrap; padding: 2px 6px; }

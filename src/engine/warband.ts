@@ -108,7 +108,7 @@ export function gangRaid(state: GameState): ActionResult {
     const loot: string[] = [];
     for (const it of ITEM_IDS) {
       const n = Math.floor(qty(cv.cargo, it) / 2);
-      if (n > 0) { addItem(cv.cargo, it, -n); addItem(g.stash, it, n); loot.push(`${n} ${ITEMS[it].plural}`); }
+      if (n > 0) { addItem(cv.cargo, it, -n); addItem(g.stash, it, n); loot.push(n > 1 ? `${n} ${ITEMS[it].plural}` : ITEMS[it].one); }
     }
     const cash = Math.floor(m.money / 2);
     if (cash > 0) transferMoney(state, P.c(m.id), P.o(g.id), cash);

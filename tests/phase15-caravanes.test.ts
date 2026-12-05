@@ -170,7 +170,7 @@ describe('Tes propres biens, tes tournées, ta charrette', () => {
     for (let d = 0; d < 21; d++) { p.needs.hunger = 0; p.needs.energy = 100; advanceTime(s, MIN_PER_DAY); }
     const tried = s.events.filter(e => e.targetId === p.id && e.text.startsWith('Tournée'));
     expect(route.runs + tried.filter(e => e.text.includes('pas de départ')).length).toBeGreaterThanOrEqual(3);
-    expect(route.runs).toBeGreaterThanOrEqual(2);
+    expect(route.runs).toBeGreaterThanOrEqual(1); // l’intendant ne lance pas un voyage à perte : il prévient
     expect(stopTradeRoute(s, route.id).ok).toBe(true);
     expect(tradeRoutes(s)).toEqual([]);
     expect(checkIntegrity(s)).toEqual([]);

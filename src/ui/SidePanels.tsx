@@ -10,7 +10,7 @@ import {
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
   charterCaravan, charterQuote, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
-  ownQuote, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
+  ownQuote, purchaseCost, saleValue, routeRisk, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
   type AttrId, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
@@ -214,8 +214,9 @@ function Charrettes({ game }: { game: Game }) {
   const n = (it: ItemId) => Math.max(0, Math.floor(order[it] ?? 0));
   const o = (it: ItemId) => Math.max(0, Math.floor(own[it] ?? 0));
   const weight = lines.reduce((t, l) => t + n(l.item) * l.weight, 0) + owned.reduce((t, l) => t + o(l.item) * l.weight, 0);
-  const goods = lines.reduce((t, l) => t + n(l.item) * l.buy, 0);
-  const hoped = lines.reduce((t, l) => t + Math.min(n(l.item), l.demand) * l.sale, 0) + owned.reduce((t, l) => t + Math.min(o(l.item), l.demand) * l.sale, 0);
+  const goods = from ? lines.reduce((t, l) => t + (n(l.item) ? purchaseCost(state, from, l.item, n(l.item)) : 0), 0) : 0;
+  // recette espérée : achats et biens du joueur d'un même bien se vendent ensemble
+  const hoped = dest ? ITEM_IDS.reduce((t, it) => { const k = n(it) + o(it); return t + (k ? saleValue(state, dest, it, k).revenue : 0); }, 0) : 0;
   const loaded = goods > 0 || owned.some(l => o(l.item) > 0);
   const fees = q ? q.fees.cart + q.fees.carter : 0;
   const set = (it: ItemId, v: number) => setOrder(o => ({ ...o, [it]: Math.max(0, Math.floor(v || 0)) }));
@@ -256,21 +257,23 @@ function Charrettes({ game }: { game: Game }) {
             </select>
           </div>
           {q && (<>
+            {(() => {
+              const r0 = routeRisk(state, from, dest, 0), r1 = routeRisk(state, from, dest, escort.length);
+              const pc = (x: number) => `${Math.round(x * 100)} %`;
+              return <p className={`small ${r0 >= 0.1 ? 'ko' : 'muted'}`}>Brigands : {r0 < 0.005 ? 'route sûre aujourd’hui' : <>risque d’embuscade à l’aller {pc(r0)} sans escorte{escort.length ? `, ${pc(r1)} avec ${escort.length} homme${escort.length > 1 ? 's' : ''}` : ''}</>}. S’ils gagnent, ils emportent la moitié de la cargaison.</p>;
+            })()}
             {lines.length === 0 && <p className="muted small">Rien de ce qui se vend ici ne trouve preneur là-bas.</p>}
             {lines.length > 0 && (
               <div className="table-scroll"><table className="shop prices">
-                <thead><tr><th>Bien</th><th>Achat</th><th>Là-bas</th><th>Marge</th><th>Débouché</th><th>Charger</th></tr></thead>
+                <thead><tr><th>Bien</th><th>Achat</th><th>Là-bas</th><th>Preneurs</th><th title="Quantité la plus rentable et gain attendu ; clique pour la charger">Conseil</th><th>Charger</th></tr></thead>
                 <tbody>{lines.map(l => (
                   <tr key={l.item}>
                     <td>{ITEM_ICON[l.item]} {ITEMS[l.item].plural}<div className="muted small">{l.avail} dispo · {l.weight} lb</div></td>
                     <td className="num">{l.buy} d</td>
-                    <td className="num" title={l.contract ? `Commande prise : ${l.contract} à ${l.contractPrice} d` : l.known ? 'D’après ta dernière vente là-bas' : 'Estimation d’après le dernier relevé des prix (avec retard)'}>{l.contract ? '📜 ' : l.known ? '' : '≈ '}{l.sale} d{l.contract ? <div className="muted small">commande : {l.contract}</div> : null}</td>
-                    <td className={`num ${l.margin > 0 ? 'ok' : 'ko'}`}>{l.margin > 0 ? '+' : ''}{l.margin}</td>
+                    <td className="num" title={l.contract ? `Commande prise : ${l.contract} à ${l.contractPrice} d` : 'Prix moyen que paieraient aujourd’hui les acheteurs de là-bas ; il aura pu changer à l’arrivée'}>{l.contract ? '📜 ' : '≈ '}{l.sale} d{l.contract ? <div className="muted small">commande : {l.contract}</div> : null}</td>
                     <td>{l.demand}</td>
-                    <td><div className="row-actions">
-                      <input type="number" min={0} max={l.avail} value={n(l.item) || ''} placeholder="0" style={{ width: 52 }} onChange={e => set(l.item, Number(e.target.value))} />
-                      <button className="btn sm ghost" onClick={() => set(l.item, room(l))}>max</button>
-                    </div></td>
+                    <td className={`num ${l.gain > 0 ? 'ok' : 'ko'}`}>{l.advised ? <button className="btn sm ghost advice" title="Charger la quantité la plus rentable (dans la limite du poids)" onClick={() => set(l.item, Math.min(l.advised, room(l)))}>{l.advised} → +{l.gain} d</button> : 'à perte'}</td>
+                    <td><input type="number" min={0} max={l.avail} value={n(l.item) || ''} placeholder="0" style={{ width: 52 }} onChange={e => set(l.item, Number(e.target.value))} /></td>
                   </tr>
                 ))}</tbody>
               </table></div>
@@ -291,7 +294,7 @@ function Charrettes({ game }: { game: Game }) {
                 ))}</tbody>
               </table></div>
             )}
-            <p className="muted small">La marge déduit le transport ; le débouché est ce que les acheteurs de là-bas devraient prendre — au-delà, les invendus reviennent avec la charrette et sont déposés dans ton coffre.</p>
+            <p className="muted small">« Preneurs » : ce que les acheteurs de là-bas prendraient aujourd’hui, d’après leur stock et leur caisse. « Conseil » : la quantité la plus rentable, transport compris (frais de charrette et de charretier non compris). D’ici l’arrivée, d’autres caravanes ou la consommation auront pu changer la donne ; les invendus reviennent dans ton coffre.</p>
             {guards.length > 0 && (
               <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '4px 0' }}>
                 <span>Escorte :</span>

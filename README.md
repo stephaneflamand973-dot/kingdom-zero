@@ -946,6 +946,49 @@ expiré sans que personne ne les livre.
   - un fuzz de 4 689 jours simulés, avec 331 commandes prises par le joueur, dont 14 honorées, et des comptes
     exacts. Il a tourné avant la correction du bilan ; la suite complète, elle, a été relancée après.
 
+## Phase 15 — un devis honnête, le risque des routes, moins de guerres (cinquième étape)
+
+Un marchand simulé, avec 300 d de mise pendant 8 semaines dans 6 mondes, a d'abord **perdu de l'argent dans
+les 6 mondes** en suivant le devis de la charrette. Le devis prenait le prix du vendeur le moins cher pour tout
+le lot, et supposait que les acheteurs de là-bas prendraient tout, sans regarder leur stock ni leur caisse.
+
+- **Le devis simule maintenant la vente** : chaque acheteur de la destination, avec sa caisse, sa place en stock
+  et un prix qui baisse à mesure qu'il se remplit. Les commandes prises passent en premier, à leur prix. Les
+  charrettes déjà en route vers la même ville sont déduites.
+- **Le coût d'achat est exact** : on suit les vendeurs du moins cher au plus cher.
+- **La colonne « Conseil »** donne la quantité la plus rentable, transport compris, et le gain attendu
+  (« 45 → +81 d »). Un clic charge cette quantité. Sinon elle affiche « à perte ».
+- **Risque de la route** : une ligne annonce le risque d'embuscade du jour (« Brigands : route sûre
+  aujourd'hui », ou un pourcentage). Chaque homme d'escorte le réduit de 20 %, jusqu'à un plancher de 35 %.
+- **Résultat du même marchand** : des gains dans les 6 mondes. Selon le monde :
+
+  | Monde | Gain | Dettes reconnues en plus |
+  |---|---|---|
+  | 11 | +649 d | +159 d |
+  | 12 | +201 d | +182 d |
+  | 13 | +793 d | — |
+  | 14 | +107 d | +52 d |
+  | 15 | +147 d | +292 d |
+  | 16 | +246 d | +67 d |
+
+  Le revenu prévu est juste à 10–30 % près. Les écarts restants viennent surtout des embuscades sans escorte
+  (environ 12 % des voyages, qui perdent la moitié de la cargaison).
+- **Moins de guerres** (quatre maisons nobles depuis la première étape) :
+  - un repos général de 56 jours suit toute guerre ;
+  - une maison qui s'est battue dans les 112 derniers jours n'en déclare pas d'autre ;
+  - un prétendant sans au moins 40 d de trésor ne soulève personne.
+
+  Sur 16 ans et 6 mondes, on passe de 12 à 27 guerres par monde à 5 à 9. Il n'y a aucune mort de faim, les
+  comptes sont exacts et l'intégrité est intacte.
+- **Accords** : « 1 outil » et non « 1 outils », dans les pillages.
+- **Vérifié** :
+  - 221 tests ;
+  - un fuzz de 4 536 jours, avec 276 affrètements, 126 tournées et 330 commandes prises, et des comptes exacts.
+    Le fuzz agit au hasard : une seule de ces commandes a été honorée, contre 14 au fuzz précédent.
+  - les anciennes sauvegardes se chargent ;
+  - dans le navigateur, le devis vers Clairmarché tient dans le panneau, avec les colonnes Preneurs et Conseil
+    et la ligne de risque.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -1011,7 +1054,7 @@ moteur restera l'autorité sur les faits).
 - Le son est volontairement simple (synthèse) ; la vérification mesure qu'un signal est produit, pas sa
   qualité à l'oreille.
 - Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). Avec quatre
-  maisons nobles (phase 15), les guerres sont devenues plus fréquentes : à surveiller.
+  maisons nobles, les guerres étaient trop fréquentes : 5 à 9 en 16 ans depuis les périodes de repos.
 - Les tournois couronnent souvent les deux mêmes rivaux, les gardes les mieux équipés de la région. Les PNJ
   n'utilisent pas de postures : seul le joueur choisit sa manière de se battre.
 - Le joueur ne tient audience que dans ses propres terres. Un conseiller pèse toujours sur l'impôt d'un

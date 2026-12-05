@@ -174,6 +174,29 @@ export function depart(state: GameState, m: Character, from: string, to: string,
   return cv;
 }
 
+/** Les acheteurs d'un bien dans une localité, dans l'ordre où une caravane les démarche (producteurs, puis marché). */
+function buyersOf(state: GameState, settlementId: string, it: ItemId, exclude?: string): Business[] {
+  return businessesIn(state, settlementId)
+    .filter(b => b.id !== exclude && b.buys.includes(it))
+    .sort((a, b) => Number(a.kind === 'market') - Number(b.kind === 'market') || bidPrice(state, b, it) - bidPrice(state, a, it));
+}
+function buyerRoom(b: Business, it: ItemId): number {
+  return (b.kind === 'market' ? outputCap(b, it) : (b.targets[it] ?? 0) * 2) - qty(b.stock, it);
+}
+
+/** Ce que rapporterait aujourd'hui la vente de `n` unités dans une localité (sans rien vendre), et combien trouveraient preneur. */
+export function simulateSale(state: GameState, settlementId: string, it: ItemId, n: number): { revenue: number; sold: number } {
+  let left = n, revenue = 0;
+  for (const b of buyersOf(state, settlementId, it)) {
+    if (left <= 0) break;
+    const price = bidPrice(state, b, it);
+    const k = Math.min(left, buyerRoom(b, it), Math.floor(b.treasury / price));
+    if (k <= 0) continue;
+    left -= k; revenue += k * price;
+  }
+  return { revenue, sold: n - left };
+}
+
 /** Vend une cargaison dans une localité : producteurs qui en manquent d'abord, puis le marché. */
 export function sellCargo(state: GameState, cv: Caravan, settlementId: string, payTo: Party, exclude?: string): number {
   let revenue = 0;
@@ -181,13 +204,10 @@ export function sellCargo(state: GameState, cv: Caravan, settlementId: string, p
     let left = qty(cv.cargo, it);
     if (!left) continue;
     const start = left, rev0 = revenue;
-    const buyers = businessesIn(state, settlementId)
-      .filter(b => b.id !== exclude && b.buys.includes(it))
-      .sort((a, b) => Number(a.kind === 'market') - Number(b.kind === 'market') || bidPrice(state, b, it) - bidPrice(state, a, it));
-    for (const b of buyers) {
+    for (const b of buyersOf(state, settlementId, it, exclude)) {
       if (left <= 0) break;
       const price = bidPrice(state, b, it);
-      const room = (b.kind === 'market' ? outputCap(b, it) : (b.targets[it] ?? 0) * 2) - qty(b.stock, it);
+      const room = buyerRoom(b, it);
       const n = Math.min(left, room, Math.floor(b.treasury / price));
       if (n <= 0) continue;
       transferMoney(state, P.b(b.id), payTo, n * price);

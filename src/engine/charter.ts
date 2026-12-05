@@ -13,7 +13,8 @@ import { askPrice, P, transferMoney } from './economy';
 import { logEvent } from './events';
 import { finish, guard } from './kernel';
 import { isJailed } from './orgs';
-import { carryCapacity, demandEstimate, depart, expectedSale, weightOf } from './trade';
+import { ambushRisk } from './gangs';
+import { carryCapacity, depart, simulateSale, weightOf } from './trade';
 import type { ActionResult, Business, Caravan, Character, GameState, Inventory, ItemId, TradeRoute } from './types';
 import { addItem, businessesIn, fullName, inventoryText, jobless, newId, qty, roadPath, settlementIdOf } from './util';
 import { MIN_PER_DAY, toDate, WEEKDAYS } from './time';
@@ -80,12 +81,74 @@ function offer(state: GameState, from: string, item: ItemId): Offer {
 }
 
 export interface CharterLine {
-  item: ItemId; buy: number; avail: number; sale: number; known: boolean; margin: number; weight: number;
-  demand: number; // ce que la destination devrait absorber (estimation), commandes du joueur comprises
-  contract: number; contractPrice: number; // dont commandes que le joueur a prises là-bas, et leur prix
+  item: ItemId; weight: number;
+  buy: number; avail: number;     // prix du moins cher ici, et quantité à vendre (fond de rayon gardé)
+  demand: number;                 // ce qui trouverait preneur là-bas aujourd'hui, commandes du joueur comprises
+  sale: number;                   // prix moyen obtenu là-bas pour la quantité conseillée (ou une unité)
+  contract: number; contractPrice: number; // commandes prises par le joueur là-bas pour ce bien
+  advised: number; gain: number;  // quantité la plus rentable et bénéfice attendu (transport compris, frais fixes non)
+  margin: number;                 // bénéfice attendu par unité à cette quantité
+  known: boolean;                 // prix sûr (commande) plutôt qu'estimé
 }
 
-/** Devis : pour chaque bien vendu ici, le prix d'achat, la quantité disponible, le prix espéré là-bas et la marge par unité. */
+/** La quantité la plus rentable (jusqu'à `maxN`) et le bénéfice attendu, transport compris. */
+function bestQty(state: GameState, o: Offer, to: string, it: ItemId, transportPerUnit: number, maxN: number): { n: number; gain: number } {
+  let best = 0, bestN = 0;
+  for (let n = 1; n <= Math.min(maxN, o.avail); n++) {
+    const g = saleValue(state, to, it, n).revenue - costOf(o, n) - transportPerUnit * n;
+    if (g > best) { best = g; bestN = n; }
+  }
+  return { n: bestN, gain: Math.round(best) };
+}
+
+/** Coût d'achat de `n` unités ici, lot par lot chez les échoppes les moins chères (Infinity si introuvable). */
+export function purchaseCost(state: GameState, from: string, item: ItemId, n: number): number {
+  const o = offer(state, from, item);
+  return o.avail < n ? Infinity : costOf(o, n);
+}
+
+/** Ce que rapporteraient `n` unités livrées à `to` aujourd'hui : commandes du joueur d'abord, au prix convenu, puis les acheteurs. */
+export function saleValue(state: GameState, to: string, item: ItemId, n: number): { revenue: number; sold: number } {
+  const c = contractedAt(state, to, item);
+  const k = Math.min(n, c.n);
+  // les caravanes déjà en route vers là-bas arriveront avant : elles servent les acheteurs d'abord
+  const ahead = inbound(state, to, item);
+  const before = ahead ? simulateSale(state, to, item, ahead) : { revenue: 0, sold: 0 };
+  const all = simulateSale(state, to, item, ahead + n - k);
+  return { revenue: k * c.price + all.revenue - before.revenue, sold: k + all.sold - before.sold };
+}
+
+/** Marchandise déjà en route vers `to` (caravanes des marchands et charrettes du joueur, à l'aller). */
+export function inbound(state: GameState, to: string, item: ItemId): number {
+  let n = 0;
+  for (const cv of state.caravans) if (cv.status === 'en_route' && !cv.returning && cv.to === to) n += qty(cv.cargo, item);
+  return n;
+}
+
+/**
+ * Risque qu'une charrette soit attaquée sur le trajet `from` → `to`, selon le nombre d'hommes d'escorte
+ * (même règle que les embuscades : chaque homme retire un cinquième du risque, au plus les deux tiers).
+ * Une patrouille présente aujourd'hui sur une route la rend plus sûre ; demain, elle aura pu partir.
+ */
+export function routeRisk(state: GameState, from: string, to: string, escorts = 0): number {
+  const path = roadPath(state, from, to);
+  if (!path) return 0;
+  const f = Math.max(0.35, 1 - 0.2 * escorts);
+  let safe = 1;
+  for (const road of path.roads) safe *= Math.pow(1 - Math.min(1, ambushRisk(state, road) * f), road.hours);
+  return 1 - safe;
+}
+
+/** Combien de ce bien trouverait preneur à `to` aujourd'hui (commandes comprises), dans la limite d'une charrette. */
+export function sellableAt(state: GameState, to: string, item: ItemId): number {
+  return saleValue(state, to, item, Math.floor(CARAVAN_CAPACITY / WEIGHT[item])).sold;
+}
+
+/**
+ * Devis : pour chaque bien vendu ici et acheté là-bas, le prix d'achat, ce qui trouverait preneur,
+ * la quantité la plus rentable et le bénéfice attendu. Les prix de là-bas sont ceux d'aujourd'hui :
+ * ils auront pu changer à l'arrivée (autres caravanes, consommation).
+ */
 export function charterQuote(state: GameState, to: string): { lines: CharterLine[]; hours: number; fees: { cart: number; carter: number } } | undefined {
   const p = state.characters[state.playerId];
   const from = townOf(state, p.locationId);
@@ -96,14 +159,19 @@ export function charterQuote(state: GameState, to: string): { lines: CharterLine
     const o = offer(state, from, it);
     if (!o.avail) continue;
     const c = contractedAt(state, to, it);
-    const demand = Math.ceil(demandEstimate(state, to, it) * 0.6) + c.n;
-    if (demand <= 0) continue; // personne n'en achète là-bas
-    const memo = state.tradeMemory[`${p.id}:${to}:${it}`];
-    const sale = c.n ? c.price : expectedSale(state, to, it, p.id);
-    const margin = Math.round((sale - o.price - TRANSPORT_COST * path.hours * WEIGHT[it]) * 10) / 10;
-    lines.push({ item: it, buy: o.price, avail: o.avail, sale, known: memo !== undefined, margin, weight: WEIGHT[it], demand, contract: c.n, contractPrice: c.price });
+    const cap = Math.min(o.avail, Math.floor(CARAVAN_CAPACITY / WEIGHT[it]));
+    const demand = saleValue(state, to, it, cap).sold;
+    if (demand <= 0) continue; // personne n'en prendrait là-bas
+    // quantité la plus rentable : on ajoute unité par unité tant que la marginale rapporte
+    const transport = TRANSPORT_COST * path.hours * WEIGHT[it];
+    const { n: advised, gain } = bestQty(state, o, to, it, transport, demand);
+    const n1 = Math.max(1, advised);
+    const sale = Math.round(saleValue(state, to, it, n1).revenue / n1);
+    lines.push({ item: it, weight: WEIGHT[it], buy: o.price, avail: o.avail, demand, sale, contract: c.n, contractPrice: c.price,
+      advised, gain, margin: Math.round((advised ? gain / advised : sale - o.price - transport) * 10) / 10, known: c.n > 0 && c.n >= n1 });
+    void p;
   }
-  lines.sort((a, b) => b.margin / b.weight - a.margin / a.weight);
+  lines.sort((a, b) => b.gain - a.gain || b.margin / b.weight - a.margin / a.weight);
   return { lines, hours: path.hours, fees: charterFees(path.hours) };
 }
 
@@ -121,14 +189,12 @@ function homesIn(state: GameState, from: string) {
 
 /** Pour les biens du joueur : prix espéré et débouché à destination (ceux que personne n'achète là-bas sont omis). */
 export function ownQuote(state: GameState, from: string, to: string, withBag = true): { item: ItemId; have: number; sale: number; known: boolean; demand: number; weight: number; contract: number }[] {
-  const p = state.characters[state.playerId];
   const have = ownStock(state, from, withBag);
   return ITEM_IDS.filter(it => qty(have, it) > 0).map(it => {
     const c = contractedAt(state, to, it);
-    return {
-      item: it, have: qty(have, it), sale: c.n ? c.price : expectedSale(state, to, it, p.id), known: !!c.n || state.tradeMemory[`${p.id}:${to}:${it}`] !== undefined,
-      demand: Math.ceil(demandEstimate(state, to, it) * 0.6) + c.n, weight: WEIGHT[it], contract: c.n,
-    };
+    const demand = saleValue(state, to, it, Math.min(qty(have, it), Math.floor(CARAVAN_CAPACITY / WEIGHT[it]))).sold;
+    const n1 = Math.max(1, demand);
+    return { item: it, have: qty(have, it), sale: Math.round(saleValue(state, to, it, n1).revenue / n1), known: c.n > 0 && c.n >= n1, demand, weight: WEIGHT[it], contract: c.n };
   }).filter(l => l.demand > 0);
 }
 
@@ -279,8 +345,10 @@ function runRoute(state: GameState, r: TradeRoute): string {
   let budget = p.money - charterFees(roadPath(state, r.from, r.to)?.hours ?? 0).cart - charterFees(roadPath(state, r.from, r.to)?.hours ?? 0).carter;
   for (const [it, n] of clean(r.order)) {
     const o = offer(state, r.from, it);
-    const demand = Math.ceil(demandEstimate(state, r.to, it) * 0.6) + contractedAt(state, r.to, it).n;
-    let k = Math.min(n, o.avail, Math.max(0, demand), Math.floor((CARAVAN_CAPACITY - weight) / WEIGHT[it]));
+    // l'intendant n'achète que ce qui doit rapporter, d'après les prix du jour là-bas
+    const hours = roadPath(state, r.from, r.to)?.hours ?? 0;
+    const advised = bestQty(state, o, r.to, it, TRANSPORT_COST * hours * WEIGHT[it], sellableAt(state, r.to, it)).n;
+    let k = Math.min(n, o.avail, advised, Math.floor((CARAVAN_CAPACITY - weight) / WEIGHT[it]));
     // budget : au prix du lot le plus cher qu'il faudra prendre (prudence)
     while (k > 0 && costOf(o, k) > budget) k--;
     if (k > 0) { order[it] = k; weight += k * WEIGHT[it]; budget -= costOf(o, k); }

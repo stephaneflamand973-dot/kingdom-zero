@@ -173,6 +173,8 @@ function uprising(state: GameState, st: Settlement, ruler: Organization): void {
   const day = toDate(state.time).day;
   const lastEnd = Math.max(-999, ...state.wars.filter(w => [w.attackerId, w.defenderId].includes(claimant.id) && [w.attackerId, w.defenderId].includes(ruler.id)).map(w => w.endDay ?? -999));
   if (day - lastEnd < 112) return;
+  if (day - lastWarEnd(state) < WAR_REST_DAYS) return; // le royaume panse ses plaies (phase 15)
+  if (claimant.treasury < 40) return; // sans trésor, pas d'armée : la guerre cesserait aussitôt (phase 15)
   const claimLord = state.characters[claimant.leaderId!];
   if (claimLord.isPlayer) return; // le joueur décide lui-même de ses guerres
   // des volontaires parmi les mécontents rejoignent l'ancienne maison
@@ -196,6 +198,12 @@ function setRelation(a: Organization, b: Organization, v: number): void {
   a.relations[b.id] = x; b.relations[a.id] = x;
 }
 
+export const WAR_REST_DAYS = 56;
+/** Jour de fin de la dernière guerre achevée (−999 s'il n'y en a pas eu). */
+export function lastWarEnd(state: GameState): number {
+  return Math.max(-999, ...state.wars.map(w => w.endDay ?? -999));
+}
+
 function diplomacy(state: GameState): void {
   const houses = orgList(state, 'house');
   for (let i = 0; i < houses.length; i++) for (let j = i + 1; j < houses.length; j++) {
@@ -210,11 +218,15 @@ function diplomacy(state: GameState): void {
     setRelation(a, b, relation(a, b) + d);
     // Déclaration de guerre : rancune profonde, chef belliqueux, nette supériorité, cible voisine
     if (activeWar(state)) continue;
+    // le royaume panse ses plaies : une demi-année sans guerre déclarée par un seigneur, après toute guerre (phase 15)
+    if (toDate(state.time).day - lastWarEnd(state) < WAR_REST_DAYS) continue;
     // trêve : un an sans nouvelle guerre entre les deux mêmes maisons (phase 11)
     const lastEnd = Math.max(-999, ...state.wars.filter(w => (w.attackerId === a.id && w.defenderId === b.id) || (w.attackerId === b.id && w.defenderId === a.id)).map(w => w.endDay ?? -999));
     if (toDate(state.time).day - lastEnd < 112) continue;
     for (const [att, def, lord] of [[a, b, la], [b, a, lb]] as const) {
       if (lord.isPlayer) continue; // le joueur déclare ses guerres lui-même
+      // une maison qui sort d'une guerre, gagnée ou perdue, n'en déclare pas d'autre avant un an (phase 15)
+      if (toDate(state.time).day - Math.max(-999, ...state.wars.filter(w => w.attackerId === att.id || w.defenderId === att.id).map(w => w.endDay ?? -999)) < 112) continue;
       const claim = att.claimId && state.settlements[att.claimId]?.lordHouseId === def.id ? state.settlements[att.claimId] : undefined;
       // une maison dépossédée veut reprendre ses terres, même sans être belliqueuse
       if (relation(att, def) > -60 || !(claim || hasTrait(lord, 'ambitieux') || hasTrait(lord, 'colerique'))) continue;
