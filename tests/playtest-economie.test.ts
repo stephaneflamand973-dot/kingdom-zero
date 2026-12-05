@@ -1,7 +1,7 @@
 // Playtest du 5 décembre (C75) : le joueur en pilote automatique vivait en vagabond et thésaurisait
 // jusqu'au tiers de la monnaie du royaume ; son train de vie suit désormais sa bourse.
 import { describe, expect, it } from 'vitest';
-import { createWorld, eat, feastDrink, settlementIdOf, toDate } from '../src/engine';
+import { createWorld, eat, feastDrink, purchaseOffer, settlementIdOf, toDate } from '../src/engine';
 import { AUTO_LIFE, autoLifestyle, lifestyleCost, setLifestyle } from '../src/engine/gear';
 import { gradeWage } from '../src/engine/career';
 
@@ -67,5 +67,18 @@ describe('Fête de saison quand la bière offerte est bue (C77)', () => {
     expect(r1.ok).toBe(true);
     expect(r1.message).toMatch(/déjà toutes bues/);
     expect(feastDrink(s).ok).toBe(false);
+  });
+});
+
+describe('Racheter l’affaire de sa patronne (C79)', () => {
+  it('ne traite pas sa propre compagnonne d’« inconnue »', () => {
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const b = Object.values(s.businesses).find(x => x.kind === 'bakery' && x.ownerId)!;
+    const owner = s.characters[b.ownerId!];
+    owner.traits = owner.traits.filter(t => t !== 'ambitieux');
+    expect(purchaseOffer(s, b, p).reason).toMatch(/inconnu/);
+    p.employerId = b.id;
+    expect(purchaseOffer(s, b, p).reason).toMatch(/vraie confiance/);
   });
 });

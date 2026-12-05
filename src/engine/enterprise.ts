@@ -29,7 +29,10 @@ export function purchaseOffer(state: GameState, b: Business, buyer: Character): 
   if (!owner) return { ok: true, price, seller: null };
   const r = getRelation(state, owner.id, buyer.id);
   if (hasTrait(owner, 'ambitieux') && !hasTrait(owner, 'avare')) return { ok: false, reason: `${owner.firstName} ne vendra pas : c’est l’œuvre de sa vie.`, price, seller: owner.id };
-  if (r.affinity < 10 || r.trust < 10) return { ok: false, reason: `${owner.firstName} ne traite pas d’une telle affaire avec un inconnu.`, price, seller: owner.id };
+  if (r.affinity < 10 || r.trust < 10) return { ok: false, reason: buyer.employerId === b.id || r.affinity > 0 || r.trust > 0
+    // « un inconnu » sonnait faux pour sa patronne après des semaines au fournil (playtest C79)
+    ? `${owner.firstName} ne cède pas son affaire sans une vraie confiance : gagne d’abord son amitié.`
+    : `${owner.firstName} ne traite pas d’une telle affaire avec un inconnu.`, price, seller: owner.id };
   return { ok: true, price, seller: owner.id };
 }
 
