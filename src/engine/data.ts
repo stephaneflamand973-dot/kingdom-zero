@@ -73,7 +73,9 @@ export const PROFESSION_NAMES_F: Partial<Record<ProfessionId, string>> = {
   marchand: 'Marchande', intendant: 'Intendante', journalier: 'Journalière', seigneur: 'Dame',
 };
 /** Le métier d'un personnage, accordé à son sexe. */
-export function professionName(c: { profession: ProfessionId; sex: 'M' | 'F' }): string {
+export function professionName(c: { profession: ProfessionId; sex: 'M' | 'F'; masterId?: string }): string {
+  // un domestique n'est pas « sans emploi » : la fiche contredisait « Sert chez… » (playtest C69)
+  if (c.profession === 'sans_emploi' && c.masterId) return 'Domestique';
   return (c.sex === 'F' && PROFESSION_NAMES_F[c.profession]) || PROFESSION_NAMES[c.profession];
 }
 export const PROFESSION_BY_BUSINESS: Record<BusinessKind, ProfessionId> = {

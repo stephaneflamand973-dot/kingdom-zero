@@ -1534,6 +1534,14 @@ Même partie, sur téléphone : retour de Clairmarché, trois brigands masqués 
 |---|---|---|---|---|
 | C68 | Sur téléphone, la fenêtre d'embuscade ne montrait que « Frapper » : Fuir, Parlementer, Payer et Se rendre étaient sous le pli, derrière quatre cartes de combattants et deux encadrés de texte de hauteur fixe. Un débutant se battait à un contre trois sans savoir qu'il pouvait payer | 2 | Sur petit écran : adversaires sur deux colonnes, encadrés plus bas, actions sur deux colonnes. Les huit actions tiennent dans l'écran | corrigé et vérifié en jeu (parlementer, fuir, payer) |
 
+## Playtest du 5 décembre, vingt-neuvième boucle — « Sans emploi », mais domestique
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C69 | Une fiche disait « Sans emploi · Sert chez Agnès Corbin » : un domestique s'affichait sans emploi, et le joueur ne comprenait pas pourquoi il ne pouvait pas l'engager | 3 | Le métier affiché devient « Domestique » ; le refus d'engagement dit « Odon est domestique chez Agnès Corbin » | corrigé et vérifié en jeu |
+
+Observé, non changé : Colin Vautrin, recherché pour brigandage (240 d de prime), vaque tranquillement à ses occupations aux Chaumières du Ruisseau ; rien ne permet au joueur de le dénoncer ou de l'arrêter (proposition déjà notée : capturer un recherché croisé en ville).
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

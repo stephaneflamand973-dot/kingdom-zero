@@ -175,6 +175,7 @@ export function recruitRefusal(state: GameState, c: Character): string | undefin
   const here = settlementIdOf(state, p.locationId);
   if (settlementIdOf(state, c.homeId) !== here) return `${c.firstName} n’habite pas ${state.settlements[here]?.name ?? 'ici'} : on n’engage que des gens du lieu.`;
   if (c.employerId) return `${c.firstName} a déjà un emploi.`;
+  if (c.masterId && state.characters[c.masterId]) return `${c.firstName} est domestique chez ${fullName(state.characters[c.masterId])}.`;
   if (c.captainId || c.masterId) return `${c.firstName} sert déjà quelqu’un.`;
   if (c.age < 16 || c.age >= 55) return `${c.firstName} n’a pas l’âge de porter les armes.`;
   if (c.sick > 0 || c.health <= 60) return `${c.firstName} n’est pas en état de se battre.`;
