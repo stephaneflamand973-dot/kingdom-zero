@@ -1393,6 +1393,17 @@ la Halle (sans témoin), puis une embuscade sur le Chemin de la Loue, fuie au si
 Vérifiés en jeu dans cette embuscade : C33 (« Le brigand balafré touche Pernelle Daubenton ») et C34 (les
 boutons ne bougent plus d'un tour à l'autre, en duel comme en embuscade).
 
+## Playtest du 5 décembre, seizième boucle — les blessures
+
+Même partie, après l'embuscade : santé 30, faim autour de 75, nuit à Saint-Aubin puis retour à Valcendre.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C44 | Après le combat, la santé restait à 34 pendant une journée entière sans que rien dise pourquoi : les blessures ne guérissent qu'avec une faim sous 70 et une énergie au-dessus de 20. L'avertissement « affamé » n'apparaissait qu'à 75 et parlait d'un déclin à venir | 3 | Sous 60 de santé, un avertissement dit ce qui empêche de guérir (ventre creux ou manque de repos) ; celui de la faim le dit aussi. Aucune règle ne change | corrigé et vérifié en jeu |
+
+Observé, sans correction : l'homme d'armes ne suit pas la nuit (il dort) et rejoint son capitaine au
+matin, en une heure. C'est la règle de la phase 11, et elle se comprend en jeu.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
