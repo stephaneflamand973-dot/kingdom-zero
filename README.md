@@ -989,6 +989,53 @@ le lot, et supposait que les acheteurs de là-bas prendraient tout, sans regarde
   - dans le navigateur, le devis vers Clairmarché tient dans le panneau, avec les colonnes Preneurs et Conseil
     et la ligne de risque.
 
+## Phase 15 — remplir la charrette au mieux, avec prudence (sixième étape)
+
+Jouée comme un joueur, la charrette montrait deux défauts :
+
+- **Les conseils se prenaient bien par bien.** Cliquer sur chaque conseil remplissait d'abord la charrette de
+  grain, et les biens suivants ne trouvaient plus de place.
+- **Les conseils étaient trop gourmands.** Ils gardaient des unités qui ne rapportaient presque rien, sans
+  compter les brigands.
+
+Les changements :
+
+- **« Remplir au mieux »** : le moteur (`bestLoad`) partage les 90 livres entre les biens, par gain à la livre.
+  Un palier peut sauter plusieurs unités, car un acheteur plein fait chuter le prix d'un coup. Le partage tient
+  compte de tes biens déjà chargés et de ta bourse, frais déduits. La ligne affiche le chargement et le gain
+  espéré, frais payés, et prévient si le voyage ne couvrirait pas les frais.
+- **Prudence**, dans ce partage, dans la colonne « Conseil » et pour l'intendant des tournées :
+  - la recette tient compte du risque d'embuscade du jour, la moitié de la cargaison étant perdue en cas de
+    défaite ;
+  - chaque achat doit rapporter au moins 10 % de ce qu'il coûte, parce que les prix de là-bas auront bougé.
+
+  Le premier jour d'une partie, les prix sont encore trop proches d'une ville à l'autre : rien n'est conseillé.
+  Des écarts apparaissent ensuite.
+- **Le conseil devient un bouton** dans sa colonne (« 45 → +81 d »). Avant, un bouton à part débordait du
+  panneau.
+- **Le total affiche le solde espéré** (ventes moins achats et frais), en vert ou en rouge.
+- **Mesure** : le même marchand, avec 300 d de mise, 8 semaines et un voyage par jour, dans 6 mondes.
+
+  | Monde | Conseils bien par bien, avant | Après, bien par bien | Après, « Remplir au mieux » |
+  |---|---|---|---|
+  | 11 | +38 d | +939 d | +1 142 d |
+  | 12 | +526 d | +799 d | +765 d |
+  | 13 | +456 d | +897 d | +1 035 d |
+  | 14 | +715 d | +1 578 d | +1 404 d |
+  | 15 | +347 d | +1 235 d | +1 081 d |
+  | 16 | +915 d | +1 080 d | +762 d |
+  | **Total** | **2 997 d** | **6 528 d** | **6 189 d** |
+
+  Une première version de « Remplir au mieux », sans prudence, ne faisait que 2 614 d au total : remplir jusqu'à
+  la dernière livre noyait les marchés.
+- **Vérifié** :
+  - 223 tests, dont 2 nouveaux : le chargement tient dans la charrette, ne dépasse ni les stocks ni la bourse,
+    et rapporte au moins autant que le meilleur bien seul, en moins de 3 ms ;
+  - un fuzz de 4 866 jours, avec des comptes exacts ;
+  - 16 ans sur deux mondes, sans mort de faim, avec un argent et une intégrité exacts ;
+  - dans le navigateur, sur la sauvegarde de référence : vers Clairmarché, 36 boisseaux de grain, 12 miches et
+    2 outils, pour 465 d de ventes espérées contre 349 d engagés.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

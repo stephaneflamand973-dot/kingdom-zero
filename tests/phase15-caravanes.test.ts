@@ -23,8 +23,8 @@ function bestTrip(s: GameState): { to: string; order: Partial<Record<ItemId, num
   for (const to of s.settlementOrder) {
     if (to === from) continue;
     const q = charterQuote(s, to);
-    const l = q?.lines[0];
-    if (l && (!best || l.margin > best.m)) best = { to, item: l.item, n: Math.min(l.avail, Math.floor(40 / l.weight), 12), m: l.margin };
+    const l = q?.lines.find(x => x.advised > 0) ?? q?.lines[0];
+    if (l && (!best || l.margin > best.m)) best = { to, item: l.item, n: Math.min(l.advised || l.avail, l.avail, Math.floor(40 / l.weight), 12), m: l.margin };
   }
   return { to: best!.to, order: { [best!.item]: best!.n } };
 }
@@ -158,8 +158,13 @@ describe('Tes propres biens, tes tournées, ta charrette', () => {
   it('une tournée repart chaque semaine sans le joueur, et s’arrête sur demande', async () => {
     const { createTradeRoute, stopTradeRoute, tradeRoutes } = await import('../src/engine');
     const s = createWorld(1531);
+    // laisser les prix s'écarter d'une ville à l'autre : l'intendant exige 10 % de marge
+    for (let d = 0; d < 10; d++) { s.characters.player.needs.hunger = 0; s.characters.player.needs.energy = 100; advanceTime(s, MIN_PER_DAY); }
     const p = fund(s, 1500);
-    const m0 = totalMoney(s), i0 = totalItems(s);
+    // le grand livre compte depuis la création du monde : on ramène les totaux à ce point de départ
+    const L = s.ledger;
+    const m0 = totalMoney(s) - L.externalMoneyIn + L.externalMoneyOut;
+    const i0 = Object.fromEntries(Object.entries(totalItems(s)).map(([it, n]) => [it, (n ?? 0) - (L.produced[it as ItemId] ?? 0) + (L.consumed[it as ItemId] ?? 0) - (L.externalItemsIn[it as ItemId] ?? 0) + (L.removedItems[it as ItemId] ?? 0)]));
     const { to, order } = bestTrip(s);
     const r = createTradeRoute(s, to, order);
     expect(r.ok, r.message).toBe(true);

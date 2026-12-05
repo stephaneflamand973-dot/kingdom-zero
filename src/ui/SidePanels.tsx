@@ -9,7 +9,7 @@ import {
   activeIncidents, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
-  charterCaravan, charterQuote, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
+  charterCaravan, charterQuote, bestLoad, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
   ownQuote, purchaseCost, saleValue, routeRisk, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
   type AttrId, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
@@ -263,6 +263,17 @@ function Charrettes({ game }: { game: Game }) {
               return <p className={`small ${r0 >= 0.1 ? 'ko' : 'muted'}`}>Brigands : {r0 < 0.005 ? 'route sûre aujourd’hui' : <>risque d’embuscade à l’aller {pc(r0)} sans escorte{escort.length ? `, ${pc(r1)} avec ${escort.length} homme${escort.length > 1 ? 's' : ''}` : ''}</>}. S’ils gagnent, ils emportent la moitié de la cargaison.</p>;
             })()}
             {lines.length === 0 && <p className="muted small">Rien de ce qui se vend ici ne trouve preneur là-bas.</p>}
+            {lines.length > 0 && (() => {
+              const best = bestLoad(state, dest, own);
+              const worth = best.gain > fees;
+              return (
+                <div className="card-line">
+                  <div className="small">{best.weight ? <>Meilleur chargement : {inventoryText(best.order, ITEMS)} · gain ≈ <b className={worth ? 'ok' : 'ko'}>{best.gain - fees >= 0 ? '+' : ''}{best.gain - fees} d</b> frais payés</> : 'Aucun achat d’ici ne rapporterait là-bas aujourd’hui.'}
+                    {best.weight > 0 && !worth && <div className="muted small">Le voyage ne couvrirait pas les {fees} d de charrette et de charretier.</div>}</div>
+                  <button className="btn sm ghost" disabled={!best.weight} onClick={() => setOrder(best.order)}>Remplir au mieux</button>
+                </div>
+              );
+            })()}
             {lines.length > 0 && (
               <div className="table-scroll"><table className="shop prices">
                 <thead><tr><th>Bien</th><th>Achat</th><th>Là-bas</th><th>Preneurs</th><th title="Quantité la plus rentable et gain attendu ; clique pour la charger">Conseil</th><th>Charger</th></tr></thead>
@@ -294,7 +305,7 @@ function Charrettes({ game }: { game: Game }) {
                 ))}</tbody>
               </table></div>
             )}
-            <p className="muted small">« Preneurs » : ce que les acheteurs de là-bas prendraient aujourd’hui, d’après leur stock et leur caisse. « Conseil » : la quantité la plus rentable, transport compris (frais de charrette et de charretier non compris). D’ici l’arrivée, d’autres caravanes ou la consommation auront pu changer la donne ; les invendus reviennent dans ton coffre.</p>
+            <p className="muted small">« Preneurs » : ce que les acheteurs de là-bas prendraient aujourd’hui, d’après leur stock et leur caisse. « Conseil » : la quantité la plus rentable de ce bien s’il voyageait seul, avec une petite marge pour les aléas de la route ; un clic la charge. « Remplir au mieux » partage le poids entre les biens, tes biens déjà chargés compris. D’ici l’arrivée, d’autres caravanes ou la consommation auront pu changer la donne ; les invendus reviennent dans ton coffre.</p>
             {guards.length > 0 && (
               <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '4px 0' }}>
                 <span>Escorte :</span>
@@ -305,7 +316,7 @@ function Charrettes({ game }: { game: Game }) {
             )}
             {guards.length === 0 && retinue(state, p).length === 0 && <p className="muted small">Sans hommes d’armes, la charrette part sans escorte : les brigands en profitent plus volontiers.</p>}
             <div className="card-line">
-              <div className="small">Poids <b className={weight > CARAVAN_CAPACITY ? 'ko' : ''}>{weight}/{CARAVAN_CAPACITY} lb</b> · marchandise {goods} d · charrette {q.fees.cart} d · charretier {q.fees.carter} d<div className="muted small">Total {goods + fees} d · ventes espérées ≈ {hoped} d · {q.hours} h de route</div></div>
+              <div className="small">Poids <b className={weight > CARAVAN_CAPACITY ? 'ko' : ''}>{weight}/{CARAVAN_CAPACITY} lb</b> · marchandise {goods} d · charrette {q.fees.cart} d · charretier {q.fees.carter} d<div className="muted small">Total {goods + fees} d · ventes espérées ≈ {hoped} d{goods > 0 && !owned.some(l => o(l.item) > 0) ? <> (<span className={hoped - goods - fees >= 0 ? 'ok' : 'ko'}>{hoped - goods - fees >= 0 ? '+' : ''}{hoped - goods - fees} d</span>)</> : null} · {q.hours} h de route</div></div>
               <button className="btn sm" disabled={!!state.gameOver || !loaded || weight > CARAVAN_CAPACITY || p.money < goods + fees}
                 onClick={() => { act(s => weekly ? createTradeRoute(s, dest, order, own) : charterCaravan(s, dest, order, escort.filter(id => guards.some(g => g.id === id)), own)); setOrder({}); setOwn({}); setEscort([]); setWeekly(false); }}>{weekly ? 'Établir la tournée' : 'Affréter'}</button>
             </div>

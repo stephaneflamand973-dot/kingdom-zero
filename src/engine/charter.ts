@@ -91,12 +91,16 @@ export interface CharterLine {
   known: boolean;                 // prix sûr (commande) plutôt qu'estimé
 }
 
-/** La quantité la plus rentable (jusqu'à `maxN`) et le bénéfice attendu, transport compris. */
-function bestQty(state: GameState, o: Offer, to: string, it: ItemId, transportPerUnit: number, maxN: number): { n: number; gain: number } {
+/**
+ * La quantité la plus rentable (jusqu'à `maxN`) et le bénéfice attendu, transport compris. `keep` : la part de
+ * la cargaison qu'on espère garder face aux brigands. On exige 10 % de marge sur l'achat : les prix bougent.
+ */
+function bestQty(state: GameState, o: Offer, to: string, it: ItemId, transportPerUnit: number, maxN: number, keep = 1): { n: number; gain: number } {
   let best = 0, bestN = 0;
   for (let n = 1; n <= Math.min(maxN, o.avail); n++) {
-    const g = saleValue(state, to, it, n).revenue - costOf(o, n) - transportPerUnit * n;
-    if (g > best) { best = g; bestN = n; }
+    const c = costOf(o, n);
+    const g = saleValue(state, to, it, n).revenue * keep - c - transportPerUnit * n;
+    if (g > best && g >= 0.1 * c) { best = g; bestN = n; }
   }
   return { n: bestN, gain: Math.round(best) };
 }
@@ -139,6 +143,58 @@ export function routeRisk(state: GameState, from: string, to: string, escorts = 
   return 1 - safe;
 }
 
+/**
+ * Le chargement le plus rentable d'une charrette partant d'ici vers `to` : on répartit le poids libre entre les
+ * biens, par gain marginal à la livre (un palier peut sauter plusieurs unités, car un acheteur qui n'a plus de
+ * place fait chuter le prix d'un coup). `own` : tes biens déjà chargés (ils occupent le poids et se vendent en
+ * premier). `budget` : l’argent disponible pour les achats (par défaut ta bourse, frais déduits). Les frais fixes (charrette, charretier) ne sont pas comptés : à comparer au gain total.
+ */
+export function bestLoad(state: GameState, to: string, own: Partial<Record<ItemId, number>> = {}, budget?: number): { order: Partial<Record<ItemId, number>>; gain: number; weight: number; cost: number } {
+  const p = state.characters[state.playerId];
+  const from = townOf(state, p.locationId);
+  const path = from && from !== to ? roadPath(state, from, to) : undefined;
+  const order: Partial<Record<ItemId, number>> = {};
+  if (!path || !from) return { order, gain: 0, weight: 0, cost: 0 };
+  let money = budget ?? p.money - (() => { const f = charterFees(path.hours); return f.cart + f.carter; })();
+  const keep = 1 - 0.5 * routeRisk(state, from, to, 0);
+  let room = CARAVAN_CAPACITY - ITEM_IDS.reduce((t, it) => t + (own[it] ?? 0) * WEIGHT[it], 0);
+  const curves: { it: ItemId; g: number[]; c: number[]; k: number }[] = [];
+  for (const it of ITEM_IDS) {
+    const o = offer(state, from, it);
+    const cap = Math.min(o.avail, Math.floor(Math.max(0, room) / WEIGHT[it]));
+    if (cap <= 0) continue;
+    const base = own[it] ? saleValue(state, to, it, own[it]!).revenue : 0;
+    const t = TRANSPORT_COST * path.hours * WEIGHT[it];
+    const g = [0], cs = [0];
+    for (let n = 1; n <= cap; n++) cs.push(costOf(o, n));
+    // recette espérée : une embuscade réussie emporte la moitié de la cargaison
+    for (let n = 1; n <= cap; n++) g.push((saleValue(state, to, it, (own[it] ?? 0) + n).revenue - base) * keep - cs[n] - t * n);
+    if (g.some(x => x > 0)) curves.push({ it, g, c: cs, k: 0 });
+  }
+  let gain = 0;
+  for (;;) {
+    let best: { c: typeof curves[number]; n: number; ratio: number } | undefined;
+    for (const c of curves) {
+      const w = WEIGHT[c.it];
+      for (let n = c.k + 1; n < c.g.length && (n - c.k) * w <= room && c.c[n] - c.c[c.k] <= money; n++) {
+        const dg = c.g[n] - c.g[c.k];
+        // chaque palier doit rapporter au moins 10 % de ce qu'il coûte : les prix de là-bas auront bougé
+        if (dg < 0.1 * (c.c[n] - c.c[c.k])) continue;
+        const ratio = dg / ((n - c.k) * w);
+        if (!best || ratio > best.ratio) best = { c, n, ratio };
+      }
+    }
+    if (!best) break;
+    room -= (best.n - best.c.k) * WEIGHT[best.c.it];
+    money -= best.c.c[best.n] - best.c.c[best.c.k];
+    gain += best.c.g[best.n] - best.c.g[best.c.k];
+    best.c.k = best.n;
+  }
+  let weight = 0, cost = 0;
+  for (const c of curves) if (c.k > 0) { order[c.it] = c.k; weight += c.k * WEIGHT[c.it]; cost += c.c[c.k]; }
+  return { order, gain: Math.round(gain), weight, cost };
+}
+
 /** Combien de ce bien trouverait preneur à `to` aujourd'hui (commandes comprises), dans la limite d'une charrette. */
 export function sellableAt(state: GameState, to: string, item: ItemId): number {
   return saleValue(state, to, item, Math.floor(CARAVAN_CAPACITY / WEIGHT[item])).sold;
@@ -155,6 +211,7 @@ export function charterQuote(state: GameState, to: string): { lines: CharterLine
   const path = from && from !== to ? roadPath(state, from, to) : undefined;
   if (!path || !from) return undefined;
   const lines: CharterLine[] = [];
+  const keep = 1 - 0.5 * routeRisk(state, from, to, 0);
   for (const it of ITEM_IDS) {
     const o = offer(state, from, it);
     if (!o.avail) continue;
@@ -164,7 +221,7 @@ export function charterQuote(state: GameState, to: string): { lines: CharterLine
     if (demand <= 0) continue; // personne n'en prendrait là-bas
     // quantité la plus rentable : on ajoute unité par unité tant que la marginale rapporte
     const transport = TRANSPORT_COST * path.hours * WEIGHT[it];
-    const { n: advised, gain } = bestQty(state, o, to, it, transport, demand);
+    const { n: advised, gain } = bestQty(state, o, to, it, transport, demand, keep);
     const n1 = Math.max(1, advised);
     const sale = Math.round(saleValue(state, to, it, n1).revenue / n1);
     lines.push({ item: it, weight: WEIGHT[it], buy: o.price, avail: o.avail, demand, sale, contract: c.n, contractPrice: c.price,
@@ -347,7 +404,7 @@ function runRoute(state: GameState, r: TradeRoute): string {
     const o = offer(state, r.from, it);
     // l'intendant n'achète que ce qui doit rapporter, d'après les prix du jour là-bas
     const hours = roadPath(state, r.from, r.to)?.hours ?? 0;
-    const advised = bestQty(state, o, r.to, it, TRANSPORT_COST * hours * WEIGHT[it], sellableAt(state, r.to, it)).n;
+    const advised = bestQty(state, o, r.to, it, TRANSPORT_COST * hours * WEIGHT[it], sellableAt(state, r.to, it), 1 - 0.5 * routeRisk(state, r.from, r.to, 0)).n;
     let k = Math.min(n, o.avail, advised, Math.floor((CARAVAN_CAPACITY - weight) / WEIGHT[it]));
     // budget : au prix du lot le plus cher qu'il faudra prendre (prudence)
     while (k > 0 && costOf(o, k) > budget) k--;
