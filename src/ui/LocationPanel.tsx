@@ -8,7 +8,7 @@ import {
   purchaseOffer, rentHome, RECIPES, settlementIdOf, store, takeOut, weightOf, WEIGHT, type BusinessKind, type Property,
   askPrice, businessesAt, buy, canWork, charactersAt, fullName, getRelation, isOpen, ITEMS, ITEM_ICON, moodOf,
   professionName, priceForCharacter, relationLabel, sell, steal, toDate, tradeRefusal, work, qty, outputCap,
-  type Business, type GameState, type ItemId,
+  type Business, type GameState, type ItemId, type ActionResult,
 } from '../engine';
 import { Crest } from './icons';
 import { ACTIVITY_COLOR } from './VillageMap';
@@ -22,6 +22,13 @@ export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: strin
   const people = charactersAt(state, loc.id).filter(c => c.activity.kind !== 'ambush');
   const masked = charactersAt(state, loc.id).length - people.length;
   const biz = businessesAt(state, loc.id);
+  // une taverne le soir : 14 clients repoussaient les échoppes tout en bas, surtout sur téléphone (playtest C65).
+  // On montre d'abord les gens que l'on connaît, puis un bouton pour les autres.
+  const [allAt, setAllAt] = useState<string>();
+  const PEOPLE_SHOWN = 5;
+  const known = (id: string) => { const r = getRelation(state, id, p.id); return Math.abs(r.affinity) + Math.abs(r.trust) + (r.romance ?? 0); };
+  const sorted = people.length > PEOPLE_SHOWN + 1 ? [...people].sort((a, b) => known(b.id) - known(a.id)) : people;
+  const shown = allAt === loc.id ? sorted : sorted.slice(0, people.length > PEOPLE_SHOWN + 1 ? PEOPLE_SHOWN : people.length);
   return (
     <section className="panel location-panel">
       <div className="panel-head">
@@ -34,7 +41,7 @@ export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: strin
           {masked > 0 && <p className="warn">{masked} silhouette{masked > 1 ? 's' : ''} masquée{masked > 1 ? 's' : ''}.</p>}
           {people.length === 0 && !masked && <p className="muted">Il n'y a personne ici pour l'instant.</p>}
           <div className="people">
-            {people.map(c => {
+            {shown.map(c => {
               const r = getRelation(state, c.id, p.id);
               return (
                 <button key={c.id} className="person" onClick={() => onTalk(c.id)} disabled={!!state.gameOver}>
@@ -48,6 +55,7 @@ export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: strin
                 </button>
               );
             })}
+            {shown.length < people.length && <button className="btn sm ghost more-people" onClick={() => setAllAt(loc.id)}>Voir les {people.length - shown.length} autres</button>}
           </div>
         </div>
         <div>
@@ -64,6 +72,17 @@ export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: strin
       </div>
     </section>
   );
+}
+
+/** Répète un échange pièce par pièce (le prix bouge comme pour des clics successifs) et résume le tout. */
+function repeatTrade(s: GameState, k: number, one: () => ActionResult, text: (n: number, moneyDelta: number) => string): ActionResult {
+  const before = s.characters[s.playerId].money;
+  const first = one();
+  if (!first.ok) return first;
+  let r = first, n = 1, minutes = first.minutes;
+  while (r.ok && n < k) { r = one(); if (r.ok) { n++; minutes += r.minutes; } }
+  if (n < 2) return first;
+  return { ...r, ok: true, minutes, message: text(n, s.characters[s.playerId].money - before) + (n < k ? ` ${r.message}` : '') };
 }
 
 function BusinessCard({ game, b }: { game: Game; b: Business }) {
@@ -109,21 +128,19 @@ function BusinessCard({ game, b }: { game: Game; b: Business }) {
                   <td className="row-actions">
                     {canBuy && <button className="btn sm" disabled={!open || !!refusal || p.money < (bp ?? 0) || qty(b.stock, i) < 1 || !!state.gameOver} onClick={() => act(s => buy(s, b.id, i, 1))}>Acheter</button>}
                     {canBuy && bp !== null && (() => {
-                      // une commande acceptée : acheter d'un coup ce qu'il manque, au lieu de huit clics (playtest C61)
+                      // une commande acceptée : acheter d'un coup ce qu'il manque, au lieu de huit clics (playtest C61) ;
+                      // sinon, acheter par cinq pour le colportage (playtest C64)
                       const owed = state.orders.filter(o => o.takerId === p.id && o.status === 'taken' && o.item === i && o.businessId !== b.id)
                         .reduce((n, o) => n + o.qty - o.delivered, 0);
-                      const k = Math.min(owed - mine, qty(b.stock, i), bp > 0 ? Math.floor(p.money / bp) : 0);
-                      if (owed - mine < 2 || k < 2) return null;
-                      return <button className="btn sm" disabled={!open || !!refusal || !!state.gameOver} title={`Ta commande en demande encore ${owed - mine}`}
-                        onClick={() => act(s => {
-                          const before = s.characters[s.playerId].money;
-                          let r = buy(s, b.id, i, 1), got = r.ok ? 1 : 0, minutes = r.minutes;
-                          while (r.ok && got < k) { r = buy(s, b.id, i, 1); if (r.ok) { got++; minutes += r.minutes; } }
-                          if (got < 2) return r;
-                          return { ...r, ok: true, minutes, message: `Tu achètes ${got} ${ITEMS[i].plural} à ${b.name} pour ${before - s.characters[s.playerId].money} d, pour ta commande.` };
-                        })}>Acheter {k}</button>;
+                      const forOrder = owed - mine >= 2;
+                      const k = Math.min(forOrder ? owed - mine : 5, qty(b.stock, i), bp > 0 ? Math.floor(p.money / bp) : 0);
+                      if (k < 2) return null;
+                      return <button className="btn sm" disabled={!open || !!refusal || !!state.gameOver} title={forOrder ? `Ta commande en demande encore ${owed - mine}` : `Acheter ${k} d'un coup`}
+                        onClick={() => act(s => repeatTrade(s, k, () => buy(s, b.id, i, 1), (n, d) => `Tu achètes ${n} ${ITEMS[i].plural} à ${b.name} pour ${-d} d${forOrder ? ', pour ta commande' : ''}.`))}>{forOrder ? `Acheter ${k}` : `×${k}`}</button>;
                     })()}
                     {canSell && <button className="btn sm ghost" disabled={!open || !!refusal || sellBlocked || !!state.gameOver} onClick={() => act(s => sell(s, b.id, i, 1))} title={mine ? `Tu en as ${mine}` : "Tu n'en as pas"}>Vendre</button>}
+                    {canSell && !sellBlocked && mine >= 2 && <button className="btn sm ghost" disabled={!open || !!refusal || !!state.gameOver} title={`Vendre tes ${mine} ${ITEMS[i].plural}, tant que l'échoppe peut payer`}
+                      onClick={() => act(s => repeatTrade(s, mine, () => sell(s, b.id, i, 1), (n, d) => `Tu vends ${n} ${ITEMS[i].plural} à ${b.name} pour ${d} d.`))}>Tout ({mine})</button>}
                   </td>
                 </tr>
               );

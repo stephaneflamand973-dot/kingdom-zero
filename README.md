@@ -1499,6 +1499,17 @@ Profil pressé, téléphone (390 × 844), partie neuve : Entrée pour commencer,
 
 Vu et sans souci : le pilote s'arrête au matin du tournoi (C40), la carte de fin de combat (C42) se lit bien sur téléphone. Observé, non changé (décision de design, voir C7) : un mois de pilote automatique rapporte 566 d, plus que la caisse du fournil qui emploie le joueur (453 d) ; et le pilote ne loue jamais de toit, même avec 500 d en poche.
 
+## Playtest du 5 décembre, vingt-cinquième boucle — colporter du pain, sur mobile
+
+Même partie pressée, sur téléphone, avec 566 d en poche : acheter du pain à Valcendre (4 d), le porter à Clairmarché, le revendre.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C64 | Acheter ou vendre se fait pièce par pièce : un lot de 10 tapotements, pendant lequel une cliente arrive et la boutique glisse de 80 px sous le doigt (la moitié des tapotements tombe à côté) | 3 | « ×5 » à côté d'« Acheter », et « Tout (N) » à côté de « Vendre ». Chaque pièce passe encore par un achat ou une vente unitaire : le prix bouge exactement comme avant, l'économie ne change pas. Le message dit pourquoi la vente s'arrête (« a déjà assez de miches ») | corrigé et vérifié en jeu (3 × 5 miches à 20 d ; 10 miches vendues pour 33 d sur 17) |
+| C65 | À l'auberge le soir, 14 clients poussaient les échoppes trois écrans plus bas sur téléphone | 3 | Au-delà de six personnes, on n'en montre que cinq (celles que l'on connaît le mieux d'abord) et un bouton « Voir les N autres » | corrigé et vérifié en jeu |
+
+Observé, non changé : le pain valait 16 d à Clairmarché une semaine plus tôt ; à l'arrivée, il était revenu à 4 d. Le colportage est risqué, comme il se doit.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
