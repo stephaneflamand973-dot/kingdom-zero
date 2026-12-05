@@ -1187,6 +1187,29 @@ Sur 16 ans et 6 mondes, il n'y a eu aucune mort de faim, et le chômage est de 3
 le commerce rapporte davantage à tout le monde, si bien que l'écart entre un maître artisan et un novice
 s'est réduit de ×1,30 à ×1,15. Le seuil du test a été abaissé à ×1,1 et la mesure réelle est notée.
 
+## Phase 15 — le voyage de retour (douzième étape)
+
+Au retour, les marchands chargeaient encore selon l'ancienne règle. Ils achetaient tout ce qui semblait dégager
+1,5 denier de marge, d'après un prix deviné, sans tenir compte de ce que les acheteurs du pays prendraient
+vraiment. Désormais, le retour se planifie comme l'aller. On simule la vente au pays, avec le risque de la
+route, la règle des 10 % de marge par lot et le budget de la halle. On ne remplit que la place que laissent
+les invendus.
+
+Ce changement corrige aussi un bug latent : les invendus s'ajoutaient au chargement sans être comptés. Dans un
+scénario de test, une charrette rentrait chargée de 136 livres pour une capacité de 90. Ce cas ne s'est produit
+dans aucune simulation de 2 ans, mais un test le garde désormais.
+
+Mesures sur 6 mondes, 4 ans de simulation, avant et après :
+
+| | avant | après |
+|---|---|---|
+| solde des voyages (total des 6 mondes) | +15 162 d | +18 907 d |
+| patrimoine des halles (caisse + stock, total) | 5 702 d | 5 855 d |
+| chargement maximal au retour (3 mondes) | 36 à 80 livres | 89 à 90 livres |
+
+L'effet est modeste et varie d'un monde à l'autre : le solde des voyages baisse dans le monde 99 et
+augmente dans les autres. Sur 16 ans et 6 mondes, il n'y a eu aucune mort de faim, et le chômage est de 2 à 6 %.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -1273,6 +1296,6 @@ moteur restera l'autorité sur les faits).
 - Le commerce régional reste modeste : l'écart entre prix d'achat et prix de vente des établissements
   est large, les caravanes ne partent que lorsqu'une pénurie creuse les prix.
 - Les marchands font encore souvent défaut. Ils remboursent alors en marchandises, et la saisie d'une
-  halle est devenue rare (0 à 1 en 4 ans). Le voyage de retour se charge encore avec l'ancienne règle.
+  halle est devenue rare (0 à 1 en 4 ans).
 - Une mort de faim reste théoriquement possible si toute la région manque de vivres en même temps, ou pour
   un voyageur bloqué sur la route ; cela n'est arrivé dans aucune des 14 simulations de 16 ans.

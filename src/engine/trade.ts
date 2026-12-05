@@ -60,44 +60,6 @@ export function expectedSale(state: GameState, to: string, item: ItemId, merchan
   return Math.round(k ? k * 0.68 : ITEMS[item].base * 0.9); // on revend au prix d'achat des établissements, sous leur prix affiché
 }
 
-/** Choisit et achète une cargaison rentable dans la localité `from` à destination de `to`. */
-function loadCargo(state: GameState, fund: Business, from: string, to: string, hours: number): { cargo: Inventory; cost: number; lots: Lot[] } {
-  const merchantId = fund.ownerId ?? undefined;
-  const cands: { item: ItemId; source: Business; price: number; marginPerWeight: number; avail: number }[] = [];
-  for (const it of ITEM_IDS) {
-    if (demandEstimate(state, to, it) <= 0) continue; // personne n'en achète là-bas
-    const sale = expectedSale(state, to, it, merchantId);
-    for (const s of businessesIn(state, from)) {
-      if (!s.sells.includes(it)) continue;
-      const keep = s.id === fund.id ? Math.ceil((s.targets[it] ?? 0) / 3) : Math.ceil((s.targets[it] ?? 0) / 2);
-      const avail = qty(s.stock, it) - keep;
-      if (avail <= 0) continue;
-      const price = askPrice(state, s, it);
-      const margin = sale - price - TRANSPORT_COST * hours * WEIGHT[it];
-      if (margin >= 1.5) cands.push({ item: it, source: s, price, marginPerWeight: margin / WEIGHT[it], avail });
-    }
-  }
-  cands.sort((a, b) => b.marginPerWeight - a.marginPerWeight || (a.source.id < b.source.id ? -1 : 1));
-  const cargo: Inventory = {};
-  const lots: Lot[] = [];
-  let cost = 0, weight = 0;
-  for (const c of cands) {
-    const budget = fund.treasury - Math.floor(reserveFor(fund) / 2);
-    const room = Math.ceil(demandEstimate(state, to, c.item) * 0.6) - qty(cargo, c.item);
-    const n = Math.min(c.avail, room, Math.floor(budget / c.price), Math.floor((CARAVAN_CAPACITY - weight) / WEIGHT[c.item]), 40);
-    if (n <= 0) continue;
-    // achat : l'argent va au vendeur (sa propre halle : la marchandise est prise sur le stock, comptée à son prix)
-    if (c.source.id !== fund.id && !transferMoney(state, P.b(fund.id), P.b(c.source.id), n * c.price)) continue;
-    cost += n * c.price;
-    addItem(c.source.stock, c.item, -n);
-    addItem(cargo, c.item, n);
-    weight += n * WEIGHT[c.item];
-    lots.push({ source: c.source, item: c.item, n, price: c.price });
-    state.stats.trades += 1;
-  }
-  return { cargo, cost, lots };
-}
-
 /**
  * Planificateur de chargement (phase 15), commun au joueur et aux marchands : pour chaque bien, la courbe
  * « gain selon la quantité » (recette espérée − coût d'achat − transport), puis on remplit la charrette par
@@ -181,7 +143,7 @@ function lotsFor(state: GameState, fund: Business, from: string, it: ItemId): Lo
 const lotsCost = (lots: Lot[], n: number, cashOnly = false) => { let left = n, c = 0; for (const l of lots) { if (left <= 0) break; const k = Math.min(left, l.n); if (!(cashOnly && l.own)) c += k * l.price; left -= k; } return c; };
 
 /** Le meilleur voyage d'un marchand depuis sa halle : destination, cargaison et gain espéré (phase 15). */
-function merchantPlan(state: GameState, fund: Business, from: string, to: string): { order: Partial<Record<ItemId, number>>; gain: number } {
+function merchantPlan(state: GameState, fund: Business, from: string, to: string, room = CARAVAN_CAPACITY): { order: Partial<Record<ItemId, number>>; gain: number } {
   const path = roadPath(state, from, to);
   if (!path) return { order: {}, gain: 0 };
   const keep = 1 - 0.5 * pathRisk(state, from, to, 0);
@@ -192,7 +154,7 @@ function merchantPlan(state: GameState, fund: Business, from: string, to: string
     spend: (it, n) => lotsCost(lots[it], n, true),
     revenue: (it, n) => netSale(state, to, it, n) * keep,
     perUnit: it => TRANSPORT_COST * path.hours * WEIGHT[it],
-    room: CARAVAN_CAPACITY,
+    room,
     budget: Math.max(0, fund.treasury - Math.floor(reserveFor(fund) / 2)),
   });
   return { order: plan.order, gain: plan.gain };
@@ -368,9 +330,11 @@ export function processCaravans(state: GameState): void {
       text: `La caravane de ${fullName(m)} arrive à ${dest.name} : ${revenue} d de ventes pour ${cv.cost} d d'achats (${profit >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(profit)} d).`,
       witnesses: residents(state, cv.to).filter(c => c.locationId === dest.squareId).map(c => c.id), data: { revenue, profit },
     });
-    // Retour : invendus + marchandise achetée ici pour le pays
+    // Retour : les invendus, plus ce qui se revendra au pays, planifié comme l'aller (phase 15) dans la place
+    // que laissent les invendus — même calcul de marge, de risque et de budget
     const path = roadPath(state, cv.to, cv.from)!;
-    const back = loadCargo(state, market, cv.to, cv.from, path.hours);
+    const plan = merchantPlan(state, market, cv.to, cv.from, Math.max(0, CARAVAN_CAPACITY - weightOf(cv.cargo)));
+    const back = buyOrder(state, market, cv.to, plan.order);
     for (const it of ITEM_IDS) if (qty(cv.cargo, it)) { addItem(back.cargo, it, qty(cv.cargo, it)); delete cv.cargo[it]; }
     depart(state, m, cv.to, cv.from, path.hours, back.cargo, back.cost, true);
   }
