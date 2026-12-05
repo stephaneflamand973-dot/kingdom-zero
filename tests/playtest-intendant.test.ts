@@ -28,3 +28,18 @@ describe('Intendant du joueur', () => {
     expect(totalMoney(s)).toBe(m0); // l'intendant déplace l'argent, il n'en crée pas
   });
 });
+
+import { playerTravelRisk } from '../src/engine';
+describe('Confirmation de voyage (C19)', () => {
+  it('le risque affiché est nul dans une même localité et reste une probabilité', () => {
+    const s = createWorld(3);
+    const here = s.characters[s.playerId].locationId;
+    const st = s.settlements[settlementIdOf(s, here)];
+    expect(playerTravelRisk(s, here, st.squareId)).toBe(0);
+    for (const sid of s.settlementOrder) {
+      const r = playerTravelRisk(s, here, s.settlements[sid].squareId);
+      expect(r).toBeGreaterThanOrEqual(0);
+      expect(r).toBeLessThan(1);
+    }
+  });
+});

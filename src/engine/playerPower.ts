@@ -34,6 +34,26 @@ const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 
 
 // ── Embuscade pendant un voyage ─────────────────────────────
 
+/** Risque horaire d'embuscade du joueur sur une route. */
+function playerRoadRisk(state: GameState, road: { locationId: string; hours: number } & Parameters<typeof ambushRisk>[1]): number {
+  const p = player(state);
+  // on n'est pas rançonné par sa propre bande, et une escorte dissuade (phase 11)
+  const ownGang = gangsOnRoad(state, road).length > 0 && gangsOnRoad(state, road).every(g => g.members.includes(p.id));
+  // une charrette chargée se voit de loin (phase 15)
+  const loaded = p.cart && weightOf(p.inventory) > 40 ? 1.5 : 1;
+  return ownGang ? 0 : ambushRisk(state, road) * (p.perks?.includes('bonne_etoile') ? 0.5 : 1) * escortFactor(state) * loaded;
+}
+
+/** Probabilité que le joueur tombe dans une embuscade entre deux lieux (celle du tirage de rollTravelAmbush). */
+export function playerTravelRisk(state: GameState, from: string, to: string): number {
+  const sa = settlementIdOf(state, from), sb = settlementIdOf(state, to);
+  const path = sa === sb ? undefined : roadPath(state, sa, sb);
+  if (!path) return 0;
+  let safe = 1;
+  for (const road of path.roads) safe *= Math.pow(1 - playerRoadRisk(state, road), road.hours);
+  return 1 - safe;
+}
+
 /** Tire au sort une embuscade sur les routes du trajet ; crée la rencontre si elle a lieu. */
 export function rollTravelAmbush(state: GameState, from: string, to: string, minutes: number): ActionResult | undefined {
   if (state.observer) return undefined;
@@ -44,11 +64,7 @@ export function rollTravelAmbush(state: GameState, from: string, to: string, min
   const p = player(state);
   let elapsed = 0;
   for (const road of path.roads) {
-    // on n'est pas rançonné par sa propre bande, et une escorte dissuade (phase 11)
-    const ownGang = gangsOnRoad(state, road).length > 0 && gangsOnRoad(state, road).every(g => g.members.includes(p.id));
-    // une charrette chargée se voit de loin (phase 15)
-    const loaded = p.cart && weightOf(p.inventory) > 40 ? 1.5 : 1;
-    const risk = ownGang ? 0 : ambushRisk(state, road) * (p.perks?.includes('bonne_etoile') ? 0.5 : 1) * escortFactor(state) * loaded;
+    const risk = playerRoadRisk(state, road);
     const pAmbush = 1 - Math.pow(1 - risk, road.hours);
     if (risk > 0 && rand(state) < pAmbush) {
       const gang = gangsOnRoad(state, road).find(g => freeMembers(state, g).length >= 2)!;

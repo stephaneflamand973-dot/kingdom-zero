@@ -1289,6 +1289,12 @@ Sixième boucle : la zone tactile de chaque lieu est plus large que son disque (
 carte locale, sans chevauchement : les deux lieux les plus proches sont à 131 unités). Un tapotement à 15 px
 de l'icône mène au lieu. Vérifié en jeu.
 
+## Playtest du 5 décembre, septième boucle — le voyageur
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C19 | Un seul clic sur la carte de la région lançait 6 h de route, sans rien dire du risque ni des heures de travail manquées | 3 | Un voyage vers une autre localité se confirme d'abord. La carte de confirmation indique la durée, le risque d'embuscade et la place qui attendra ; un clic dans la localité reste immédiat. Le risque affiché est calculé par la même fonction que le tirage au sort, et le tirage est inchangé : les simulations de 16 ans sont identiques | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

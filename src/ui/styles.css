@@ -521,3 +521,6 @@ details[open] > summary.sub::before { content: '▾'; }
   .shop th, .prices th { letter-spacing: 0; font-size: .6rem; } /* en-têtes entiers sur téléphone (playtest C17) */
 }
 .loc-hit { fill: transparent; stroke: none; pointer-events: all; }
+.travel-confirm { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; width: min(420px, calc(100% - 24px));
+  background: rgba(27,20,15,.94); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 14px; color: var(--text); box-shadow: var(--shadow); }
+.travel-confirm .save-row { margin-top: 8px; }

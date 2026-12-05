@@ -1,7 +1,7 @@
 // Cartes : la localité courante (parchemin, lieux cliquables) et la région (routes, caravanes).
 import { useState } from 'react';
 import {
-  aliveCharacters, formatDuration, fullName, prosperityLabel, roadPath, settlementIdOf, toDate, travelMinutes,
+  activeContract, aliveCharacters, formatDuration, playerTravelRisk, settlementOf, fullName, prosperityLabel, roadPath, settlementIdOf, toDate, travelMinutes,
   type ActivityKind, type GameState, type Location,
 } from '../engine';
 import { LocationGlyph } from './icons';
@@ -82,17 +82,34 @@ function Decor({ sid, season }: { sid: string; season: number }) {
 /** Pictogramme de chaque localité sur la carte de la région. */
 const REGION_GLYPH: Record<string, 'mine' | 'farm' | 'square' | 'woodlot' | 'tavern' | 'market'> = { hautepierre: 'mine', staubin: 'farm', boisnoir: 'woodlot', portmorin: 'tavern', clairmarche: 'market' };
 
-export function VillageMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (id: string) => void; onSelect: (id: string) => void }) {
+export function VillageMap({ state, onTravel: go, onSelect }: { state: GameState; onTravel: (id: string) => void; onSelect: (id: string) => void }) {
   const [view, setView] = useState<'local' | 'region'>('local');
+  // un voyage d'une localité à l'autre prend des heures : on le confirme d'abord (playtest C19)
+  const [pending, setPending] = useState<string | undefined>();
+  const p = state.characters[state.playerId];
+  const onTravel = (id: string) => settlementOf(state, id).id === settlementOf(state, p.locationId).id ? go(id) : setPending(id);
+  const dest = pending ? settlementOf(state, pending) : undefined;
+  const risk = pending ? playerTravelRisk(state, p.locationId, pending) : 0;
+  const job = activeContract(state, p.id);
   return (
     <div className="map-wrap">
+      {dest && pending && (
+        <div className="travel-confirm" role="dialog" aria-label={`Partir pour ${dest.name}`}>
+          <b>Partir pour {dest.name} ?</b>
+          <div className="small">{formatDuration(travelMinutes(state, p.locationId, pending))} de route · {risk < 0.01 ? 'route sûre' : `risque d’embuscade ${Math.max(1, Math.round(risk * 100))} %`}{job ? ` · tes heures à ${state.businesses[job.businessId]?.name} attendront` : ''}</div>
+          <div className="save-row">
+            <button className="btn sm" autoFocus onClick={() => { setPending(undefined); go(pending); setView('local'); }}>Partir</button>
+            <button className="btn sm ghost" onClick={() => setPending(undefined)}>Rester</button>
+          </div>
+        </div>
+      )}
       <div className="map-switch" role="tablist">
         <button role="tab" aria-selected={view === 'local'} className={view === 'local' ? 'on' : ''} onClick={() => setView('local')}>Localité</button>
         <button role="tab" aria-selected={view === 'region'} className={view === 'region' ? 'on' : ''} onClick={() => setView('region')}>Région</button>
       </div>
       {view === 'local'
         ? <LocalMap state={state} onTravel={onTravel} onSelect={onSelect} />
-        : <RegionMap state={state} onTravel={id => { onTravel(id); setView('local'); }} />}
+        : <RegionMap state={state} onTravel={onTravel} />}
     </div>
   );
 }
