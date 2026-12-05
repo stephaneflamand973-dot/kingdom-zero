@@ -7,7 +7,7 @@ import { useModal } from './a11y';
 
 const MANUAL = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'];
 const SLOT_NAME: Record<string, string> = {
-  auto: 'Sauvegarde automatique', enligne: 'Sauvegarde en ligne (autre appareil)', rapide: 'Sauvegarde rapide (K / L)', precedente: 'Partie précédente (copie de sécurité)', illisible: 'Sauvegarde mise de côté (illisible auparavant)',
+  auto: 'Sauvegarde automatique', enligne: 'Sauvegarde en ligne (autre appareil)', rapide: 'Sauvegarde rapide', precedente: 'Partie précédente (copie de sécurité)', illisible: 'Sauvegarde mise de côté (illisible auparavant)',
   slot1: 'Emplacement I', slot2: 'Emplacement II', slot3: 'Emplacement III', slot4: 'Emplacement IV', slot5: 'Emplacement V', slot6: 'Emplacement VI',
 };
 
@@ -73,7 +73,7 @@ export function SaveMenu({ game, onClose }: { game: Game; onClose: () => void })
     return (
       <li key={slot}>
         <div>
-          <b>{SLOT_NAME[slot]}</b>
+          <b>{SLOT_NAME[slot]}</b>{slot === 'rapide' && <span className="kbd-note"> (touches K / L)</span>}
           <div className="muted small">{info
             ? <>{info.who}{info.generation > 1 ? ` (génération ${info.generation})` : ''} · {formatDate(info.time)}, {formatClock(info.time)} · {info.money} d — enregistrée {ago(info.savedAt)}</>
             : 'Vide'}</div>

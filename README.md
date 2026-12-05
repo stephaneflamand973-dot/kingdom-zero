@@ -1305,6 +1305,19 @@ Profil méthodique, à la Halle de Valcendre, avec 204 d en poche.
 | C21 | Rien à la Halle n'indiquait qu'on peut affréter une charrette ; le formulaire était caché au fond de l'onglet Affaires | 3 | Lien « affréter une charrette vers une autre localité… » sous la Halle : il ouvre l'onglet Affaires sur le formulaire | corrigé et vérifié en jeu |
 | C22 | La colonne « Conseil » proposait 45 boisseaux pour +38 d alors que « Remplir au mieux » n'en chargeait que 2, car le conseil ignorait la bourse du joueur | 2 | Le conseil se limite à ce que la bourse paie, frais de charrette et de charretier déduits. Bois-Noir affiche maintenant « 2 → +3 d », comme le chargement proposé | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, neuvième boucle — le casseur sur téléphone
+
+Profil casseur, écran de 390 × 844 : prénom trop long, double clic sur « Commencer », rechargement
+juste après 8 h de travail, clics répétés sur « Manger », « Vivre une saison » sans provisions.
+Points forts : la partie se crée une seule fois, le rechargement garde l'heure et la bourse, « Manger »
+se grise dès que la besace est vide, et la confirmation de voyage tient dans l'écran.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C24 | Après « Vivre une saison », trois notifications couvraient 40 % de l'écran du téléphone | 3 | Sur téléphone, deux notifications au plus, plus serrées, et trois lignes de texte chacune (le journal garde tout) | corrigé et vérifié en jeu |
+| C25 | Sur téléphone, la carte tient dans un tiers de sa taille : les noms des lieux tombaient à 5 px, illisibles | 3 | Noms grossis sur petit écran (19 unités sur la carte locale, 30 sur la région) ; les noms des routes et des maisons seigneuriales, illisibles à cette taille, sont masqués. Un premier essai plus gros faisait se chevaucher les noms de la carte locale : il a été réduit | corrigé et vérifié en jeu |
+| C26 | Sur téléphone, des raccourcis clavier s'affichaient (« touche 9 », « K / L ») | 4 | Retirés de l'objectif ; dans le registre, la mention des touches est masquée sur petit écran | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

@@ -410,7 +410,7 @@ kbd { font-family: var(--serif); background: var(--wood-3); border: 1px solid va
 }
 @media (max-width: 720px) {
   .tb-tools { margin-left: 0; }
-  .kbd { display: none; }
+  .kbd, .kbd-note { display: none; } /* playtest C26 : pas de clavier sur téléphone */
 }
 @media (max-width: 1560px) and (min-width: 901px) {
   .topbar { gap: 12px; }
@@ -524,3 +524,22 @@ details[open] > summary.sub::before { content: '▾'; }
 .travel-confirm { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; width: min(420px, calc(100% - 24px));
   background: rgba(27,20,15,.94); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 14px; color: var(--text); box-shadow: var(--shadow); }
 .travel-confirm .save-row { margin-top: 8px; }
+
+/* Playtest C25 : sur téléphone, la carte (1000 unités) tient dans ~350 px, soit un tiers :
+   les noms tombaient à 5 px. On grossit l'essentiel et on retire ce qui ne se lirait pas. */
+@media (max-width: 760px) {
+  .village-map .loc-label { font-size: 19px; stroke-width: 5px; }
+  .village-map.region .loc-label { font-size: 30px; }
+  .village-map .settle-sub { font-size: 22px; transform: translateY(10px); }
+  .village-map .house-sub, .village-map .road-label { display: none; }
+  .village-map .map-title { font-size: 44px; }
+}
+
+/* Playtest C24 : sur téléphone, trois notifications couvraient 40 % de l'écran après « Vivre une saison ».
+   On en montre deux, plus serrées, et le texte s'arrête à trois lignes (le journal garde tout). */
+@media (max-width: 760px) {
+  .toasts { bottom: 10px; gap: 6px; }
+  .toast { padding: 7px 30px 7px 10px; }
+  .toast:nth-child(n+3) { display: none; }
+  .toast-text { font-size: .86rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
