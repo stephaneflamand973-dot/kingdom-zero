@@ -1318,6 +1318,17 @@ se grise dès que la besace est vide, et la confirmation de voyage tient dans l'
 | C25 | Sur téléphone, la carte tient dans un tiers de sa taille : les noms des lieux tombaient à 5 px, illisibles | 3 | Noms grossis sur petit écran (19 unités sur la carte locale, 30 sur la région) ; les noms des routes et des maisons seigneuriales, illisibles à cette taille, sont masqués. Un premier essai plus gros faisait se chevaucher les noms de la carte locale : il a été réduit | corrigé et vérifié en jeu |
 | C26 | Sur téléphone, des raccourcis clavier s'affichaient (« touche 9 », « K / L ») | 4 | Retirés de l'objectif ; dans le registre, la mention des touches est masquée sur petit écran | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, dixième boucle — le pressé sur téléphone
+
+Profil pressé, même partie (boulanger, 1 080 d) : lots de « Vivre une semaine » enchaînés au même endroit
+de l'écran, passage à l'auberge.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C27 | Un lot de 3 × « Vivre une semaine » n'en faisait qu'une : le résumé de la semaine allongeait le récit, les boutons descendaient, et le 2e tapotement mangeait une miche de pain. De même, « Trinquer à la fête » apparaissait en 2e position et décalait tout | 3 | Le récit a une hauteur fixe (200 px, avec défilement) ; les gestes du moment (fête, tournoi, patrouille, bois) viennent après les six boutons fixes. Rejoué : 3 semaines d'affilée, 1 313 → 2 070 d, sans fausse manœuvre | corrigé et vérifié en jeu |
+| C28 | À l'auberge, les boutons Acheter et Vendre dépassaient à droite du cadre | 4 | Sur téléphone, les deux boutons s'empilent | corrigé et vérifié en jeu |
+| C29 | Le badge « location » d'une chambre se coupait en « locatio / n » | 4 | Le badge reste sur une ligne | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

@@ -149,7 +149,7 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .biz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
 .biz-name { font-family: var(--display); font-weight: 600; color: var(--gold-hi); }
 .biz-meta { font-size: .82rem; color: var(--muted); }
-.biz-till { font-variant-numeric: tabular-nums; color: var(--parch-dim); font-size: .85rem; border: 1px dashed var(--line); border-radius: 6px; padding: 2px 7px; }
+.biz-till { font-variant-numeric: tabular-nums; color: var(--parch-dim); font-size: .85rem; border: 1px dashed var(--line); border-radius: 6px; padding: 2px 7px; white-space: nowrap; flex-shrink: 0; } /* « location » sur une ligne (playtest C29) */
 .shop { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .shop th { text-align: left; font-family: var(--display); font-size: .66rem; letter-spacing: .04em; white-space: nowrap; color: var(--muted); font-weight: 600; padding: 3px 4px; border-bottom: 1px solid var(--line-soft); }
 .shop td { padding: 5px 4px; border-bottom: 1px solid rgba(74,55,38,.4); font-variant-numeric: tabular-nums; }
@@ -166,7 +166,7 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 select { background: #0e0a07; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font-family: inherit; }
 
 /* ── Récit & actions ─────────────────── */
-.feed { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+.feed { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; height: 200px; overflow: auto; } /* hauteur fixe : un récit qui grandit ne pousse plus les boutons sous le doigt (playtest C27) */
 .feed li { font-size: .93rem; padding: 6px 10px; border-left: 3px solid var(--line); background: rgba(14,10,7,.4); border-radius: 0 6px 6px 0; color: var(--parch-dim); }
 .feed li.latest { border-left-color: var(--gold); color: var(--text); background: rgba(201,162,74,.08); animation: fadein .4s; }
 .feed li.refused { border-left-color: #8e2b2b; }
@@ -519,6 +519,7 @@ details[open] > summary.sub::before { content: '▾'; }
   .tb-tools { order: 11; width: 100%; justify-content: flex-end; }
   .icon-btn { min-width: 32px; padding: 4px 7px; }
   .shop th, .prices th { letter-spacing: 0; font-size: .6rem; } /* en-têtes entiers sur téléphone (playtest C17) */
+  .shop .row-actions { flex-direction: column; align-items: stretch; gap: 4px; } /* Acheter et Vendre l’un sous l’autre : côte à côte, ils dépassaient du cadre (playtest C28) */
 }
 .loc-hit { fill: transparent; stroke: none; pointer-events: all; }
 .travel-confirm { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; width: min(420px, calc(100% - 24px));
