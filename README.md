@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 202 tests automatisés (scénarios A–G, phases 2 à 14, invariants, fuzz) |
+| `npm test` | 205 tests automatisés (scénarios A–G, phases 2 à 14, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -801,6 +801,28 @@ chaque module ne dépend que de modules plus bas que lui.
   - `businessesForSale` dans `enterprise`.
 - **Rien ne change dans le jeu** : mêmes 202 tests verts, et une simulation de 16 ans donne exactement le même
   monde qu'avant, au chiffre près.
+
+## Playtests
+
+Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
+on joue, on note, on corrige peu à la fois, puis on rejoue pour vérifier. Un testeur de nuit fait de même chaque
+nuit et propose ses corrections dans une pull request `playtest/…`.
+
+- **5 décembre 2026, profil Débutant, création du personnage et premières heures** : 6 corrections, toutes
+  vérifiées en rejouant une partie neuve.
+  - **C1** : l'atout « Fils d'artisan » ouvre enfin la place de compagnon qu'il promet. Avant, il rendait le
+    joueur trop qualifié pour l'apprentissage mais encore trop inconnu pour être compagnon : la porte du fournil
+    restait fermée.
+  - **C2** : accords au féminin (« pour elle », Boulangère, Forgeronne…).
+  - **C3** : démissionner se confirme. Le bouton prenait la place de « Entrer en apprentissage » et gardait le
+    focus du clavier : une touche Entrée suffisait à quitter sa place.
+  - **C4** : « jusqu'à 10 h » devient « 10 h possibles aujourd'hui ».
+  - **C5** : les notifications ne cachent plus le panneau d'actions.
+  - **C7** : plus d'erreur 404 au chargement.
+  - Restent ouverts :
+    - les trois boutons d'entraînement en tête des actions sur la place, peu utiles au début ;
+    - aucun retour visible d'un achat quand le récit est hors de l'écran ;
+    - la première nuit à la belle étoile ne dure que 4 heures.
 
 ## État réel du développement
 
