@@ -185,8 +185,9 @@ function LocalMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (
           const mins = travelMinutes(state, p.locationId, loc.id);
           return (
             <g key={loc.id} className={`loc ${here ? 'here' : ''}`} transform={`translate(${loc.x} ${loc.y})`}
-              onMouseEnter={() => setHover(loc.id)} onMouseLeave={() => setHover(h => (h === loc.id ? null : h))}
-              onClick={() => (here ? onSelect(loc.id) : onTravel(loc.id))} role="button" tabIndex={0}
+              // au doigt, l'infobulle restait collée sur la carte après un tapotement (playtest C67) : souris seulement
+              onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(loc.id); }} onPointerLeave={() => setHover(h => (h === loc.id ? null : h))}
+              onClick={() => { setHover(null); if (here) onSelect(loc.id); else onTravel(loc.id); }} role="button" tabIndex={0}
               onKeyDown={e => { if (e.key === 'Enter') (here ? onSelect(loc.id) : onTravel(loc.id)); }}
               aria-label={here ? `${loc.name} (vous êtes ici)` : `Aller à ${loc.name} (${formatDuration(mins)})`}>
               <circle r="46" className="loc-hit" />{/* zone tactile plus large que le disque (playtest téléphone) */}

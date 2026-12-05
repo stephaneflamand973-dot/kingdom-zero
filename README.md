@@ -1520,6 +1520,12 @@ Profil méthodique, sur téléphone. L'onglet Pouvoir dit : « Engage un adulte 
 
 Toujours non vérifié en jeu : les cartes d'alliés en combat (C43), faute d'homme d'armes engagé.
 
+## Playtest du 5 décembre, vingt-septième boucle — l'infobulle de la carte
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C67 | Sur la carte, après avoir touché un lieu, l'infobulle « Grand-Place · Tu es ici » pouvait rester affichée et cacher la Grande Halle et l'Hôtel de Clairval | 4 | L'infobulle ne s'ouvre qu'au survol d'une vraie souris, et se ferme quand on choisit un lieu | corrigé ; vérifié avec l'outil de test (souris) ; un tapotement émulé ne la faisait déjà pas apparaître, le cas « doigt » n'est donc pas reproduit |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
