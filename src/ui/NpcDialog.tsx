@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   gangContact, joinGang, soldierRecruits, raiseSoldier, houseOfPlayer, recruitsHere, hireManAtArms, dismissManAtArms, retinue, retinueCap, RETINUE_BOUNTY, RETINUE_PAY, muster, activeWar,
   acceptQuest, completeQuest, declineQuest, offerFrom, questActionsWith,
@@ -34,6 +34,11 @@ function Bar({ v, label }: { v: number; label: string }) {
 export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string; onClose: () => void }) {
   const { state, act } = game;
   const [last, setLast] = useState<string | null>(null);
+  const [said, setSaid] = useState(0);
+  const resultRef = useRef<HTMLParagraphElement>(null);
+  // le résultat s'affiche en haut de la fenêtre : on le ramène sous les yeux, sinon un geste fait
+  // tout en bas (« Porter les paroles de paix ») ne laissait rien voir sur téléphone (playtest C38)
+  useEffect(() => { if (said) resultRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }, [said]);
   const n = state.characters[npcId];
   const p = state.characters[state.playerId];
   const r = getRelation(state, npcId, p.id);
@@ -43,7 +48,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
   const iOwe = activeLoans(state, { borrowerId: p.id, lenderId: n.id }).reduce((s, l) => s + l.remaining, 0);
   const theyOwe = activeLoans(state, { borrowerId: n.id, lenderId: p.id }).reduce((s, l) => s + l.remaining, 0);
   const needsMoney = n.money < 30 || owned.some(b => businessInTrouble(b));
-  const run = (fn: Parameters<typeof act>[0]) => { const res = act(fn); setLast(res.message); };
+  const run = (fn: Parameters<typeof act>[0]) => { const res = act(fn); setLast(res.message); setSaid(n => n + 1); };
   const ref = useModal<HTMLDivElement>(onClose);
   return (
     <div className="modal-back" onClick={onClose}>
@@ -65,7 +70,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
           {(iOwe > 0 || theyOwe > 0) && <div className="debt-line">{iOwe > 0 && <span>Tu lui dois <b>{iOwe} d</b></span>}{theyOwe > 0 && <span>{n.firstName} te doit <b>{theyOwe} d</b></span>}</div>}
         </div>
         <p className="muted small">Activité : {n.activity.note} · Ambition : {ambitionLabel(state, n)}</p>
-        {last && <p className="dialog-result" role="status">{last}</p>}
+        {last && <p ref={resultRef} className="dialog-result" role="status">{last}</p>}
         {err ? <p className="warn">{err}</p> : (
           <>
             <div className="talk-grid">

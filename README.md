@@ -1354,6 +1354,17 @@ fuie, puis la requête « Nouvelles » d'Hugo Daubenton acceptée et le départ 
 besace se vide, même pour un maître boulanger riche de 2 000 d (déjà relevé) ; l'onglet ouvert revient à
 « Personnage » après un rechargement.
 
+## Playtest du 5 décembre, treizième boucle — une promesse tenue
+
+Même partie, à Port-Morin : requête « Réconciliation » de Mabile Rame acceptée puis tenue (+15 d,
+première promesse tenue), essais de dialogue.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C36 | L'objectif retombait sur « Avoir deux repas d'avance » à chaque besace presque vide, même avec 2 058 d | 3 | L'objectif est atteint avec deux repas en besace ou 200 d en poche. Avec une seule miche, l'objectif affiché reste « Tenir une promesse » | corrigé et vérifié en jeu |
+| C37 | Après un rechargement, l'onglet ouvert revenait toujours à « Personnage » | 4 | L'onglet ouvert est retenu dans le navigateur (simple confort ; sans effet si le stockage est refusé) | corrigé et vérifié en jeu |
+| C38 | Dans un dialogue, le résultat s'affiche en haut de la fenêtre : après « Porter les paroles de paix », tout en bas, on ne voyait rien, ni la promesse tenue ni les 15 d | 3 | Après chaque geste, la fenêtre défile jusqu'au résultat. Rejoué avec « Faire la cour » tapé en bas : la réponse apparaît en haut de l'écran | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

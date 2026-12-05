@@ -32,7 +32,12 @@ function Game() {
   const [talkTo, setTalkTo] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
-  const [tab, setTab] = useState<SideTab>('perso');
+  // l'onglet ouvert survit au rechargement (playtest C37) ; simple confort, sans effet si le stockage est refusé
+  const [tab, setTabRaw] = useState<SideTab>(() => {
+    try { const t = localStorage.getItem('kz-tab') as SideTab | null; if (t && SIDE_TABS.includes(t)) return t; } catch { /* stockage indisponible */ }
+    return 'perso';
+  });
+  const setTab = useCallback((t: SideTab) => { setTabRaw(t); try { localStorage.setItem('kz-tab', t); } catch { /* ignoré */ } }, []);
   // depuis la halle, un lien ouvre directement le formulaire des charrettes (playtest C21 : il était introuvable)
   useEffect(() => {
     const open = () => {
