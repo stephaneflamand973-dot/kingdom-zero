@@ -398,6 +398,8 @@ export interface Caravan {
   status: 'en_route' | 'arrived';
   returning: boolean;
   ambushed?: boolean;            // déjà attaquée pendant ce trajet (phase 4)
+  ownerId?: string;              // caravane affrétée par le joueur (phase 15) : merchantId est alors le charretier
+  escortIds?: string[];          // hommes d'armes du joueur qui accompagnent le convoi
 }
 
 /** Logement : à louer ou à vendre, avec un coffre. */

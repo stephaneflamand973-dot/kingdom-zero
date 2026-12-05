@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 210 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 214 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -843,8 +843,48 @@ nouvelles aux besoins opposés, reliées par **cinq nouvelles routes** :
   - de nouveaux champions de tournoi ;
   - 28 à 30 ms par jour simulé, mesurés seuls : une simulation allégée n'est pas nécessaire.
 - **À surveiller** : avec quatre maisons nobles, les guerres sont plus fréquentes (12 à 27 en 16 ans, contre 3 à
-  13). Prochaine étape : **les caravanes affrétées par le joueur**, qui donneront tout leur sens à ces écarts de
-  prix.
+  13).
+
+## Phase 15 — les caravanes affrétées par le joueur (deuxième étape)
+
+Les écarts de prix entre localités deviennent une affaire pour le joueur. Dans l'onglet **Affaires**, section
+**Charrettes**, on affrète une charrette depuis la localité où l'on se trouve :
+
+- **Le devis** liste, pour chaque bien vendu ici et acheté là-bas :
+  - le prix d'achat ici et la quantité disponible (les échoppes gardent un fond de rayon) ;
+  - le prix espéré là-bas : une estimation tirée du dernier relevé des prix, qui a du retard (« ≈ »), puis le prix
+    réellement obtenu lors de ta dernière vente ;
+  - la marge par unité, transport déduit ;
+  - le débouché, c'est-à-dire ce que les acheteurs de là-bas devraient absorber. Le bouton « max » en tient compte,
+    ainsi que du poids (90 livres par charrette).
+- **Des frais réels** : la charrette se loue à l'intendance (2 d par heure de route) et le charretier est payé
+  d'avance (5 d par jour entamé, aller et retour). C'est un habitant sans emploi ; à défaut, l'intendance prête un
+  ouvrier du domaine, d'une ferme ou d'un bois, jamais le dernier d'un établissement. Il garde sa place.
+- **La marchandise est achetée en vrais deniers** aux échoppes les moins chères. Elle voyage physiquement et
+  figure dans le bilan matière.
+- **À l'arrivée**, le charretier vend d'abord aux producteurs qui en manquent, puis au marché. La recette est
+  versée au joueur, où qu'il soit, par lettre de change. Un récit dans « Ma vie » donne les ventes, la somme
+  engagée et le bénéfice ou la perte.
+- **Au retour**, la charrette rapporte les invendus, déposés dans le coffre du logis (à défaut, dans la besace).
+- **L'escorte** : on coche ses hommes d'armes présents. Ils voyagent avec la charrette au lieu de suivre le joueur,
+  et chaque homme réduit d'un cinquième le risque d'embuscade (au plus des deux tiers). Si les brigands attaquent
+  quand même, l'escorte combat aux côtés du charretier. Le joueur apprend l'attaque par « Nouvelles de la route ».
+  Les brigands emportent la moitié de la cargaison s'ils gagnent.
+- **Trois charrettes au plus** en route en même temps. Le joueur brigand ne peut pas guetter sa propre charrette.
+- **C'est un commerce risqué, pas une planche à billets.** Les marchands de la guilde font déjà le même métier,
+  et les prix connus ont du retard. Mesuré sur 6 mondes après un mois de jeu, avec à chaque fois le bien le plus
+  prometteur du devis :
+  - 5 voyages sur 6 rapportent de 1 à 64 d de bénéfice, pour 63 à 233 d engagés ;
+  - le sixième envoie 12 lingots de fer à Port-Morin, où personne n'en achète ce jour-là. Les 149 d sont engagés
+    pour rien : les lingots reviennent, invendus.
+- **Vérifié** :
+  - 4 tests : comptes exacts sur un aller-retour, escorte, refus, devis ;
+  - un fuzz de 1 582 jours simulés, où des affrètements et des embauches sont tentés au hasard ;
+  - 4 simulations de 16 ans, identiques à la version précédente ;
+  - les 7 anciennes sauvegardes de référence se chargent avec un bilan de 0 ;
+  - un essai dans le navigateur : devis, « max », affrètement, carte de la charrette en route.
+- **Pas encore fait** : mener soi-même la charrette, charger les biens de sa besace ou de son coffre, les contrats
+  de livraison, et les tournées régulières confiées à l'intendant.
 
 ## Playtests
 
@@ -891,15 +931,15 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   des enfants (cela découle de leurs relations), ni à transmettre un métier à leurs enfants.
 - Le monde de départ compte plus d'hommes que de femmes jeunes : peu de foyers peuvent avoir des enfants
   au début ; les jeunes ménages qui s'installent rééquilibrent peu à peu.
-- Le joueur ne peut pas encore affréter sa propre caravane ni embaucher un charretier : il transporte
-  lui-même, dans la limite de sa charge.
+- Le joueur affrète des charrettes (phase 15), mais ne peut pas encore les mener lui-même ni y charger ses propres
+  biens.
 - Les PNJ peuvent fonder une affaire, mais les conditions (épargne, pénurie locale) sont rarement réunies :
   aucune fondation spontanée sur les simulations de référence.
 - Niveaux de détail : les 50 à 65 habitants sont tous simulés finement à l’heure (17 à 30 ms par jour simulé,
   mesuré sur 16 ans) ; une simulation allégée des localités lointaines viendra avec une carte plus vaste.
 
 ### Prévu (phases suivantes)
-Caravanes affrétées par le joueur (phase 15, deuxième étape) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
+Contrats de livraison et tournées de charrettes confiées à l'intendant (phase 15, suite) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
 moteur restera l'autorité sur les faits).
 
 ### Limites connues

@@ -38,3 +38,4 @@ export * from './fief';
 export * from './tourney';
 export * from './mastery';
 export { chooseTavern } from './npc';
+export * from './charter';

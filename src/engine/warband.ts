@@ -11,7 +11,7 @@ import { applyWounds, autoBattle, fighterOf, type Fighter } from './combat';
 import { ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
 import { fireEmployee, P, transferMoney } from './economy';
 import { chronicle, logEvent } from './events';
-import { freeMembers, lawOnRoad } from './gangs';
+import { convoyGuards, freeMembers, lawOnRoad } from './gangs';
 import { addWanted } from './justice';
 import { houseOf, houseOfPlayer, isJailed, joinOrg, leaveOrg, orgsOf, soldiersOf } from './orgs';
 import { roadPath } from './util';
@@ -84,7 +84,7 @@ export function gangRaid(state: GameState): ActionResult {
   const HOURS = 6;
   // une caravane en route sur un chemin qui touche le repaire, pas encore attaquée
   const cv = state.caravans.find(c => {
-    if (c.status !== 'en_route' || c.ambushed) return false;
+    if (c.status !== 'en_route' || c.ambushed || c.ownerId === p.id) return false; // pas sa propre charrette
     const m = state.characters[c.merchantId];
     const road = state.roads.find(r => r.locationId === m?.locationId);
     return !!road && (road.a === g.seatId || road.b === g.seatId);
@@ -96,7 +96,7 @@ export function gangRaid(state: GameState): ActionResult {
   const m = state.characters[cv.merchantId];
   const road = state.roads.find(r => r.locationId === m.locationId)!;
   cv.ambushed = true;
-  const defenders = [m, ...lawOnRoad(state, road)];
+  const defenders = [m, ...convoyGuards(state, cv), ...lawOnRoad(state, road)];
   const A: Fighter[] = [p, ...mates].map(fighterOf), D = defenders.map(fighterOf);
   const r = autoBattle(state, A, D, 6);
   // les blessures du joueur sont réelles, mais on ne meurt pas d'un coup de main manqué
@@ -221,6 +221,7 @@ export function dailyRetinue(state: GameState): void {
 export function followsCaptain(state: GameState, c: Character, hour: number): boolean {
   const cap = c.captainId ? state.characters[c.captainId] : undefined;
   if (!cap?.alive) return false;
+  if (c.activity.kind === 'travel' && (c.activity.until ?? 0) > state.time) return false; // escorte une charrette (phase 15)
   if (c.needs.hunger >= 55 || c.needs.energy < 25 || hour >= 22 || hour < 6) return false;
   if (cap.activity.kind === 'sleep' || isJailed(state, cap)) return false;
   c.locationId = cap.locationId;

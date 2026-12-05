@@ -180,3 +180,14 @@ export function jobless(state: GameState, sid: string) {
     && c.profession !== 'seigneur' && c.profession !== 'soldat' && (c.jailedUntil ?? 0) <= state.time
     && !state.businessOrder.some(id => state.businesses[id].ownerId === c.id));
 }
+
+/** « de Pierre », « d'Aymeric » : élision devant une voyelle ou un h muet. */
+export function de(name: string): string {
+  return /^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊÎÔÛ]/.test(name) ? `d’${name}` : `de ${name}`;
+}
+
+/** « 12 miches de pain, un outil » : liste lisible d'un inventaire. */
+export function inventoryText(inv: Inventory, items: Record<string, { plural: string; one: string }>): string {
+  return Object.keys(items).filter(it => (inv[it as ItemId] ?? 0) > 0)
+    .map(it => (inv[it as ItemId] === 1 ? items[it].one : `${inv[it as ItemId]} ${items[it].plural}`)).join(', ');
+}

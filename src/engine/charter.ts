@@ -1,0 +1,163 @@
+// ─────────────────────────────────────────────────────────────
+// Phase 15, deuxième étape — les caravanes affrétées par le joueur.
+// Le joueur loue une charrette à l'intendance du lieu, engage un charretier
+// parmi les gens sans emploi, achète sa cargaison aux échoppes de la localité
+// (au prix affiché, en vrais deniers) et peut la faire escorter par ses hommes
+// d'armes. À l'arrivée, le charretier vend aux producteurs puis au marché ;
+// la recette revient au joueur (lettre de change). La charrette rentre ensuite
+// avec les invendus, qui sont déposés dans le coffre du joueur.
+// Les brigands peuvent attaquer le convoi : l'escorte le défend.
+// ─────────────────────────────────────────────────────────────
+import { CARAVAN_CAPACITY, ITEM_IDS, ITEMS, TRANSPORT_COST, WEIGHT } from './data';
+import { askPrice, P, transferMoney } from './economy';
+import { logEvent } from './events';
+import { finish, guard } from './kernel';
+import { isJailed } from './orgs';
+import { demandEstimate, depart, expectedSale, weightOf } from './trade';
+import type { ActionResult, Business, Caravan, Character, GameState, Inventory, ItemId } from './types';
+import { addItem, businessesIn, fullName, inventoryText, jobless, qty, roadPath, settlementIdOf } from './util';
+import { retinue } from './warband';
+
+const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
+const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
+
+export const CART_FEE_PER_HOUR = 2;   // location de la charrette et de la mule, par heure de route (aller)
+export const CARTER_PAY_PER_DAY = 5;  // gages du charretier, par jour entamé (aller et retour)
+export const MAX_CHARTERS = 3;        // charrettes en route en même temps
+
+/** Les charrettes du joueur encore en route (aller ou retour). */
+export function playerCaravans(state: GameState): Caravan[] {
+  return state.caravans.filter(cv => cv.status === 'en_route' && cv.ownerId === state.playerId);
+}
+
+/** Frais fixes d'un voyage : charrette (payée à l'intendance) et charretier (payé d'avance). */
+export function charterFees(hours: number): { cart: number; carter: number } {
+  return { cart: CART_FEE_PER_HOUR * hours, carter: CARTER_PAY_PER_DAY * Math.max(1, Math.ceil((hours * 2) / 24)) };
+}
+
+/**
+ * Le charretier : un adulte valide sans emploi de la localité ; à défaut, l'intendance prête un ouvrier
+ * (un employé du domaine, d'une ferme ou d'un bois), qui garde sa place et reprendra le travail au retour.
+ */
+export function carterFor(state: GameState, settlementId: string): Character | undefined {
+  const free = (c: Character) => c.alive && !c.isPlayer && !c.captainId && !c.masterId && c.health > 50 && c.sick === 0 && c.age >= 16 && c.age < 60
+    && c.activity.kind !== 'travel' && !isJailed(state, c) && !state.caravans.some(cv => cv.status === 'en_route' && cv.merchantId === c.id);
+  const byForce = (a: Character, b: Character) => b.attributes.force - a.attributes.force || (a.id < b.id ? -1 : 1);
+  const idle = jobless(state, settlementId).filter(free).sort(byForce)[0];
+  if (idle) return idle;
+  const rank = (b: Business) => (b.kind === 'manor' ? 0 : b.kind === 'farm' || b.kind === 'woodlot' ? 1 : 9);
+  return businessesIn(state, settlementId)
+    .filter(b => rank(b) < 9 && b.employees.length >= 2) // jamais le dernier ouvrier d'un établissement
+    .sort((a, b) => rank(a) - rank(b) || b.employees.length - a.employees.length || (a.id < b.id ? -1 : 1))
+    .flatMap(b => b.employees.map(id => state.characters[id]).filter(c => c && free(c) && c.profession !== 'soldat' && c.profession !== 'seigneur' && b.ownerId !== c.id).sort(byForce))[0];
+}
+
+/** Hommes d'armes du joueur disponibles pour une escorte (présents dans la localité, valides). */
+export function escortCandidates(state: GameState): Character[] {
+  const p = state.characters[state.playerId];
+  const sid = settlementIdOf(state, p.locationId);
+  return retinue(state, p).filter(c => !isJailed(state, c) && c.health > 25 && c.activity.kind !== 'travel'
+    && settlementIdOf(state, c.locationId) === sid);
+}
+
+interface Offer { item: ItemId; price: number; avail: number; sellers: { b: Business; n: number; price: number }[] }
+
+/** Ce que les échoppes d'ici peuvent céder d'un bien (elles gardent un fond de rayon), du moins cher au plus cher. */
+function offer(state: GameState, from: string, item: ItemId): Offer {
+  const sellers = businessesIn(state, from)
+    .filter(b => b.sells.includes(item))
+    .map(b => ({ b, n: qty(b.stock, item) - Math.ceil((b.targets[item] ?? 0) / 3), price: askPrice(state, b, item) }))
+    .filter(s => s.n > 0)
+    .sort((a, b) => a.price - b.price || (a.b.id < b.b.id ? -1 : 1));
+  return { item, price: sellers[0]?.price ?? 0, avail: sellers.reduce((t, s) => t + s.n, 0), sellers };
+}
+
+export interface CharterLine {
+  item: ItemId; buy: number; avail: number; sale: number; known: boolean; margin: number; weight: number;
+  demand: number; // ce que la destination devrait absorber à son prix d'achat (estimation)
+}
+
+/** Devis : pour chaque bien vendu ici, le prix d'achat, la quantité disponible, le prix espéré là-bas et la marge par unité. */
+export function charterQuote(state: GameState, to: string): { lines: CharterLine[]; hours: number; fees: { cart: number; carter: number } } | undefined {
+  const p = state.characters[state.playerId];
+  const from = settlementIdOf(state, p.locationId);
+  const path = from && from !== to ? roadPath(state, from, to) : undefined;
+  if (!path) return undefined;
+  const lines: CharterLine[] = [];
+  for (const it of ITEM_IDS) {
+    const o = offer(state, from, it);
+    if (!o.avail) continue;
+    const demand = Math.ceil(demandEstimate(state, to, it) * 0.6);
+    if (demand <= 0) continue; // personne n'en achète là-bas
+    const memo = state.tradeMemory[`${p.id}:${to}:${it}`];
+    const sale = expectedSale(state, to, it, p.id);
+    const margin = Math.round((sale - o.price - TRANSPORT_COST * path.hours * WEIGHT[it]) * 10) / 10;
+    lines.push({ item: it, buy: o.price, avail: o.avail, sale, known: memo !== undefined, margin, weight: WEIGHT[it], demand });
+  }
+  lines.sort((a, b) => b.margin / b.weight - a.margin / a.weight);
+  return { lines, hours: path.hours, fees: charterFees(path.hours) };
+}
+
+/**
+ * Affréter une charrette vers `to` avec la cargaison `order` (quantités par bien),
+ * escortée par les hommes d'armes `escortIds`.
+ */
+export function charterCaravan(state: GameState, to: string, order: Partial<Record<ItemId, number>>, escortIds: string[] = []): ActionResult {
+  const g0 = guard(state); if (g0) return g0;
+  const p = state.characters[state.playerId];
+  const from = settlementIdOf(state, p.locationId);
+  if (!from || !state.settlements[to]) return no('Destination inconnue.');
+  if (from === to) return no('La charrette doit partir vers une autre localité.');
+  const path = roadPath(state, from, to);
+  if (!path) return no(`Aucune route ne mène de ${state.settlements[from].name} à ${state.settlements[to].name}.`);
+  if (playerCaravans(state).length >= MAX_CHARTERS) return no(`Tu as déjà ${MAX_CHARTERS} charrettes sur les routes : attends qu’une rentre.`);
+  const want = ITEM_IDS.map(it => [it, Math.max(0, Math.floor(order[it] ?? 0))] as const).filter(([, n]) => n > 0);
+  if (!want.length) return no('La charrette est vide : choisis ce que tu veux y charger.');
+  const load: Inventory = {};
+  for (const [it, n] of want) addItem(load, it, n);
+  if (weightOf(load) > CARAVAN_CAPACITY) return no(`Trop lourd : ${weightOf(load)} livres pour une charrette qui en porte ${CARAVAN_CAPACITY}.`);
+  const carter = carterFor(state, from);
+  if (!carter) return no(`Personne n’est libre à ${state.settlements[from].name} pour mener une charrette (ni sans-emploi, ni ouvrier que l’intendance puisse prêter).`);
+  const free = new Set(escortCandidates(state).map(c => c.id));
+  const escorts = [...new Set(escortIds)];
+  for (const id of escorts) if (!free.has(id)) return no(`${state.characters[id] ? fullName(state.characters[id]) : 'Cet homme'} ne peut pas escorter la charrette (absent, blessé ou déjà en route).`);
+  // ce que coûterait la cargaison, lot par lot, chez les échoppes les moins chères
+  const plan: { b: Business; it: ItemId; n: number; price: number }[] = [];
+  let goods = 0;
+  for (const [it, n] of want) {
+    const o = offer(state, from, it);
+    if (o.avail < n) return no(`On ne trouve que ${o.avail} ${ITEMS[it].plural} à vendre ici.`);
+    let left = n;
+    for (const s of o.sellers) {
+      if (left <= 0) break;
+      const k = Math.min(left, s.n);
+      plan.push({ b: s.b, it, n: k, price: s.price });
+      goods += k * s.price;
+      left -= k;
+    }
+  }
+  const fees = charterFees(path.hours);
+  const total = goods + fees.cart + fees.carter;
+  if (p.money < total) return no(`Il te faut ${total} d (marchandise ${goods} d, charrette ${fees.cart} d, charretier ${fees.carter} d) ; tu n’en as que ${p.money}.`);
+  // paiements réels : les échoppes, l'intendance (charrette), le charretier (gages d'avance)
+  const cargo: Inventory = {};
+  for (const l of plan) {
+    transferMoney(state, P.c(p.id), P.b(l.b.id), l.n * l.price);
+    addItem(l.b.stock, l.it, -l.n);
+    addItem(cargo, l.it, l.n);
+    state.stats.trades += 1;
+  }
+  transferMoney(state, P.c(p.id), P.b(state.settlements[from].manorId), fees.cart);
+  transferMoney(state, P.c(p.id), P.c(carter.id), fees.carter);
+  carter.goal = { kind: 'trouver_emploi' };
+  depart(state, carter, from, to, path.hours, cargo, total, false, { ownerId: p.id, escortIds: escorts });
+  const desc = inventoryText(cargo, ITEMS);
+  const esc = escorts.map(id => state.characters[id].firstName);
+  logEvent(state, {
+    type: 'caravan', actorId: p.id, targetId: carter.id, locationId: state.settlements[from].squareId, importance: 2,
+    text: `${fullName(p)} affrète une charrette pour ${state.settlements[to].name}, menée par ${fullName(carter)}${esc.length ? ` et escortée par ${esc.join(', ')}` : ''} : ${desc}.`,
+    witnesses: [carter.id, ...escorts],
+  });
+  finish(state, p, 30);
+  return ok(`La charrette part pour ${state.settlements[to].name} (${path.hours} h de route), menée par ${carter.firstName}${esc.length ? `, avec ${esc.join(' et ')} en escorte` : ', sans escorte'} : ${desc}. Coût : ${goods} d de marchandise, ${fees.cart} d de charrette, ${fees.carter} d de gages. La recette te sera versée à l’arrivée ; la charrette rentrera ensuite avec les invendus.`, 30);
+}

@@ -13,8 +13,8 @@ import { houseOf, isJailed, joinOrg, orgList } from './orgs';
 import { chance, rand } from './rng';
 import { modifyRelation, getRelation } from './social';
 import { toDate } from './time';
-import type { Character, GameState, Organization, Road } from './types';
-import { addItem, businessesIn, charactersAt, fullName, hasTrait, qty, residents } from './util';
+import type { Caravan, Character, GameState, Organization, Road } from './types';
+import { addItem, businessesIn, charactersAt, de, fullName, hasTrait, qty, residents } from './util';
 
 /** Membres libres d'une bande (ni en prison, ni en voyage, en état de se battre). */
 export function freeMembers(state: GameState, g: Organization): Character[] {
@@ -49,23 +49,33 @@ function recognized(state: GameState, witness: Character, bandits: Character[]):
     ?? bandits.find(() => chance(state, 0.1));
 }
 
+/** L'escorte d'une charrette du joueur (phase 15) : ses hommes d'armes encore valides, sur la même route. */
+export function convoyGuards(state: GameState, cv: Caravan): Character[] {
+  const m = state.characters[cv.merchantId];
+  return (cv.escortIds ?? []).map(id => state.characters[id])
+    .filter(e => e?.alive && !isJailed(state, e) && e.health > 25 && e.locationId === m.locationId);
+}
+
 /** Pendant le trajet d'une caravane, une heure de route peut tourner à l'embuscade. */
 export function caravanAmbushes(state: GameState): void {
   for (const cv of state.caravans) {
     if (cv.status !== 'en_route' || cv.ambushed) continue;
     const m = state.characters[cv.merchantId];
     const road = state.roads.find(r => r.locationId === m.locationId);
-    if (!road || !chance(state, ambushRisk(state, road))) continue;
+    const guards = convoyGuards(state, cv);
+    // une escorte armée dissuade : chaque homme réduit le risque d'un cinquième (au plus des deux tiers)
+    if (!road || !chance(state, ambushRisk(state, road) * Math.max(0.35, 1 - 0.2 * guards.length))) continue;
     const gang = gangsOnRoad(state, road).find(g => freeMembers(state, g).length >= 2);
     if (!gang) continue;
     cv.ambushed = true;
     const bandits = freeMembers(state, gang).slice(0, 3);
     for (const b of bandits) { b.locationId = road.locationId; b.activity = { kind: 'ambush', locationId: road.locationId, since: state.time, note: 'Guette sur la route' }; }
-    const defenders = [m, ...lawOnRoad(state, road)];
+    const defenders = [m, ...guards, ...lawOnRoad(state, road)];
     const A = bandits.map(fighterOf), D = defenders.map(fighterOf);
     const r = autoBattle(state, A, D, 6);
     const dead = applyWounds(state, [...A, ...D], 0.15);
     const culprit = recognized(state, m, bandits);
+    const whose = cv.ownerId ? `la charrette ${de(fullName(state.characters[cv.ownerId]))}, menée par ${fullName(m)}${guards.length ? ` et escortée par ${guards.map(g => g.firstName).join(', ')}` : ''},` : `la caravane de ${fullName(m)}`;
     let text: string;
     if (r.winner === 'a') {
       const loot: string[] = [];
@@ -76,11 +86,12 @@ export function caravanAmbushes(state: GameState): void {
       const cash = Math.floor(m.money / 2);
       if (cash > 0) transferMoney(state, P.c(m.id), P.o(gang.id), cash);
       gang.heat += 20;
-      text = `Des brigands attaquent la caravane de ${fullName(m)} sur ${state.locations[road.locationId].name} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
+      text = `Des brigands attaquent ${whose} sur ${state.locations[road.locationId].name} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
     } else {
       gang.heat += 10;
-      text = `La caravane de ${fullName(m)} repousse des brigands sur ${state.locations[road.locationId].name}.`;
+      text = `${whose[0].toUpperCase()}${whose.slice(1).replace(/,$/, '')} repousse des brigands sur ${state.locations[road.locationId].name}.`;
     }
+    if (cv.ownerId && state.characters[cv.ownerId]?.alive) logEvent(state, { type: 'ambush', targetId: cv.ownerId, locationId: road.locationId, importance: 3, text: `Nouvelles de la route : ${text}` });
     const ev = logEvent(state, {
       type: 'ambush', actorId: culprit?.id, targetId: m.id, locationId: road.locationId, importance: 3,
       text: culprit ? `${text} ${fullName(m)} a reconnu ${fullName(culprit)}.` : text,

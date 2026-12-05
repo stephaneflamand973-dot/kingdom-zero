@@ -5,10 +5,10 @@
 // La cargaison existe physiquement pendant le trajet et figure dans le bilan matière.
 // ─────────────────────────────────────────────────────────────
 import { CARAVAN_CAPACITY, ITEMS, ITEM_IDS, TRANSPORT_COST, WEIGHT } from './data';
-import { askPrice, bidPrice, outputCap, P, reserveFor, trade, transferMoney } from './economy';
+import { askPrice, bidPrice, outputCap, P, reserveFor, trade, transferMoney, type Party } from './economy';
 import { logEvent } from './events';
 import type { Business, Caravan, Character, GameState, Inventory, ItemId } from './types';
-import { addItem, businessesIn, fullName, newId, npcs, qty, residents, roadPath, settlementIdOf } from './util';
+import { addItem, businessesIn, de, fullName, inventoryText, newId, npcs, qty, residents, roadPath, settlementIdOf } from './util';
 
 export function weightOf(inv: Inventory): number {
   let w = 0;
@@ -50,7 +50,7 @@ export function demandEstimate(state: GameState, settlementId: string, item: Ite
 }
 
 /** Prix de vente espéré : l'expérience du marchand d'abord, sinon le prix connu décoté, sinon le prix de base. */
-function expectedSale(state: GameState, to: string, item: ItemId, merchantId?: string): number {
+export function expectedSale(state: GameState, to: string, item: ItemId, merchantId?: string): number {
   const mem = merchantId ? state.tradeMemory[`${merchantId}:${to}:${item}`] : undefined;
   if (mem !== undefined) return mem;
   const k = knownPrices(state, to)[item];
@@ -141,18 +141,26 @@ function buyProvisions(state: GameState, m: Character, settlementId: string, hou
   if (seller) trade(state, P.c(m.id), P.b(seller.id), 'bread', need, askPrice(state, seller, 'bread'));
 }
 
-function depart(state: GameState, m: Character, from: string, to: string, hours: number, cargo: Inventory, cost: number, returning: boolean): Caravan {
+export function depart(state: GameState, m: Character, from: string, to: string, hours: number, cargo: Inventory, cost: number, returning: boolean, owner?: { ownerId: string; escortIds: string[] }): Caravan {
   const path = roadPath(state, from, to)!;
   buyProvisions(state, m, from, hours);
   const cv: Caravan = {
     id: newId(state, 'v'), merchantId: m.id, from, to, cargo, cost, departTime: state.time,
     arriveTime: state.time + hours * 60, status: 'en_route', returning,
   };
+  if (owner) { cv.ownerId = owner.ownerId; cv.escortIds = owner.escortIds.slice(); }
   state.caravans.push(cv);
   m.locationId = path.roads[0].locationId;
   m.activity = { kind: 'travel', locationId: m.locationId, since: state.time, until: cv.arriveTime, targetId: state.settlements[to].squareId,
-    note: `Mène une caravane vers ${state.settlements[to].name}` };
+    note: owner ? `Mène la charrette ${de(fullName(state.characters[owner.ownerId]))} vers ${state.settlements[to].name}` : `Mène une caravane vers ${state.settlements[to].name}` };
+  for (const id of cv.escortIds ?? []) {
+    const e = state.characters[id];
+    if (!e?.alive) continue;
+    e.locationId = m.locationId;
+    e.activity = { kind: 'travel', locationId: m.locationId, since: state.time, until: cv.arriveTime, targetId: state.settlements[to].squareId, note: `Escorte une charrette vers ${state.settlements[to].name}` };
+  }
   const desc = ITEM_IDS.filter(it => qty(cargo, it)).map(it => `${qty(cargo, it)} ${ITEMS[it].plural}`).join(', ');
+  if (owner) return cv; // le joueur reçoit son propre récit (charter.ts)
   logEvent(state, {
     type: 'caravan', actorId: m.id, locationId: state.settlements[from].squareId, importance: returning ? 1 : 2,
     text: returning
@@ -165,14 +173,14 @@ function depart(state: GameState, m: Character, from: string, to: string, hours:
 }
 
 /** Vend une cargaison dans une localité : producteurs qui en manquent d'abord, puis le marché. */
-function sellCargo(state: GameState, cv: Caravan, settlementId: string, payTo: Business): number {
+export function sellCargo(state: GameState, cv: Caravan, settlementId: string, payTo: Party, exclude?: string): number {
   let revenue = 0;
   for (const it of ITEM_IDS) {
     let left = qty(cv.cargo, it);
     if (!left) continue;
     const start = left, rev0 = revenue;
     const buyers = businessesIn(state, settlementId)
-      .filter(b => b.id !== payTo.id && b.buys.includes(it))
+      .filter(b => b.id !== exclude && b.buys.includes(it))
       .sort((a, b) => Number(a.kind === 'market') - Number(b.kind === 'market') || bidPrice(state, b, it) - bidPrice(state, a, it));
     for (const b of buyers) {
       if (left <= 0) break;
@@ -180,7 +188,7 @@ function sellCargo(state: GameState, cv: Caravan, settlementId: string, payTo: B
       const room = (b.kind === 'market' ? outputCap(b, it) : (b.targets[it] ?? 0) * 2) - qty(b.stock, it);
       const n = Math.min(left, room, Math.floor(b.treasury / price));
       if (n <= 0) continue;
-      transferMoney(state, P.b(b.id), P.b(payTo.id), n * price);
+      transferMoney(state, P.b(b.id), payTo, n * price);
       addItem(cv.cargo, it, -n);
       addItem(b.stock, it, n);
       left -= n;
@@ -188,7 +196,7 @@ function sellCargo(state: GameState, cv: Caravan, settlementId: string, payTo: B
       state.stats.trades += 1;
     }
     // le marchand retient ce qu'il a réellement obtenu (les invendus comptent pour rien)
-    state.tradeMemory[`${cv.merchantId}:${settlementId}:${it}`] = Math.floor((revenue - rev0) / start);
+    state.tradeMemory[`${cv.ownerId ?? cv.merchantId}:${settlementId}:${it}`] = Math.floor((revenue - rev0) / start);
   }
   return revenue;
 }
@@ -197,6 +205,7 @@ function sellCargo(state: GameState, cv: Caravan, settlementId: string, payTo: B
 export function processCaravans(state: GameState): void {
   for (const cv of state.caravans) {
     if (cv.status !== 'en_route' || cv.arriveTime > state.time) continue;
+    if (cv.ownerId) { charterArrives(state, cv); continue; }
     const m = state.characters[cv.merchantId];
     const dest = state.settlements[cv.to];
     const market = m.alive ? marketOf(state, m) : undefined;
@@ -214,7 +223,7 @@ export function processCaravans(state: GameState): void {
       logEvent(state, { type: 'caravan', actorId: m.id, locationId: dest.squareId, importance: 1, text: `${fullName(m)} rentre à ${dest.name} et décharge sa caravane à ${market.name}.` });
       continue;
     }
-    const revenue = sellCargo(state, cv, cv.to, market);
+    const revenue = sellCargo(state, cv, cv.to, P.b(market.id), market.id);
     const profit = revenue - cv.cost;
     logEvent(state, {
       type: 'caravan', actorId: m.id, locationId: dest.squareId, importance: 2,
@@ -232,10 +241,54 @@ export function processCaravans(state: GameState): void {
     const c = state.characters[id];
     if (!c.alive || c.isPlayer || c.activity.kind !== 'travel' || !c.activity.until || c.activity.until > state.time) continue;
     if ((c.jailedUntil ?? 0) > state.time) continue;
-    if (state.caravans.some(v => v.status === 'en_route' && v.merchantId === c.id)) continue;
+    if (state.caravans.some(v => v.status === 'en_route' && (v.merchantId === c.id || v.escortIds?.includes(c.id)))) continue;
     const to = c.activity.targetId ?? c.homeId;
     c.locationId = to;
     c.activity = { kind: 'idle', locationId: to, since: state.time, note: 'Arrive de voyage' };
   }
   if (state.caravans.length > 40) state.caravans = state.caravans.filter((v, i) => v.status === 'en_route' || i >= state.caravans.length - 20);
+}
+
+/** Charrette affrétée par le joueur (phase 15) : vente à l'arrivée au profit du joueur, puis retour à vide ou avec les invendus. */
+function charterArrives(state: GameState, cv: Caravan): void {
+  const d = state.characters[cv.merchantId];
+  const owner = state.characters[cv.ownerId!];
+  const dest = state.settlements[cv.to];
+  cv.status = 'arrived';
+  const escorts = (cv.escortIds ?? []).map(id => state.characters[id]).filter(e => e?.alive);
+  for (const e of escorts) { e.locationId = dest.squareId; e.activity = { kind: 'idle', locationId: dest.squareId, since: state.time, note: `Arrive de ${state.settlements[cv.from].name}` }; }
+  const cargoText = (inv: Inventory) => inventoryText(inv, ITEMS);
+  if (!d.alive) {
+    // charretier mort en route : l'intendance du lieu d'arrivée saisit la charrette abandonnée
+    for (const it of ITEM_IDS) if (qty(cv.cargo, it)) { addItem(state.businesses[dest.manorId].stock, it, qty(cv.cargo, it)); delete cv.cargo[it]; }
+    logEvent(state, { type: 'caravan', targetId: owner.id, locationId: dest.squareId, importance: 2, text: `Ta charrette arrive à ${dest.name} sans son charretier : l'intendance du seigneur saisit la cargaison.` });
+    return;
+  }
+  d.locationId = dest.squareId;
+  d.activity = { kind: 'idle', locationId: dest.squareId, since: state.time, note: `Vient d’arriver de ${state.settlements[cv.from].name}` };
+  if (cv.returning) {
+    // retour : les invendus rentrent au logis du joueur (son coffre, à défaut sa besace)
+    const left = cargoText(cv.cargo);
+    const home = state.properties.find(pr => pr.tenantId === owner.id) ?? state.properties.find(pr => pr.ownerId === owner.id);
+    for (const it of ITEM_IDS) if (qty(cv.cargo, it)) { addItem(home && owner.alive ? home.storage : owner.inventory, it, qty(cv.cargo, it)); delete cv.cargo[it]; }
+    d.activity.note = 'Rentre de voyage';
+    logEvent(state, { type: 'caravan', actorId: d.id, targetId: owner.id, locationId: dest.squareId, importance: 2,
+      text: left ? `${fullName(d)} ramène ta charrette à ${dest.name} avec les invendus (${left}), déposés ${home ? 'dans ton coffre' : 'dans ta besace'}.` : `${fullName(d)} ramène ta charrette vide à ${dest.name}. Le voyage est terminé.` });
+    return;
+  }
+  const loaded = cargoText(cv.cargo);
+  const revenue = owner.alive ? sellCargo(state, cv, cv.to, P.c(owner.id)) : 0;
+  const profit = revenue - cv.cost;
+  const left = cargoText(cv.cargo);
+  logEvent(state, {
+    type: 'caravan', actorId: d.id, targetId: owner.id, locationId: dest.squareId, importance: 3,
+    text: left
+      ? `Ta charrette arrive à ${dest.name} (${loaded}) : ${revenue} d de ventes, pour ${cv.cost} d engagés (marchandise et frais). Les acheteurs n’ont pas tout pris : ${left} reviennent avec la charrette.`
+      : `Ta charrette arrive à ${dest.name} (${loaded}) : ${revenue} d de ventes, pour ${cv.cost} d engagés (marchandise et frais) — ${profit >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(profit)} d.`,
+    witnesses: residents(state, cv.to).filter(c => c.locationId === dest.squareId).map(c => c.id), data: { revenue, profit },
+  });
+  const path = roadPath(state, cv.to, cv.from)!;
+  const back: Inventory = {};
+  for (const it of ITEM_IDS) if (qty(cv.cargo, it)) { addItem(back, it, qty(cv.cargo, it)); delete cv.cargo[it]; }
+  depart(state, d, cv.to, cv.from, path.hours, back, 0, true, { ownerId: owner.id, escortIds: escorts.map(e => e.id) });
 }

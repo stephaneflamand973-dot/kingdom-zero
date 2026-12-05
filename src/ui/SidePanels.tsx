@@ -9,6 +9,7 @@ import {
   activeIncidents, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
+  charterCaravan, charterQuote, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
   type AttrId, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
@@ -162,6 +163,7 @@ function Affaires({ game }: { game: Game }) {
           <OwnerPanel game={game} b={b} />
         </div>
       ))}
+      <Charrettes game={game} />
       <h4>Tes dettes</h4>
       {owes.length === 0 && <p className="muted small">Tu ne dois rien à personne.</p>}
       {owes.map(l => (
@@ -186,6 +188,90 @@ function Affaires({ game }: { game: Game }) {
       ))}
       {past.length > 0 && <><h4>Historique</h4>{past.map(l => <p key={l.id} className="muted small">{l.borrowerId === p.id ? `Emprunt de ${l.principal} d à ${state.characters[l.lenderId].firstName}` : `Prêt de ${l.principal} d à ${state.characters[l.borrowerId].firstName}`} — {l.status === 'repaid' ? 'remboursé' : 'défaut'}</p>)}</>}
     </div>
+  );
+}
+
+/** Phase 15 : affréter une charrette vers une autre localité, avec ou sans escorte. */
+function Charrettes({ game }: { game: Game }) {
+  const { state, act } = game;
+  const p = state.characters[state.playerId];
+  const from = settlementIdOf(state, p.locationId);
+  const dests = from ? state.settlementOrder.filter(id => id !== from && roadPath(state, from, id)) : [];
+  const [to, setTo] = useState('');
+  const [order, setOrder] = useState<Partial<Record<ItemId, number>>>({});
+  const [escort, setEscort] = useState<string[]>([]);
+  const mine = playerCaravans(state);
+  const dest = dests.includes(to) ? to : '';
+  const q = dest ? charterQuote(state, dest) : undefined;
+  const guards = escortCandidates(state);
+  const lines = q?.lines ?? [];
+  const n = (it: ItemId) => Math.max(0, Math.floor(order[it] ?? 0));
+  const weight = lines.reduce((t, l) => t + n(l.item) * l.weight, 0);
+  const goods = lines.reduce((t, l) => t + n(l.item) * l.buy, 0);
+  const hoped = lines.reduce((t, l) => t + Math.min(n(l.item), l.demand) * l.sale, 0);
+  const fees = q ? q.fees.cart + q.fees.carter : 0;
+  const set = (it: ItemId, v: number) => setOrder(o => ({ ...o, [it]: Math.max(0, Math.floor(v || 0)) }));
+  const room = (l: { item: ItemId; weight: number; avail: number; demand: number }) =>
+    Math.max(0, Math.min(l.avail, l.demand, Math.floor((CARAVAN_CAPACITY - weight + n(l.item) * l.weight) / l.weight)));
+  return (
+    <>
+      <h4>Charrettes</h4>
+      {mine.map(cv => (
+        <div key={cv.id} className="card-line"><div>
+          <b>{cv.returning ? `Retour vers ${state.settlements[cv.to].name}` : `Vers ${state.settlements[cv.to].name}`}</b> · arrivée {formatClock(cv.arriveTime)}{Math.floor(cv.arriveTime / 1440) > Math.floor(state.time / 1440) ? ' (demain ou plus tard)' : ''}
+          <div className="muted small">Menée par {fullName(state.characters[cv.merchantId])}{cv.escortIds?.length ? `, escortée par ${cv.escortIds.map(id => state.characters[id]?.firstName).join(', ')}` : ', sans escorte'} · {inventoryText(cv.cargo, ITEMS) || 'à vide'}</div>
+        </div></div>
+      ))}
+      {!from && <p className="muted small">Rends-toi dans une localité pour affréter une charrette.</p>}
+      {from && (
+        <details className="founding">
+          <summary className="muted small">Affréter une charrette depuis {state.settlements[from].name}… <span className="muted">(achète ici, le charretier vend là-bas pour toi)</span></summary>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '6px 0', flexWrap: 'wrap' }}>
+            <span className="small">Destination</span>
+            <select value={dest} onChange={e => { setTo(e.target.value); setOrder({}); }}>
+              <option value="">— choisir —</option>
+              {dests.map(id => <option key={id} value={id}>{state.settlements[id].name} ({roadPath(state, from, id)!.hours} h)</option>)}
+            </select>
+          </div>
+          {q && (<>
+            {lines.length === 0 && <p className="muted small">Rien de ce qui se vend ici ne trouve preneur là-bas.</p>}
+            {lines.length > 0 && (
+              <div className="table-scroll"><table className="shop prices">
+                <thead><tr><th>Bien</th><th>Achat</th><th>Là-bas</th><th>Marge</th><th>Débouché</th><th>Charger</th></tr></thead>
+                <tbody>{lines.map(l => (
+                  <tr key={l.item}>
+                    <td>{ITEM_ICON[l.item]} {ITEMS[l.item].plural}<div className="muted small">{l.avail} dispo · {l.weight} lb</div></td>
+                    <td className="num">{l.buy} d</td>
+                    <td className="num" title={l.known ? 'D’après ta dernière vente là-bas' : 'Estimation d’après le dernier relevé des prix (avec retard)'}>{l.known ? '' : '≈ '}{l.sale} d</td>
+                    <td className={`num ${l.margin > 0 ? 'ok' : 'ko'}`}>{l.margin > 0 ? '+' : ''}{l.margin}</td>
+                    <td>{l.demand}</td>
+                    <td><div className="row-actions">
+                      <input type="number" min={0} max={l.avail} value={n(l.item) || ''} placeholder="0" style={{ width: 52 }} onChange={e => set(l.item, Number(e.target.value))} />
+                      <button className="btn sm ghost" onClick={() => set(l.item, room(l))}>max</button>
+                    </div></td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+            )}
+            <p className="muted small">La marge déduit le transport ; le débouché est ce que les acheteurs de là-bas devraient prendre — au-delà, les invendus reviennent avec la charrette et sont déposés dans ton coffre.</p>
+            {guards.length > 0 && (
+              <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '4px 0' }}>
+                <span>Escorte :</span>
+                {guards.map(g => (
+                  <label key={g.id}><input type="checkbox" checked={escort.includes(g.id)} onChange={e => setEscort(x => e.target.checked ? [...x, g.id] : x.filter(id => id !== g.id))} /> {g.firstName}</label>
+                ))}
+              </div>
+            )}
+            {guards.length === 0 && retinue(state, p).length === 0 && <p className="muted small">Sans hommes d’armes, la charrette part sans escorte : les brigands en profitent plus volontiers.</p>}
+            <div className="card-line">
+              <div className="small">Poids <b className={weight > CARAVAN_CAPACITY ? 'ko' : ''}>{weight}/{CARAVAN_CAPACITY} lb</b> · marchandise {goods} d · charrette {q.fees.cart} d · charretier {q.fees.carter} d<div className="muted small">Total {goods + fees} d · ventes espérées ≈ {hoped} d · {q.hours} h de route</div></div>
+              <button className="btn sm" disabled={!!state.gameOver || goods === 0 || weight > CARAVAN_CAPACITY || p.money < goods + fees}
+                onClick={() => { act(s => charterCaravan(s, dest, order, escort.filter(id => guards.some(g => g.id === id)))); setOrder({}); setEscort([]); }}>Affréter</button>
+            </div>
+          </>)}
+        </details>
+      )}
+    </>
   );
 }
 
