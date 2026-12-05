@@ -1262,6 +1262,24 @@ Mesure de C12 sur 6 mondes : le joueur vit 6 semaines, fonde une boulangerie, pu
 sans la règle. Le coût pour la bourse du joueur est d'environ 440 d par monde sur ces 8 semaines. Dans un
 bourg où le pain est déjà bien servi, la boutique reste souvent sans ouvrier : c'est le marché, pas un bug.
 
+## Playtest du 5 décembre, quatrième boucle — le casseur sur téléphone (390 × 844)
+
+On joue au doigt sur un écran de téléphone : prénom vidé, prénom à rallonge, tous les atouts, âge maximal,
+double-clics, rechargements, et une nouvelle partie lancée en pleine partie.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C13 | Prénom vide : « Commencer » est grisé sans dire pourquoi, et le clic ne fait rien | 3 | Un message sous le bouton dit ce qui manque (prénom, nom, ou les deux), ou propose « Au hasard » | corrigé et vérifié en jeu |
+| C14 | Un double-clic sur la carte surlignait en bleu le nom du lieu | 4 | Le texte de la carte n'est plus sélectionnable | corrigé et vérifié en jeu |
+| C15 | Sur téléphone, la confirmation de « Nouvelle partie » apparaissait sous le bas de l'écran : le clic semblait sans effet | 3 | La fenêtre défile jusqu'à la confirmation | corrigé et vérifié en jeu |
+| C16 | Les notifications passaient au-dessus des fenêtres et cachaient le lien « Annuler » | 4 | Les notifications passent sous les fenêtres, qui affichent déjà leurs propres résultats | corrigé et vérifié en jeu |
+
+Ce qui tient bien : un double-clic ne déplace qu'une fois, un prénom trop long est coupé proprement, la
+partie survit aux rechargements, et la nouvelle partie demande une confirmation.
+
+Reste ouvert sur téléphone : la barre du haut occupe près de 40 % de l'écran, et les lieux de la carte sont
+petits sous le doigt. Une barre compacte pour téléphone serait un chantier à part.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

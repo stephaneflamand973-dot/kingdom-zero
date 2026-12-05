@@ -121,7 +121,7 @@ export function SaveMenu({ game, onClose }: { game: Game; onClose: () => void })
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => e.target.files?.[0] && doImport(e.target.files[0])} />
           {!confirmNew
             ? <button className="btn danger" onClick={() => setConfirmNew(true)}>Nouvelle partie</button>
-            : <button className="btn danger" onClick={() => { setCreating(true); onClose(); }}>Confirmer : créer un nouveau personnage</button>}
+            : <button className="btn danger" ref={el => el?.scrollIntoView({ block: 'center', behavior: 'smooth' })} onClick={() => { setCreating(true); onClose(); }}>Confirmer : créer un nouveau personnage</button>}
         </div>
         {confirmNew && <p className="muted small">La partie en cours non sauvegardée sera perdue. <button className="link" onClick={() => setConfirmNew(false)}>Annuler</button></p>}
         {exported && <textarea id="export-save" className="export-box" readOnly value={exported} onFocus={e => e.currentTarget.select()} />}

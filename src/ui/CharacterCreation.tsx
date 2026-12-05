@@ -62,6 +62,7 @@ export function CharacterCreation({ game, canCancel, onLoad }: { game: Game; can
           <button className="btn ghost" onClick={random}>Au hasard</button>
           <button className="btn" disabled={!firstName.trim() || !lastName.trim()} onClick={start}>Commencer</button>
         </div>
+        {(!firstName.trim() || !lastName.trim()) && <p className="warn small" role="status">Il te faut un {!firstName.trim() ? 'prénom' : 'nom'}{!firstName.trim() && !lastName.trim() ? ' et un nom' : ''} pour commencer (ou « Au hasard »).</p>}
       </div>
     </div>
   );

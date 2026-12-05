@@ -108,7 +108,7 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 
 /* ── Carte ───────────────────────────── */
 .map-wrap { position: relative; border-radius: var(--radius); overflow: hidden; border: 3px solid #5d4428; box-shadow: var(--shadow), 0 0 0 1px #1a120c; background: #e8d9b5; }
-.village-map { display: block; width: 100%; height: auto; }
+.village-map { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; } /* un double-clic ne surligne plus les noms (playtest C14) */
 .map-title { font-family: var(--display); font-size: 34px; fill: #5a4026; letter-spacing: .14em; opacity: .75; }
 .loc { cursor: pointer; }
 .loc-disc { fill: #f3e6c4; stroke: #6b5434; stroke-width: 2.5; transition: fill .2s; }
@@ -369,7 +369,7 @@ kbd { font-family: var(--serif); background: var(--wood-3); border: 1px solid va
 .incident-list { list-style: none; padding: 0; display: grid; gap: 8px; }
 .incident-list li { padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 8px; }
 
-.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 40; /* sous les fenêtres, qui ont leur propre retour (playtest C16) */ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
 .toast { pointer-events: none; position: relative; padding: 10px 34px 10px 14px; border-radius: 10px; background: linear-gradient(180deg, #f1e5c9, #e2d1ab); color: var(--ink); box-shadow: var(--shadow); border-left: 5px solid var(--gold); animation: toast-in .35s cubic-bezier(.2,.8,.3,1.2); }
 .toast.good { border-left-color: #557a45; }
 .toast.bad { border-left-color: var(--crimson); }
