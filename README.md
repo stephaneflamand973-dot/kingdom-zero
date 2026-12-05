@@ -1582,7 +1582,7 @@ Même partie : Jeanne signe comme compagnon au Fournil de Perrine (l'atout « Fi
 |---|---|---|---|---|
 | C74 | L'onglet Affaires disait « une maison s'achète auprès de l'intendance » : on cherchait l'intendant, alors que les maisons se louent et s'achètent sur place (Chaumières, Rue des Drapiers…) | 3 | « Une chambre se loue à l'auberge ; une maison (chaumières, ruelles) se loue ou s'achète sur place : chaque logement libre s'affiche dans son lieu, avec « Louer » et « Acheter ». » | corrigé et vérifié en jeu |
 
-Vu et clair : la progression de compagnon vers maître (« Artisanat 24/45 · semaines satisfaisantes 0/4 », revue du lundi). Observé, non changé : les grades d'atelier (Apprenti, Compagnon, Maître, Contremaître) restent au masculin pour une joueuse ; « maîtresse » ou « compagnonne » sont un choix de ton à faire.
+Vu et clair : la progression de compagnon vers maître (« Artisanat 24/45 · semaines satisfaisantes 0/4 », revue du lundi). Observé, non changé : les grades d'atelier (Apprenti, Compagnon, Maître, Contremaître) restent au masculin pour une joueuse ; décision de Stéphane : on les garde ainsi.
 
 ## Économie — le joueur ne thésaurise plus la monnaie du royaume (C75)
 
