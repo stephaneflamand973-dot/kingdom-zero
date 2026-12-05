@@ -239,6 +239,9 @@ h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color:
 .trait { font-size: .75rem; border: 1px solid #a88a5c; border-radius: 99px; padding: 1px 8px; color: #5a3e22; }
 .trait.mood { background: #4a2a14; color: #f1e4c6; border-color: #4a2a14; }
 .greeting { font-style: italic; font-size: 1.12rem; margin: 14px 0; color: #3b2412; }
+.modal.dialog .greeting { position: sticky; top: -22px; z-index: 2; height: 5.4em; overflow: auto; padding: 8px 10px; margin: 8px 0; border-radius: 8px; background: #ecdcb6; box-shadow: 0 6px 8px -6px rgba(74,42,20,.35); font-size: 1rem; } /* bandeau fixe : résultat toujours visible (playtest C49) */
+.modal.dialog .dialog-head h2 { padding-right: 26px; } /* le × ne mord plus sur un long nom (playtest C50) */
+.modal.dialog .greeting.said { font-style: normal; background: #4a2a14; color: #f1e4c6; }
 .rel-box { background: rgba(255,255,255,.35); border: 1px solid #c4ab7c; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .relbar { display: grid; grid-template-columns: 80px 1fr 40px; align-items: center; gap: 8px; font-size: .88rem; }
 .relbar b { text-align: right; }

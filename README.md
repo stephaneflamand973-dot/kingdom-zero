@@ -1432,6 +1432,15 @@ Même partie, à Valcendre : objectif « Dormir sous son propre toit », locatio
 À proposer, sans rien changer : pouvoir saisir soi-même un recherché croisé en ville (combat contre lui,
 prime à la clé, avec le risque d'être blessé). C'est une nouvelle action, donc une décision de design.
 
+## Playtest du 5 décembre, dix-neuvième boucle — faire la cour
+
+Même partie : objectif « Fonder un foyer », cour faite à Perrine Fournier, amie de longue date.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C49 | Régression de C38 : la fenêtre de dialogue remontait vers le résultat après chaque geste, et le 2e tapotement d'un lot de « Faire la cour » tombait sur « Demander de l'aide » | 2 | Plus de défilement. Le résultat prend la place du salut, dans un bandeau de hauteur fixe collé en haut de la fenêtre : on le voit où qu'on soit, et les boutons restent en place. Rejoué : 3 × « Faire la cour » au même endroit, attirance 10 → 41, sans fausse manœuvre | corrigé et vérifié en jeu |
+| C50 | Le bouton × de la fenêtre de dialogue mordait sur un long nom (« Perrine Fournier ») | 4 | Le titre garde une marge pour le × | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
