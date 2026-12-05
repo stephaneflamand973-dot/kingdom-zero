@@ -1,4 +1,4 @@
-import { BOUT_LOSS, encounterAction, fighterOf, fullName, GEAR, type EncounterChoice } from '../engine';
+import { BOUT_LOSS, encounterAction, fighterOf, fullName, GEAR, stanceTendency, type EncounterChoice } from '../engine';
 import { Crest } from './icons';
 import type { Game } from './useGame';
 import { useModal } from './a11y';
@@ -59,7 +59,7 @@ export function EncounterModal({ game }: { game: Game }) {
             return (
               <div key={id} className={`fighter ${hp <= 0 ? 'down' : ''}`}>
                 <Crest id={id} initials={e.kind === 'bandits' ? '?' : c.firstName[0] + c.lastName[0]} size={40} />
-                <div><b>{e.kind === 'bandits' ? 'Brigand masqué' : fullName(c)}</b>{e.kind === 'duel' && <span className="small muted"> · combat {c.skills.combat}</span>}<div className="hpbar foe"><div style={{ width: `${Math.max(0, hp)}%` }} /></div><span className="small">{hp} PV</span></div>
+                <div><b>{e.kind === 'bandits' ? 'Brigand masqué' : fullName(c)}</b>{e.kind === 'duel' && <span className="small muted"> · combat {c.skills.combat}<div>{stanceTendency(c)}</div></span>}<div className="hpbar foe"><div style={{ width: `${Math.max(0, hp)}%` }} /></div><span className="small">{hp} PV</span></div>
               </div>
             );
           })}

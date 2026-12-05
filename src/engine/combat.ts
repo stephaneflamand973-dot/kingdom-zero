@@ -108,3 +108,38 @@ export function applyStance(state: GameState, f: Fighter, c: Character, stance: 
     else { f.holds = true; f.guard = -0.1; log.push(`La feinte de ${f.name} est éventée.`); }
   }
 }
+
+/**
+ * La posture d'un PNJ pour ce tour : selon son tempérament et la tournure de l'assaut.
+ * Le coléreux et celui qui est mené cherchent le coup puissant, le prudent et celui qui mène se couvrent,
+ * l'agile et le rusé tentent la feinte. Une part de hasard reste : un champion n'est jamais tout à fait prévisible.
+ */
+export function npcStance(state: GameState, c: Character, behind: number): Stance {
+  const t = (id: string) => c.traits.includes(id as never);
+  const w: [Stance, number][] = [
+    ['fight', 1.2],
+    ['strike', 0.25 + (t('colerique') ? 0.7 : 0) + (behind > 8 ? 0.6 : 0) + c.attributes.force / 25],
+    ['guard', 0.2 + (t('prudent') ? 0.7 : 0) + (behind < -8 ? 0.6 : 0) + c.attributes.endurance / 30],
+    ['feint', Math.max(0.05, (c.attributes.agilite + c.attributes.intelligence - 10) * 0.06 + c.skills.combat / 250)],
+  ];
+  let r = rand(state) * w.reduce((a, [, x]) => a + x, 0);
+  for (const [k, x] of w) { if ((r -= x) < 0) return k; }
+  return 'fight';
+}
+
+/** Remet un combattant en posture neutre avant le tour suivant. */
+export function clearStance(f: Fighter): void { f.hitMod = undefined; f.dmgMul = undefined; f.guard = undefined; f.holds = undefined; }
+
+export const STANCE_SHOWN: Record<Stance, string> = {
+  fight: 'engage l’échange', strike: 'arme un coup puissant', guard: 'se met en garde', feint: 'tente une feinte',
+};
+
+/** Ce qu'on sait du jeu d'un adversaire en le regardant (tempérament, gabarit, finesse). */
+export function stanceTendency(c: Character): string {
+  const out: string[] = [];
+  if (c.traits.includes('colerique')) out.push('sanguin, cherche le coup puissant');
+  if (c.traits.includes('prudent')) out.push('prudent, se couvre volontiers');
+  if (c.attributes.agilite + c.attributes.intelligence >= 14) out.push('vif, aime feinter');
+  if (!out.length && c.attributes.force >= 7) out.push('puissant, frappe fort quand il est mené');
+  return out.length ? out.join(' ; ') : 'jeu franc, sans détour';
+}

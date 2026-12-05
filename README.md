@@ -1036,6 +1036,36 @@ Les changements :
   - dans le navigateur, sur la sauvegarde de référence : vers Clairmarché, 36 boisseaux de grain, 12 miches et
     2 outils, pour 465 d de ventes espérées contre 349 d engagés.
 
+## Phase 15 — les PNJ choisissent leur posture en lice (septième étape)
+
+Jusqu'ici, seul le joueur choisissait sa posture (frapper, coup puissant, parer, feinter). Ses adversaires
+échangeaient des coups sans jamais varier.
+
+- **Chaque PNJ choisit sa posture à chaque tour**, en lice comme entre deux PNJ :
+  - le coléreux et celui qui est mené de plus de 8 points cherchent le coup puissant ;
+  - le prudent et celui qui mène se couvrent ;
+  - l'agile et le rusé tentent la feinte.
+
+  Une part de hasard reste : même au calme, chacune des quatre postures sort.
+- **L'adversaire du joueur montre sa posture** dans le récit de l'assaut (« Gaucher se met en garde. »).
+- **Sa carte dit son jeu** : « sanguin, cherche le coup puissant », « prudent, se couvre volontiers », « vif, aime
+  feinter », « jeu franc, sans détour ». Au joueur de lire son adversaire.
+- **Mesure, honnête** : la part de tournois gagnés par le champion le plus titré de chaque monde ne change pas.
+  Elle est de 33 % en moyenne sur 6 mondes et 16 ans, avant comme après (25 à 43 % selon le monde). Les
+  meilleurs restent les meilleurs : les postures rendent les assauts lisibles et variés, sans redistribuer les
+  titres.
+- **Un test fragile réparé** : « un maître fait plus d'argent qu'un novice » se mesurait sur 3 mondes, avec un
+  seuil de ×1,3. Or l'écart va de ×0,7 à ×2,6 selon le monde, et vaut ×1,30 en moyenne sur 9 mondes. Le
+  moindre changement du hasard le faisait basculer. Il mesure maintenant 9 mondes, avec un seuil de ×1,15.
+- **Vérifié** :
+  - 225 tests, dont 2 nouveaux : le tempérament oriente la posture, et l'adversaire montre la sienne ;
+  - 16 ans sur 6 mondes, sans mort de faim, avec un argent et une intégrité exacts. Les guerres sont entre 6 et
+    11 : le hasard a changé de fil, et le monde 99 passe de 5 à 11 guerres. À surveiller.
+  - un fuzz de 4 333 jours, avec des comptes exacts ;
+  - les anciennes sauvegardes se chargent ;
+  - dans le navigateur, un assaut contre Gaucher Delaval : sa carte affiche « jeu franc, sans détour », et le
+    récit « Gaucher se met en garde. ».
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -1102,8 +1132,8 @@ moteur restera l'autorité sur les faits).
   qualité à l'oreille.
 - Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). Avec quatre
   maisons nobles, les guerres étaient trop fréquentes : 5 à 9 en 16 ans depuis les périodes de repos.
-- Les tournois couronnent souvent les deux mêmes rivaux, les gardes les mieux équipés de la région. Les PNJ
-  n'utilisent pas de postures : seul le joueur choisit sa manière de se battre.
+- Les tournois couronnent souvent les deux mêmes rivaux, les gardes les mieux équipés de la région : le
+  champion le plus titré gagne un tiers des tournois. Les postures des PNJ n'y ont rien changé.
 - Le joueur ne tient audience que dans ses propres terres. Un conseiller pèse toujours sur l'impôt d'un
   seigneur PNJ par ses requêtes.
 - Carrière : seul le joueur a des grades (les PNJ gardent un salaire unique par atelier). Un joueur qui

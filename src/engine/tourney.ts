@@ -7,7 +7,7 @@
 // Le prix vient réellement du trésor de la maison et des droits d'inscription.
 // ─────────────────────────────────────────────────────────────
 import { finish, guard } from './kernel';
-import { applyStance, exchange, fighterOf, type Fighter, type Stance } from './combat';
+import { applyStance, clearStance, exchange, fighterOf, npcStance, STANCE_SHOWN, type Fighter, type Stance } from './combat';
 import { P, transferMoney } from './economy';
 import { chronicle, logEvent } from './events';
 import { GEAR, wearGear } from './gear';
@@ -107,6 +107,10 @@ function npcBout(state: GameState, aId: string, bId: string): [string, string] {
   const fa = courteous(a), fb = courteous(b);
   const a0 = fa.hp, b0 = fb.hp;
   for (let r = 0; r < 6; r++) {
+    // chacun choisit sa posture d'après son tempérament et l'assaut (phase 15)
+    clearStance(fa); clearStance(fb);
+    applyStance(state, fa, a, npcStance(state, a, (a0 - fa.hp) - (b0 - fb.hp)), [b], []);
+    applyStance(state, fb, b, npcStance(state, b, (b0 - fb.hp) - (a0 - fa.hp)), [a], []);
     exchange(state, [fa], [fb], []);
     if (a0 - fa.hp >= BOUT_LOSS || b0 - fb.hp >= BOUT_LOSS || fa.hp <= 15 || fb.hp <= 15) break;
   }
@@ -245,6 +249,11 @@ export function boutAction(state: GameState, choice: Stance | 'surrender'): Acti
     const pf = courteous(p), of = { ...courteous(opp), hp: e.hp[opp.id] ?? Math.round(opp.health) };
     const hp0 = pf.hp;
     applyStance(state, pf, p, choice, [opp], log);
+    // l'adversaire choisit aussi sa posture : il la montre en garde, à toi de la lire au tour suivant
+    const lossO0 = (e.duelStart?.[opp.id] ?? 100) - of.hp, lossP0 = (e.duelStart?.[p.id] ?? 100) - pf.hp;
+    const os = npcStance(state, opp, lossO0 - lossP0);
+    if (os !== 'fight') log.push(`${opp.firstName} ${STANCE_SHOWN[os]}.`);
+    applyStance(state, of, opp, os, [p], log);
     exchange(state, [pf], [of], log);
     p.health = clamp(Math.max(pf.hp, 5), 0, 100); // on ne meurt pas en lice
     e.hp[opp.id] = Math.max(of.hp, 5);
