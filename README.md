@@ -1240,7 +1240,7 @@ Profil *pressé* : on enchaîne « Vivre une semaine » trois fois, puis « Vivr
 | ID | Constat | Gravité | Correction | Statut |
 |---|---|---|---|---|
 | C6 | Des nouvelles sans rapport entre elles étaient regroupées « du même genre » sous le titre générique « Nouvelle » | 3 | Les titres génériques (Nouvelle, Fait majeur, C'est fait, Impossible) ne se regroupent plus | corrigé, testé, non revu en jeu |
-| C7 | En pilote automatique, on passe maître boulanger en 6 semaines et l'on a 1 500 d au jour 50 | 2 | Aucune correction : c'est une conséquence de la courbe d'expérience adoucie, retrouvée par dichotomie. La question est laissée au joueur (voir ci-dessous) | ouvert, décision à prendre |
+| C7 | En pilote automatique, on passe maître boulanger en 6 semaines et l'on a 1 500 d au jour 50 | 2 | Aucune correction : c'est une conséquence de la courbe d'expérience adoucie, retrouvée par dichotomie. Décision de Stéphane (5 décembre) : on garde ce rythme. Mesuré alors sur 5 mondes : maître en semaine 7, contremaître en semaine 12 ; exiger 12 et 24 semaines satisfaisantes aurait donné les semaines 13 et 25 | clos, rythme conservé |
 | C8 | Trinquer avec vingt inconnus bienveillants faisait tomber la réputation de « Apprécié » à « Ordinaire » | 3 | La réputation compte au moins dix avis : sous dix connaissances, les autres comptent comme neutres | corrigé et testé |
 
 **À décider :** veut-on revenir à un rythme proche de l'ancien (maître vers la semaine 12) ? Par exemple,
@@ -1604,7 +1604,7 @@ Décision de Stéphane : « il faut trouver une solution » au constat de la vin
 - **Salaires de grade** : la courbe suit son intention écrite (« à peu près le double entre le compagnon débutant et le contremaître ») ; elle triplait. Un contremaître de la boulangerie passe d'environ 15 à 11 d de l'heure ; un compagnon débutant ne change pas.
 - **Premier mois** : le joueur finit avec 270 à 500 d (au lieu de 430 à 780), moins que la caisse de son fournil dans 4 mondes sur 5.
 
-**Le cas du monde 42, élucidé** : à un an, la médiane « patron + caisse » y tombe à 132 d contre 250 d sans joueur, mais le total des patrons et de leurs caisses est le même (13 012 d contre 13 088 d) : l'argent s'est réparti autrement entre les affaires, les patrons ne sont pas plus pauvres. Les 2 017 d du joueur viennent surtout des salariés (−1 363 d) et des caisses (−1 072 d), les bourses des patrons montant de 996 d. La médiane seule trompait ; le total est la bonne mesure. La vitesse de carrière (contremaître en six mois, C7) reste une question à part.
+**Le cas du monde 42, élucidé** : à un an, la médiane « patron + caisse » y tombe à 132 d contre 250 d sans joueur, mais le total des patrons et de leurs caisses est le même (13 012 d contre 13 088 d) : l'argent s'est réparti autrement entre les affaires, les patrons ne sont pas plus pauvres. Les 2 017 d du joueur viennent surtout des salariés (−1 363 d) et des caisses (−1 072 d), les bourses des patrons montant de 996 d. La médiane seule trompait ; le total est la bonne mesure. La vitesse de carrière (C7) est conservée telle quelle, par décision de Stéphane.
 
 **Vérifié** : 257 tests (3 nouveaux), contrôles navigateur, ancienne sauvegarde, fuzz, 16 ans de simulation sur deux mondes sans famine ; en jeu, l'onglet Personnage et le récit du pilote (« Train de vie : aisé, à la mesure de ta bourse »).
 
