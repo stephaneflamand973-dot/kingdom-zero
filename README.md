@@ -1604,7 +1604,7 @@ Décision de Stéphane : « il faut trouver une solution » au constat de la vin
 - **Salaires de grade** : la courbe suit son intention écrite (« à peu près le double entre le compagnon débutant et le contremaître ») ; elle triplait. Un contremaître de la boulangerie passe d'environ 15 à 11 d de l'heure ; un compagnon débutant ne change pas.
 - **Premier mois** : le joueur finit avec 270 à 500 d (au lieu de 430 à 780), moins que la caisse de son fournil dans 4 mondes sur 5.
 
-**Limite** : sur un an, le monde 42 reste en dessous du témoin pour les patrons (132 d contre 250 d), alors que le joueur n'y détient que 9 % de la monnaie : l'écart ne vient plus de sa thésaurisation, et la cause n'est pas encore identifiée. La vitesse de carrière (contremaître en six mois, C7) reste une question à part.
+**Le cas du monde 42, élucidé** : à un an, la médiane « patron + caisse » y tombe à 132 d contre 250 d sans joueur, mais le total des patrons et de leurs caisses est le même (13 012 d contre 13 088 d) : l'argent s'est réparti autrement entre les affaires, les patrons ne sont pas plus pauvres. Les 2 017 d du joueur viennent surtout des salariés (−1 363 d) et des caisses (−1 072 d), les bourses des patrons montant de 996 d. La médiane seule trompait ; le total est la bonne mesure. La vitesse de carrière (contremaître en six mois, C7) reste une question à part.
 
 **Vérifié** : 257 tests (3 nouveaux), contrôles navigateur, ancienne sauvegarde, fuzz, 16 ans de simulation sur deux mondes sans famine ; en jeu, l'onglet Personnage et le récit du pilote (« Train de vie : aisé, à la mesure de ta bourse »).
 
