@@ -134,9 +134,16 @@ function LocalMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (
     const ang = Math.atan2(other.y - st.y, other.x - st.x);
     const x = 500 + Math.cos(ang) * 440, y = 320 + Math.sin(ang) * 270;
     let ex = Math.max(70, Math.min(930, x)), ey = Math.max(40, Math.min(600, y));
-    // écarte le panneau d'un lieu trop proche (étiquettes superposées)
-    const hits = (yy: number) => locs.some(l => Math.abs(l.x - ex) < 110 && Math.abs(l.y - yy) < 75);
-    if (hits(ey)) ey = [ey + 80, ey - 80, ey + 140, ey - 140].find(yy => yy >= 90 && yy <= 600 && !hits(yy)) ?? ey;
+    // écarte le panneau d'un lieu trop proche (étiquettes superposées) : on essaie de le glisser le long du bord,
+    // verticalement puis horizontalement (playtest C53 : « Vers Bois-Noir » restait sous le Bois de la Combe)
+    const hits = (xx: number, yy: number) => locs.some(l => Math.abs(l.x - xx) < 110 && Math.abs(l.y - yy) < 75);
+    if (hits(ex, ey)) {
+      const tries: [number, number][] = [];
+      for (const dy of [80, -80, 140, -140, 200, -200]) tries.push([ex, ey + dy]);
+      for (const dx of [130, -130, 220, -220]) for (const dy of [0, 80, -80]) tries.push([ex + dx, ey + dy]);
+      const ok = tries.find(([xx, yy]) => xx >= 70 && xx <= 930 && yy >= 40 && yy <= 600 && !hits(xx, yy) && !(xx < 360 && yy < 95)); // ni sur le titre de la carte
+      if (ok) [ex, ey] = ok;
+    }
     return { id: o, name: other.name, x: ex, y: ey, minutes: travelMinutes(state, p.locationId, other.squareId), squareId: other.squareId };
   });
   const good = st.infrastructure > 40;
@@ -186,7 +193,6 @@ function LocalMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (
               <circle r="30" className="loc-disc" />
               <circle r="30" className="loc-ring" />
               <g transform="translate(-17 -17)" className="loc-glyph"><LocationGlyph kind={loc.kind} size={34} /></g>
-              <text y="48" textAnchor="middle" className="loc-label">{loc.name}</text>
               {occupants.slice(0, 12).map((c, i) => {
                 const ang = -Math.PI / 2 + (i - (Math.min(occupants.length, 12) - 1) / 2) * 0.34;
                 return <circle key={c.id} cx={Math.cos(ang) * 39} cy={Math.sin(ang) * 39} r="5" fill={ACTIVITY_COLOR[c.activity.kind]} stroke="#2a1c10" strokeWidth="1.2"><title>{`${fullName(c)} — ${c.activity.note ?? c.activity.kind}`}</title></circle>;
@@ -201,6 +207,11 @@ function LocalMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (
             <g className="player-pin"><path d="M0 0 L-9 -16 A10 10 0 1 1 9 -16 Z" fill="#a8322d" stroke="#f3e6c4" strokeWidth="2" /><circle cy="-19" r="4" fill="#f3e6c4" /></g>
           </g>;
         })()}
+        {/* les noms par-dessus disques et pion : l'épingle de la Place cachait la fin de « Sanglier Gris » (playtest C54) */}
+        {locs.map(loc => (
+          <text key={`n-${loc.id}`} x={loc.x} y={loc.y + 48} textAnchor="middle" className="loc-label" aria-hidden="true"
+            onClick={() => (p.locationId === loc.id ? onSelect(loc.id) : onTravel(loc.id))}>{loc.name}</text>
+        ))}
         <g transform="translate(940 580)" opacity="0.7">
           <circle r="26" fill="none" stroke="#6b5434" strokeWidth="1.5" />
           <path d="M0 -24 L5 0 L0 24 L-5 0 Z" fill="#6b5434" /><path d="M-24 0 L0 -5 L24 0 L0 5 Z" fill="#8a6d45" />

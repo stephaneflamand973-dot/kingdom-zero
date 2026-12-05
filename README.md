@@ -1454,6 +1454,15 @@ Point fort : la cour se fait en quelques gestes (attirance 10 → 41 → 73), la
 affichés) et le foyer commun est proposé au coucher. Simulations de 16 ans (graines 1234 et 42) inchangées :
 faim 0, intégrité 0, argent 0.
 
+## Playtest du 5 décembre, vingt et unième boucle — la carte, vue par une débutante
+
+Profil débutant, sur ordinateur (1280 × 720), partie neuve.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C53 | Le panneau « Vers Bois-Noir » passait sous le Bois de la Combe ; à Port-Morin, deux panneaux chevauchaient l'Oseraie et le Château | 3 | Un panneau gêné glisse le long du bord, verticalement puis horizontalement, sans couvrir un lieu ni le titre de la carte. Vérifié par script sur les six localités (plus aucun chevauchement) | corrigé et vérifié en jeu (Valcendre) |
+| C54 | Sur la carte, l'épingle du joueur à la Place du Puits cachait la fin de « Auberge du Sanglier Gris » | 4 | Les noms des lieux sont dessinés par-dessus les disques et l'épingle (et restent cliquables) | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
