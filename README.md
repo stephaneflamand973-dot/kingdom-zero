@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 214 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 218 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -883,8 +883,42 @@ Les écarts de prix entre localités deviennent une affaire pour le joueur. Dans
   - 4 simulations de 16 ans, identiques à la version précédente ;
   - les 7 anciennes sauvegardes de référence se chargent avec un bilan de 0 ;
   - un essai dans le navigateur : devis, « max », affrètement, carte de la charrette en route.
-- **Pas encore fait** : mener soi-même la charrette, charger les biens de sa besace ou de son coffre, les contrats
-  de livraison, et les tournées régulières confiées à l'intendant.
+
+## Phase 15 — tes biens, tes tournées, ta charrette (troisième étape)
+
+- **Charger tes propres biens** : dans le formulaire d'affrètement, un second tableau, « Tes biens », liste ce que
+  tu as dans ta besace et dans les coffres de tes logis du lieu. Seuls apparaissent les biens que la destination
+  achète, avec le prix espéré et le débouché. Tu ne paies que les frais de charrette et de charretier.
+  C'est le débouché naturel d'un fief ou d'un atelier qui produit plus que son village n'achète.
+- **Les tournées confiées à l'intendant** : coche « Répéter chaque … à 7 h ». La charrette part tout de suite,
+  puis chaque semaine le même jour, sans toi et payée de ta bourse.
+  - Les quantités sont réduites à ce qui est en vente, au débouché, au poids, à ton argent et à ce que contient ton
+    coffre du lieu de départ. Ta besace n'est pas utilisée, puisque tu peux être ailleurs.
+  - S'il n'y a rien à charger, pas de charretier ou pas assez d'argent, la tournée ne part pas cette semaine et tu
+    en es averti.
+  - Chaque tournée affiche son nombre de voyages et son bilan cumulé (ventes moins sommes engagées). Tu peux
+    l'arrêter à tout moment ; les charrettes déjà en route finissent leur voyage.
+  - Trois tournées au plus, sans escorte : les hommes d'armes suivent leur capitaine.
+- **Mener toi-même une charrette** : « Louer » dans la section Charrettes. L'intendance te loue une charrette et sa
+  mule pour 6 d par jour, prélevés chaque matin. Ta charge augmente de 90 livres : tu achètes ici et tu vends
+  ailleurs toi-même.
+  - Une charrette chargée, plus de 40 livres, se voit de loin : le risque d'embuscade est multiplié par 1,5.
+    Si tu te rends, ou si tu ne peux pas payer toute la rançon, les brigands prennent la moitié de ta charge.
+  - Tu la rends dans n'importe quelle localité, à condition de pouvoir porter seul ce qui reste.
+  - Faute de pouvoir payer une journée, l'intendance la reprend et garde ce que tu ne peux pas porter, les biens
+    les plus lourds d'abord.
+- **Un défaut trouvé par le fuzz, et corrigé** : depuis une route (pendant une embuscade, par exemple), louer une
+  charrette faisait planter le jeu, car une route n'appartient à aucune localité. Toutes les actions de charrette
+  vérifient désormais que tu es dans une localité.
+- **Vérifié** :
+  - 4 tests de plus : biens du joueur, tournée sur trois semaines, location et saisie, actions depuis une route ;
+  - un fuzz de 4 648 jours simulés : 381 affrètements, 147 tournées et 170 locations réussis, comptes exacts ;
+  - 2 simulations de 16 ans, identiques à la version précédente ;
+  - les 7 anciennes sauvegardes se chargent avec un bilan de 0 ;
+  - un essai dans le navigateur : charge de 60 à 150 livres avec la charrette louée, retour à 60 en la rendant,
+    tournée établie avec son premier départ.
+- **Pas encore fait** : les contrats de livraison (une échoppe commande une quantité à livrer dans une autre
+  localité, à prix convenu).
 
 ## Playtests
 
@@ -931,15 +965,13 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   des enfants (cela découle de leurs relations), ni à transmettre un métier à leurs enfants.
 - Le monde de départ compte plus d'hommes que de femmes jeunes : peu de foyers peuvent avoir des enfants
   au début ; les jeunes ménages qui s'installent rééquilibrent peu à peu.
-- Le joueur affrète des charrettes (phase 15), mais ne peut pas encore les mener lui-même ni y charger ses propres
-  biens.
 - Les PNJ peuvent fonder une affaire, mais les conditions (épargne, pénurie locale) sont rarement réunies :
   aucune fondation spontanée sur les simulations de référence.
 - Niveaux de détail : les 50 à 65 habitants sont tous simulés finement à l’heure (17 à 30 ms par jour simulé,
   mesuré sur 16 ans) ; une simulation allégée des localités lointaines viendra avec une carte plus vaste.
 
 ### Prévu (phases suivantes)
-Contrats de livraison et tournées de charrettes confiées à l'intendant (phase 15, suite) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
+Contrats de livraison entre localités (phase 15, suite) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
 moteur restera l'autorité sur les faits).
 
 ### Limites connues

@@ -16,8 +16,9 @@ export function weightOf(inv: Inventory): number {
   return w;
 }
 
+export const CART_CAPACITY = 90; // une charrette louée (phase 15)
 export function carryCapacity(c: Character): number {
-  return 40 + c.attributes.force * 4;
+  return 40 + c.attributes.force * 4 + (c.cart ? CART_CAPACITY : 0);
 }
 
 /** Prix connus d'une localité : dernier relevé hebdomadaire, à défaut l'état du jour (début de partie). */
@@ -141,14 +142,14 @@ function buyProvisions(state: GameState, m: Character, settlementId: string, hou
   if (seller) trade(state, P.c(m.id), P.b(seller.id), 'bread', need, askPrice(state, seller, 'bread'));
 }
 
-export function depart(state: GameState, m: Character, from: string, to: string, hours: number, cargo: Inventory, cost: number, returning: boolean, owner?: { ownerId: string; escortIds: string[] }): Caravan {
+export function depart(state: GameState, m: Character, from: string, to: string, hours: number, cargo: Inventory, cost: number, returning: boolean, owner?: { ownerId: string; escortIds: string[]; routeId?: string }): Caravan {
   const path = roadPath(state, from, to)!;
   buyProvisions(state, m, from, hours);
   const cv: Caravan = {
     id: newId(state, 'v'), merchantId: m.id, from, to, cargo, cost, departTime: state.time,
     arriveTime: state.time + hours * 60, status: 'en_route', returning,
   };
-  if (owner) { cv.ownerId = owner.ownerId; cv.escortIds = owner.escortIds.slice(); }
+  if (owner) { cv.ownerId = owner.ownerId; cv.escortIds = owner.escortIds.slice(); if (owner.routeId) cv.routeId = owner.routeId; }
   state.caravans.push(cv);
   m.locationId = path.roads[0].locationId;
   m.activity = { kind: 'travel', locationId: m.locationId, since: state.time, until: cv.arriveTime, targetId: state.settlements[to].squareId,
@@ -280,6 +281,8 @@ function charterArrives(state: GameState, cv: Caravan): void {
   const revenue = owner.alive ? sellCargo(state, cv, cv.to, P.c(owner.id)) : 0;
   const profit = revenue - cv.cost;
   const left = cargoText(cv.cargo);
+  const route = cv.routeId ? state.tradeRoutes?.find(r => r.id === cv.routeId) : undefined;
+  if (route) route.profit += profit;
   logEvent(state, {
     type: 'caravan', actorId: d.id, targetId: owner.id, locationId: dest.squareId, importance: 3,
     text: left
@@ -290,5 +293,5 @@ function charterArrives(state: GameState, cv: Caravan): void {
   const path = roadPath(state, cv.to, cv.from)!;
   const back: Inventory = {};
   for (const it of ITEM_IDS) if (qty(cv.cargo, it)) { addItem(back, it, qty(cv.cargo, it)); delete cv.cargo[it]; }
-  depart(state, d, cv.to, cv.from, path.hours, back, 0, true, { ownerId: owner.id, escortIds: escorts.map(e => e.id) });
+  depart(state, d, cv.to, cv.from, path.hours, back, 0, true, { ownerId: owner.id, escortIds: escorts.map(e => e.id), routeId: cv.routeId });
 }

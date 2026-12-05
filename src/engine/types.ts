@@ -103,6 +103,7 @@ export interface Character {
   perks?: PerkId[];
   gear?: Partial<Record<GearSlot, { id: GearId; wear: number }>>; // armes et armures (phase 10)
   captainId?: string;      // homme d'armes au service de ce capitaine (phase 11)
+  cart?: boolean;          // le joueur mène une charrette louée (phase 15) : sa charge augmente
   lifestyle?: Lifestyle;   // train de vie du joueur (phase 10)        // atouts de départ du joueur (phase 9)
   goal: Goal;
   relations: Record<string, Relation>;
@@ -400,6 +401,18 @@ export interface Caravan {
   ambushed?: boolean;            // déjà attaquée pendant ce trajet (phase 4)
   ownerId?: string;              // caravane affrétée par le joueur (phase 15) : merchantId est alors le charretier
   escortIds?: string[];          // hommes d'armes du joueur qui accompagnent le convoi
+  routeId?: string;              // lancée par une tournée (phase 15)
+}
+
+/** Tournée hebdomadaire d'une charrette du joueur, menée sans lui (phase 15). */
+export interface TradeRoute {
+  id: string;
+  from: string; to: string;
+  order: Partial<Record<ItemId, number>>; // achats voulus (réduits au disponible et au débouché)
+  own?: Partial<Record<ItemId, number>>;  // biens pris dans le coffre du joueur au départ
+  weekday: number;                        // jour de départ (0 = lundi), à 7 h
+  lastDay?: number;                       // dernier jour où la tournée a été lancée ou tentée
+  runs: number; profit: number;           // voyages lancés, et bilan cumulé (ventes moins sommes engagées)
 }
 
 /** Logement : à louer ou à vendre, avec un coffre. */
@@ -463,6 +476,7 @@ export interface GameState {
   priceBook: Record<string, PriceRecord>;
   /** Mémoire des marchands : prix unitaire réellement obtenu, par marchand, destination et bien. */
   tradeMemory: Record<string, number>;
+  tradeRoutes?: TradeRoute[];   // tournées de charrettes confiées à l'intendant (phase 15)
   ledger: Ledger;
   history: DailySnapshot[];
   stats: { ticks: number; trades: number; npcActions: number };

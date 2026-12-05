@@ -3,6 +3,7 @@
 // requêtes auprès des seigneurs, service dans la garnison, dénonciations.
 // ─────────────────────────────────────────────────────────────
 import { advanceTime, finish, guard, killCharacter, registerTravel } from './kernel';
+import { weightOf } from './trade';
 import { applyStance, applyWounds, exchange, fighterOf, type Fighter, type Stance } from './combat';
 import { boutAction } from './tourney';
 import { commandBonus } from './mastery';
@@ -45,7 +46,9 @@ export function rollTravelAmbush(state: GameState, from: string, to: string, min
   for (const road of path.roads) {
     // on n'est pas rançonné par sa propre bande, et une escorte dissuade (phase 11)
     const ownGang = gangsOnRoad(state, road).length > 0 && gangsOnRoad(state, road).every(g => g.members.includes(p.id));
-    const risk = ownGang ? 0 : ambushRisk(state, road) * (p.perks?.includes('bonne_etoile') ? 0.5 : 1) * escortFactor(state);
+    // une charrette chargée se voit de loin (phase 15)
+    const loaded = p.cart && weightOf(p.inventory) > 40 ? 1.5 : 1;
+    const risk = ownGang ? 0 : ambushRisk(state, road) * (p.perks?.includes('bonne_etoile') ? 0.5 : 1) * escortFactor(state) * loaded;
     const pAmbush = 1 - Math.pow(1 - risk, road.hours);
     if (risk > 0 && rand(state) < pAmbush) {
       const gang = gangsOnRoad(state, road).find(g => freeMembers(state, g).length >= 2)!;

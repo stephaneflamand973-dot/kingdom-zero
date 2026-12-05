@@ -24,6 +24,7 @@ import { MIN_PER_DAY, toDate, DAYS_PER_YEAR } from './time';
 import type { Character, GameState, Inventory, ItemId } from './types';
 import { addItem, aliveCharacters, allBusinesses, businessesIn, businessSettlement, clamp, epidemicFactor, fullName, hasIncident, hasTrait, hasWork, hereSettlement, homeSettlement, locationsIn, manorOf, newId, npcs, qty, residents, settlementIdOf } from './util';
 import { merchantsPlanTrips, processCaravans } from './trade';
+import { dailyCart, hourlyTradeRoutes } from './charter';
 import { collectRents } from './property';
 import { weeklyTerritories } from './territory';
 import { onDeathOrgs, orgsOf } from './orgs';
@@ -158,6 +159,7 @@ export function hourTick(state: GameState): void {
   // Phase 3 : caravanes en route et départs des marchands ; phase 4 : brigands et justice
   caravanAmbushes(state);
   processCaravans(state);
+  hourlyTradeRoutes(state); // tournées de charrettes du joueur (phase 15)
   processConvoys(state);
   hourlyJustice(state);
   if (d.hour === 7) merchantsPlanTrips(state);
@@ -348,6 +350,7 @@ export function dayTick(state: GameState): void {
   // Phase 7 : requêtes des habitants et chronique de la lignée
   dailyLifestyle(state);
   dailyRetinue(state);
+  dailyCart(state);
   cleanupQuests(state);
   dailyQuests(state);
   dailyChronicle(state);

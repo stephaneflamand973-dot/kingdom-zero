@@ -13,10 +13,17 @@ import { askPrice, P, transferMoney } from './economy';
 import { logEvent } from './events';
 import { finish, guard } from './kernel';
 import { isJailed } from './orgs';
-import { demandEstimate, depart, expectedSale, weightOf } from './trade';
-import type { ActionResult, Business, Caravan, Character, GameState, Inventory, ItemId } from './types';
-import { addItem, businessesIn, fullName, inventoryText, jobless, qty, roadPath, settlementIdOf } from './util';
+import { carryCapacity, demandEstimate, depart, expectedSale, weightOf } from './trade';
+import type { ActionResult, Business, Caravan, Character, GameState, Inventory, ItemId, TradeRoute } from './types';
+import { addItem, businessesIn, fullName, inventoryText, jobless, newId, qty, roadPath, settlementIdOf } from './util';
+import { MIN_PER_DAY, toDate, WEEKDAYS } from './time';
 import { retinue } from './warband';
+
+/** La localité où se trouve le joueur, ou rien s'il est sur une route. */
+function townOf(state: GameState, locationId: string): string | undefined {
+  const sid = settlementIdOf(state, locationId);
+  return state.settlements[sid] && state.locations[locationId]?.kind !== 'road' ? sid : undefined;
+}
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -55,7 +62,7 @@ export function carterFor(state: GameState, settlementId: string): Character | u
 /** Hommes d'armes du joueur disponibles pour une escorte (présents dans la localité, valides). */
 export function escortCandidates(state: GameState): Character[] {
   const p = state.characters[state.playerId];
-  const sid = settlementIdOf(state, p.locationId);
+  const sid = townOf(state, p.locationId);
   return retinue(state, p).filter(c => !isJailed(state, c) && c.health > 25 && c.activity.kind !== 'travel'
     && settlementIdOf(state, c.locationId) === sid);
 }
@@ -80,9 +87,9 @@ export interface CharterLine {
 /** Devis : pour chaque bien vendu ici, le prix d'achat, la quantité disponible, le prix espéré là-bas et la marge par unité. */
 export function charterQuote(state: GameState, to: string): { lines: CharterLine[]; hours: number; fees: { cart: number; carter: number } } | undefined {
   const p = state.characters[state.playerId];
-  const from = settlementIdOf(state, p.locationId);
+  const from = townOf(state, p.locationId);
   const path = from && from !== to ? roadPath(state, from, to) : undefined;
-  if (!path) return undefined;
+  if (!path || !from) return undefined;
   const lines: CharterLine[] = [];
   for (const it of ITEM_IDS) {
     const o = offer(state, from, it);
@@ -98,24 +105,49 @@ export function charterQuote(state: GameState, to: string): { lines: CharterLine
   return { lines, hours: path.hours, fees: charterFees(path.hours) };
 }
 
-/**
- * Affréter une charrette vers `to` avec la cargaison `order` (quantités par bien),
- * escortée par les hommes d'armes `escortIds`.
- */
-export function charterCaravan(state: GameState, to: string, order: Partial<Record<ItemId, number>>, escortIds: string[] = []): ActionResult {
-  const g0 = guard(state); if (g0) return g0;
+/** Les biens du joueur disponibles au départ de `from` : sa besace s'il est là, et les coffres de ses logis du lieu. */
+export function ownStock(state: GameState, from: string, withBag = true): Inventory {
   const p = state.characters[state.playerId];
-  const from = settlementIdOf(state, p.locationId);
-  if (!from || !state.settlements[to]) return no('Destination inconnue.');
+  const out: Inventory = {};
+  if (withBag && townOf(state, p.locationId) === from) for (const it of ITEM_IDS) if (qty(p.inventory, it)) addItem(out, it, qty(p.inventory, it));
+  for (const pr of homesIn(state, from)) for (const it of ITEM_IDS) if (qty(pr.storage, it)) addItem(out, it, qty(pr.storage, it));
+  return out;
+}
+function homesIn(state: GameState, from: string) {
+  return state.properties.filter(pr => pr.settlementId === from && (pr.tenantId === state.playerId || pr.ownerId === state.playerId));
+}
+
+/** Pour les biens du joueur : prix espéré et débouché à destination (ceux que personne n'achète là-bas sont omis). */
+export function ownQuote(state: GameState, from: string, to: string, withBag = true): { item: ItemId; have: number; sale: number; known: boolean; demand: number; weight: number }[] {
+  const p = state.characters[state.playerId];
+  const have = ownStock(state, from, withBag);
+  return ITEM_IDS.filter(it => qty(have, it) > 0).map(it => ({
+    item: it, have: qty(have, it), sale: expectedSale(state, to, it, p.id), known: state.tradeMemory[`${p.id}:${to}:${it}`] !== undefined,
+    demand: Math.ceil(demandEstimate(state, to, it) * 0.6), weight: WEIGHT[it],
+  })).filter(l => l.demand > 0);
+}
+
+type Qty = Partial<Record<ItemId, number>>;
+const clean = (q: Qty = {}) => ITEM_IDS.map(it => [it, Math.max(0, Math.floor(q[it] ?? 0))] as const).filter(([, n]) => n > 0);
+
+/**
+ * Lance une charrette de `from` vers `to` : achats `order`, biens du joueur `own`, escorte `escortIds`.
+ * Sans vérifier où se trouve le joueur (les tournées partent sans lui) ; tout est payé de sa bourse.
+ */
+function launchCharter(state: GameState, from: string, to: string, order: Qty, own: Qty, escortIds: string[], routeId?: string): ActionResult & { hours?: number } {
+  const p = state.characters[state.playerId];
+  if (!state.settlements[from] || !state.settlements[to]) return no('Destination inconnue.');
   if (from === to) return no('La charrette doit partir vers une autre localité.');
   const path = roadPath(state, from, to);
   if (!path) return no(`Aucune route ne mène de ${state.settlements[from].name} à ${state.settlements[to].name}.`);
   if (playerCaravans(state).length >= MAX_CHARTERS) return no(`Tu as déjà ${MAX_CHARTERS} charrettes sur les routes : attends qu’une rentre.`);
-  const want = ITEM_IDS.map(it => [it, Math.max(0, Math.floor(order[it] ?? 0))] as const).filter(([, n]) => n > 0);
-  if (!want.length) return no('La charrette est vide : choisis ce que tu veux y charger.');
+  const want = clean(order), mine = clean(own);
+  if (!want.length && !mine.length) return no('La charrette est vide : choisis ce que tu veux y charger.');
   const load: Inventory = {};
-  for (const [it, n] of want) addItem(load, it, n);
+  for (const [it, n] of [...want, ...mine]) addItem(load, it, n);
   if (weightOf(load) > CARAVAN_CAPACITY) return no(`Trop lourd : ${weightOf(load)} livres pour une charrette qui en porte ${CARAVAN_CAPACITY}.`);
+  const stock = ownStock(state, from, !routeId);
+  for (const [it, n] of mine) if (qty(stock, it) < n) return no(`Tu n’as que ${qty(stock, it)} ${ITEMS[it].plural} ici (besace et coffre).`);
   const carter = carterFor(state, from);
   if (!carter) return no(`Personne n’est libre à ${state.settlements[from].name} pour mener une charrette (ni sans-emploi, ni ouvrier que l’intendance puisse prêter).`);
   const free = new Set(escortCandidates(state).map(c => c.id));
@@ -126,7 +158,7 @@ export function charterCaravan(state: GameState, to: string, order: Partial<Reco
   let goods = 0;
   for (const [it, n] of want) {
     const o = offer(state, from, it);
-    if (o.avail < n) return no(`On ne trouve que ${o.avail} ${ITEMS[it].plural} à vendre ici.`);
+    if (o.avail < n) return no(`On ne trouve que ${o.avail} ${ITEMS[it].plural} à vendre à ${state.settlements[from].name}.`);
     let left = n;
     for (const s of o.sellers) {
       if (left <= 0) break;
@@ -147,17 +179,160 @@ export function charterCaravan(state: GameState, to: string, order: Partial<Reco
     addItem(cargo, l.it, l.n);
     state.stats.trades += 1;
   }
+  // les biens du joueur : la besace d'abord (s'il est là), puis le coffre
+  const here = !routeId && townOf(state, p.locationId) === from;
+  for (const [it, n] of mine) {
+    let left = n;
+    if (here) { const k = Math.min(left, qty(p.inventory, it)); if (k > 0) { addItem(p.inventory, it, -k); left -= k; } }
+    for (const pr of homesIn(state, from)) { if (left <= 0) break; const k = Math.min(left, qty(pr.storage, it)); if (k > 0) { addItem(pr.storage, it, -k); left -= k; } }
+    addItem(cargo, it, n);
+  }
   transferMoney(state, P.c(p.id), P.b(state.settlements[from].manorId), fees.cart);
   transferMoney(state, P.c(p.id), P.c(carter.id), fees.carter);
-  carter.goal = { kind: 'trouver_emploi' };
-  depart(state, carter, from, to, path.hours, cargo, total, false, { ownerId: p.id, escortIds: escorts });
+  if (!carter.employerId) carter.goal = { kind: 'trouver_emploi' };
+  depart(state, carter, from, to, path.hours, cargo, total, false, { ownerId: p.id, escortIds: escorts, routeId });
   const desc = inventoryText(cargo, ITEMS);
   const esc = escorts.map(id => state.characters[id].firstName);
   logEvent(state, {
-    type: 'caravan', actorId: p.id, targetId: carter.id, locationId: state.settlements[from].squareId, importance: 2,
-    text: `${fullName(p)} affrète une charrette pour ${state.settlements[to].name}, menée par ${fullName(carter)}${esc.length ? ` et escortée par ${esc.join(', ')}` : ''} : ${desc}.`,
+    type: 'caravan', actorId: routeId ? undefined : p.id, targetId: routeId ? p.id : carter.id, locationId: state.settlements[from].squareId, importance: 2,
+    text: routeId
+      ? `Tournée : ta charrette quitte ${state.settlements[from].name} pour ${state.settlements[to].name}, menée par ${fullName(carter)} : ${desc} (${total} d engagés).`
+      : `${fullName(p)} affrète une charrette pour ${state.settlements[to].name}, menée par ${fullName(carter)}${esc.length ? ` et escortée par ${esc.join(', ')}` : ''} : ${desc}.`,
     witnesses: [carter.id, ...escorts],
   });
+  return { ...ok(`La charrette part pour ${state.settlements[to].name} (${path.hours} h de route), menée par ${carter.firstName}${esc.length ? `, avec ${esc.join(' et ')} en escorte` : ', sans escorte'} : ${desc}. Coût : ${goods} d de marchandise, ${fees.cart} d de charrette, ${fees.carter} d de gages. La recette te sera versée à l’arrivée ; la charrette rentrera ensuite avec les invendus.`, 0), hours: path.hours };
+}
+
+/**
+ * Affréter une charrette depuis la localité où l'on se trouve, vers `to` : achats `order`,
+ * biens de sa besace ou de son coffre `own`, escorte `escortIds`.
+ */
+export function charterCaravan(state: GameState, to: string, order: Qty, escortIds: string[] = [], own: Qty = {}): ActionResult {
+  const g0 = guard(state); if (g0) return g0;
+  const p = state.characters[state.playerId];
+  const from = townOf(state, p.locationId);
+  if (!from) return no('Rends-toi dans une localité pour affréter une charrette.');
+  const r = launchCharter(state, from, to, order, own, escortIds);
+  if (!r.ok) return r;
   finish(state, p, 30);
-  return ok(`La charrette part pour ${state.settlements[to].name} (${path.hours} h de route), menée par ${carter.firstName}${esc.length ? `, avec ${esc.join(' et ')} en escorte` : ', sans escorte'} : ${desc}. Coût : ${goods} d de marchandise, ${fees.cart} d de charrette, ${fees.carter} d de gages. La recette te sera versée à l’arrivée ; la charrette rentrera ensuite avec les invendus.`, 30);
+  return ok(r.message, 30);
+}
+
+// ── Tournées confiées à l'intendant ──────────────────────────
+
+export const MAX_ROUTES = 3;
+
+export function tradeRoutes(state: GameState) { return state.tradeRoutes ?? []; }
+
+/** Établir une tournée : la même charrette partira chaque semaine, ce jour-là à 7 h, sans toi. */
+export function createTradeRoute(state: GameState, to: string, order: Qty, own: Qty = {}): ActionResult {
+  const g0 = guard(state); if (g0) return g0;
+  const p = state.characters[state.playerId];
+  const from = townOf(state, p.locationId);
+  if (!from || !roadPath(state, from, to) || from === to) return no('Choisis une destination reliée par la route.');
+  if (tradeRoutes(state).length >= MAX_ROUTES) return no(`Tu as déjà ${MAX_ROUTES} tournées : arrêtes-en une.`);
+  if (!clean(order).length && !clean(own).length) return no('Une tournée sans rien à charger ne sert à rien.');
+  const ownOk = Object.fromEntries(clean(own)) as Qty;
+  const route: TradeRoute = { id: newId(state, 'tr'), from, to, order: Object.fromEntries(clean(order)) as Qty, own: ownOk, weekday: toDate(state.time).weekday, runs: 0, profit: 0 };
+  (state.tradeRoutes ??= []).push(route);
+  // premier départ tout de suite, avec ce qui est là
+  const first = runRoute(state, route);
+  finish(state, p, 20);
+  return ok(`L’intendant prend note : chaque ${WEEKDAYS[route.weekday].toLowerCase()}, une charrette partira de ${state.settlements[from].name} pour ${state.settlements[to].name}, payée de ta bourse.${clean(own).length ? ' Tes biens seront pris dans ton coffre d’ici.' : ''} ${first}`, 20);
+}
+
+export function stopTradeRoute(state: GameState, id: string): ActionResult {
+  const r = tradeRoutes(state).find(x => x.id === id);
+  if (!r) return no('Tournée inconnue.');
+  state.tradeRoutes = tradeRoutes(state).filter(x => x.id !== id);
+  return ok(`Tournée ${state.settlements[r.from].name} → ${state.settlements[r.to].name} arrêtée (${r.runs} voyage${r.runs > 1 ? 's' : ''}, bilan ${r.profit >= 0 ? '+' : ''}${r.profit} d). Les charrettes en route finiront leur voyage.`, 0);
+}
+
+/** Lance un voyage d'une tournée, réduit à ce qui se trouve (marchandise, coffre, débouché, bourse). */
+function runRoute(state: GameState, r: TradeRoute): string {
+  const p = state.characters[state.playerId];
+  r.lastDay = Math.floor(state.time / MIN_PER_DAY);
+  const order: Qty = {}, own: Qty = {};
+  const stock = ownStock(state, r.from, false);
+  let weight = 0;
+  for (const [it, n] of clean(r.own)) {
+    const k = Math.min(n, qty(stock, it), Math.floor((CARAVAN_CAPACITY - weight) / WEIGHT[it]));
+    if (k > 0) { own[it] = k; weight += k * WEIGHT[it]; }
+  }
+  let budget = p.money - charterFees(roadPath(state, r.from, r.to)?.hours ?? 0).cart - charterFees(roadPath(state, r.from, r.to)?.hours ?? 0).carter;
+  for (const [it, n] of clean(r.order)) {
+    const o = offer(state, r.from, it);
+    const demand = Math.ceil(demandEstimate(state, r.to, it) * 0.6);
+    let k = Math.min(n, o.avail, Math.max(0, demand), Math.floor((CARAVAN_CAPACITY - weight) / WEIGHT[it]));
+    // budget : au prix du lot le plus cher qu'il faudra prendre (prudence)
+    while (k > 0 && costOf(o, k) > budget) k--;
+    if (k > 0) { order[it] = k; weight += k * WEIGHT[it]; budget -= costOf(o, k); }
+  }
+  const res = launchCharter(state, r.from, r.to, order, own, [], r.id);
+  if (res.ok) { r.runs += 1; return `Premier départ : ${res.message}`; }
+  logEvent(state, { type: 'caravan', targetId: p.id, locationId: state.settlements[r.from].squareId, importance: 2,
+    text: `Tournée ${state.settlements[r.from].name} → ${state.settlements[r.to].name} : pas de départ cette semaine. ${res.message}` });
+  return `Pas de départ aujourd’hui : ${res.message}`;
+}
+function costOf(o: Offer, n: number): number {
+  let left = n, c = 0;
+  for (const s of o.sellers) { if (left <= 0) break; const k = Math.min(left, s.n); c += k * s.price; left -= k; }
+  return c;
+}
+
+/** Chaque heure : à 7 h, les tournées du jour partent. */
+export function hourlyTradeRoutes(state: GameState): void {
+  if (!state.tradeRoutes?.length || state.gameOver) return;
+  const d = toDate(state.time);
+  if (d.hour !== 7) return;
+  const day = Math.floor(state.time / MIN_PER_DAY);
+  for (const r of state.tradeRoutes.slice()) if (r.weekday === d.weekday && r.lastDay !== day) runRoute(state, r);
+}
+
+// ── Mener soi-même une charrette ─────────────────────────────
+
+export const CART_DAY_FEE = 6; // location d'une charrette et de sa mule, par jour
+
+/** Louer une charrette à l'intendance : ta charge augmente de 90 livres. Payée chaque jour tant que tu la gardes. */
+export function rentCart(state: GameState): ActionResult {
+  const g0 = guard(state); if (g0) return g0;
+  const p = state.characters[state.playerId];
+  const sid = townOf(state, p.locationId);
+  if (!sid) return no('On loue une charrette dans une localité.');
+  if (p.cart) return no('Tu mènes déjà une charrette.');
+  if (p.money < CART_DAY_FEE) return no(`Il faut ${CART_DAY_FEE} d pour la première journée.`);
+  transferMoney(state, P.c(p.id), P.b(state.settlements[sid].manorId), CART_DAY_FEE);
+  p.cart = true;
+  finish(state, p, 15);
+  return ok(`L’intendance te loue une charrette et sa mule (${CART_DAY_FEE} d par jour, prélevés chaque matin). Tu peux porter ${carryCapacity(p)} livres. Une charrette chargée attire davantage les brigands. Rends-la dans n’importe quelle localité.`, 15);
+}
+
+export function returnCart(state: GameState): ActionResult {
+  const g0 = guard(state); if (g0) return g0;
+  const p = state.characters[state.playerId];
+  if (!p.cart) return no('Tu ne mènes aucune charrette.');
+  if (!townOf(state, p.locationId)) return no('On rend la charrette dans une localité.');
+  const base = carryCapacity({ ...p, cart: false });
+  if (weightOf(p.inventory) > base) return no(`Décharge d’abord : sans charrette tu ne portes que ${base} livres (tu en as ${weightOf(p.inventory)}).`);
+  p.cart = false;
+  finish(state, p, 10);
+  return ok('Tu rends la charrette à l’intendance.', 10);
+}
+
+/** Chaque matin : la location du jour. Faute de paiement, l'intendance reprend la charrette et saisit ce qui dépasse. */
+export function dailyCart(state: GameState): void {
+  const p = state.characters[state.playerId];
+  if (!p?.alive || !p.cart) return;
+  const sid = townOf(state, p.locationId) ?? townOf(state, p.homeId) ?? state.settlementOrder[0];
+  const manor = state.businesses[state.settlements[sid].manorId];
+  if (transferMoney(state, P.c(p.id), P.b(manor.id), CART_DAY_FEE)) return;
+  p.cart = false;
+  const base = carryCapacity(p);
+  const seized: Inventory = {};
+  for (const it of [...ITEM_IDS].sort((a, b) => WEIGHT[b] - WEIGHT[a])) {
+    while (weightOf(p.inventory) > base && qty(p.inventory, it) > 0) { addItem(p.inventory, it, -1); addItem(manor.stock, it, 1); addItem(seized, it, 1); }
+  }
+  const lost = inventoryText(seized, ITEMS);
+  logEvent(state, { type: 'caravan', targetId: p.id, importance: 3, locationId: p.locationId,
+    text: `Faute de ${CART_DAY_FEE} d pour la journée, l’intendance reprend ta charrette${lost ? ` et garde ce que tu ne peux pas porter : ${lost}` : ''}.` });
 }

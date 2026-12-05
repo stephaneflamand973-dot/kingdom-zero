@@ -119,3 +119,102 @@ describe('Charrettes affrétées par le joueur', () => {
     expect(q.fees.cart).toBeGreaterThan(0);
   });
 });
+
+describe('Tes propres biens, tes tournées, ta charrette', () => {
+  it('on charge ses biens de la besace et du coffre : rien n’est acheté pour eux', async () => {
+    const { ownQuote, ownStock } = await import('../src/engine');
+    const s = createWorld(1530);
+    const p = fund(s, 400);
+    const from = settlementIdOf(s, p.locationId);
+    const m0 = totalMoney(s), i0 = totalItems(s);
+    // un bien que l'une des destinations achète
+    let to = '', item: ItemId = 'wood';
+    for (const id of s.settlementOrder) if (id !== from && roadPath(s, from, id)) {
+      const keep = { ...p.inventory };
+      p.inventory.wood = 30; p.inventory.bread = 30;
+      const l = ownQuote(s, from, id)[0];
+      p.inventory = keep;
+      if (l) { to = id; item = l.item; break; }
+    }
+    expect(to).not.toBe('');
+    // le joueur « trouve » 20 unités : on les prend sur une échoppe pour garder le bilan exact
+    const src = allBusinesses(s).find(b => qty(b.stock, item) >= 20)!;
+    src.stock[item]! -= 20; p.inventory[item] = (p.inventory[item] ?? 0) + 20;
+    expect(qty(ownStock(s, from), item)).toBeGreaterThanOrEqual(20);
+    const money0 = p.money;
+    const r = charterCaravan(s, to, {}, [], { [item]: 20 });
+    expect(r.ok, r.message).toBe(true);
+    const cv = playerCaravans(s)[0];
+    const fees = charterFees(roadPath(s, from, to)!.hours);
+    expect(money0 - p.money).toBe(fees.cart + fees.carter); // seuls les frais sont payés
+    expect(qty(cv.cargo, item)).toBe(20);
+    expect(charterCaravan(s, to, {}, [], { [item]: 999 }).ok).toBe(false);
+    advanceTime(s, 2 * MIN_PER_DAY);
+    expect(checkIntegrity(s)).toEqual([]);
+    expect(moneyBalance(m0, s)).toBe(0);
+    expect(itemBalance(i0, s, totalItems(s))).toEqual({});
+  }, 30000);
+
+  it('une tournée repart chaque semaine sans le joueur, et s’arrête sur demande', async () => {
+    const { createTradeRoute, stopTradeRoute, tradeRoutes } = await import('../src/engine');
+    const s = createWorld(1531);
+    const p = fund(s, 1500);
+    const m0 = totalMoney(s), i0 = totalItems(s);
+    const { to, order } = bestTrip(s);
+    const r = createTradeRoute(s, to, order);
+    expect(r.ok, r.message).toBe(true);
+    const route = tradeRoutes(s)[0];
+    expect(route.runs).toBe(1);
+    // le joueur s'en va ailleurs : la tournée continue
+    p.locationId = s.settlements[to].squareId;
+    for (let d = 0; d < 21; d++) { p.needs.hunger = 0; p.needs.energy = 100; advanceTime(s, MIN_PER_DAY); }
+    const tried = s.events.filter(e => e.targetId === p.id && e.text.startsWith('Tournée'));
+    expect(route.runs + tried.filter(e => e.text.includes('pas de départ')).length).toBeGreaterThanOrEqual(3);
+    expect(route.runs).toBeGreaterThanOrEqual(2);
+    expect(stopTradeRoute(s, route.id).ok).toBe(true);
+    expect(tradeRoutes(s)).toEqual([]);
+    expect(checkIntegrity(s)).toEqual([]);
+    expect(moneyBalance(m0, s)).toBe(0);
+    expect(itemBalance(i0, s, totalItems(s))).toEqual({});
+  }, 60000);
+
+  it('mener soi-même une charrette : charge augmentée, location quotidienne, saisie faute de paiement', async () => {
+    const { rentCart, returnCart, carryCapacity, CART_DAY_FEE, weightOf } = await import('../src/engine');
+    const s = createWorld(1532);
+    const p = fund(s, 100);
+    const m0 = totalMoney(s), i0 = totalItems(s);
+    const base = carryCapacity(p);
+    expect(rentCart(s).ok).toBe(true);
+    expect(carryCapacity(p)).toBe(base + 90);
+    const src = allBusinesses(s).slice().sort((a, b) => qty(b.stock, 'wood') - qty(a.stock, 'wood'))[0];
+    const n = Math.min(qty(src.stock, 'wood'), Math.ceil((base + 10) / 2));
+    src.stock.wood! -= n; p.inventory.wood = (p.inventory.wood ?? 0) + n;
+    expect(weightOf(p.inventory)).toBeGreaterThan(base);
+    expect(returnCart(s).ok).toBe(false); // trop chargé pour la rendre
+    const before = p.money;
+    p.needs.hunger = 0;
+    advanceTime(s, MIN_PER_DAY);
+    expect(before - p.money).toBeGreaterThanOrEqual(CART_DAY_FEE);
+    // plus un sou : l'intendance reprend la charrette et garde l'excédent
+    transferMoney(s, P.c(p.id), P.b(src.id), p.money);
+    p.needs.hunger = 0;
+    advanceTime(s, MIN_PER_DAY);
+    expect(p.cart).toBeFalsy();
+    expect(weightOf(p.inventory)).toBeLessThanOrEqual(carryCapacity(p));
+    expect(s.events.some(e => e.targetId === p.id && e.text.includes('reprend ta charrette'))).toBe(true);
+    expect(checkIntegrity(s)).toEqual([]);
+    expect(moneyBalance(m0, s)).toBe(0);
+    expect(itemBalance(i0, s, totalItems(s))).toEqual({});
+  }, 30000);
+
+  it('sur une route, aucune action de charrette ne plante : on est hors de toute localité', async () => {
+    const { rentCart, createTradeRoute } = await import('../src/engine');
+    const s = createWorld(1533);
+    const p = fund(s, 200);
+    p.locationId = s.roads[0].locationId;
+    expect(rentCart(s).ok).toBe(false);
+    expect(charterCaravan(s, 'staubin', { wood: 1 }).ok).toBe(false);
+    expect(createTradeRoute(s, 'staubin', { wood: 1 }).ok).toBe(false);
+    expect(charterQuote(s, 'staubin')).toBeUndefined();
+  });
+});

@@ -10,6 +10,7 @@ import {
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
   charterCaravan, charterQuote, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
+  ownQuote, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
   type AttrId, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
@@ -195,20 +196,27 @@ function Affaires({ game }: { game: Game }) {
 function Charrettes({ game }: { game: Game }) {
   const { state, act } = game;
   const p = state.characters[state.playerId];
-  const from = settlementIdOf(state, p.locationId);
+  const sid0 = settlementIdOf(state, p.locationId);
+  const from = state.settlements[sid0] && state.locations[p.locationId]?.kind !== 'road' ? sid0 : '';
   const dests = from ? state.settlementOrder.filter(id => id !== from && roadPath(state, from, id)) : [];
   const [to, setTo] = useState('');
   const [order, setOrder] = useState<Partial<Record<ItemId, number>>>({});
   const [escort, setEscort] = useState<string[]>([]);
+  const [own, setOwn] = useState<Partial<Record<ItemId, number>>>({});
+  const [weekly, setWeekly] = useState(false);
   const mine = playerCaravans(state);
+  const routes = tradeRoutes(state);
   const dest = dests.includes(to) ? to : '';
   const q = dest ? charterQuote(state, dest) : undefined;
   const guards = escortCandidates(state);
   const lines = q?.lines ?? [];
+  const owned = dest && from ? ownQuote(state, from, dest) : [];
   const n = (it: ItemId) => Math.max(0, Math.floor(order[it] ?? 0));
-  const weight = lines.reduce((t, l) => t + n(l.item) * l.weight, 0);
+  const o = (it: ItemId) => Math.max(0, Math.floor(own[it] ?? 0));
+  const weight = lines.reduce((t, l) => t + n(l.item) * l.weight, 0) + owned.reduce((t, l) => t + o(l.item) * l.weight, 0);
   const goods = lines.reduce((t, l) => t + n(l.item) * l.buy, 0);
-  const hoped = lines.reduce((t, l) => t + Math.min(n(l.item), l.demand) * l.sale, 0);
+  const hoped = lines.reduce((t, l) => t + Math.min(n(l.item), l.demand) * l.sale, 0) + owned.reduce((t, l) => t + Math.min(o(l.item), l.demand) * l.sale, 0);
+  const loaded = goods > 0 || owned.some(l => o(l.item) > 0);
   const fees = q ? q.fees.cart + q.fees.carter : 0;
   const set = (it: ItemId, v: number) => setOrder(o => ({ ...o, [it]: Math.max(0, Math.floor(v || 0)) }));
   const room = (l: { item: ItemId; weight: number; avail: number; demand: number }) =>
@@ -222,6 +230,20 @@ function Charrettes({ game }: { game: Game }) {
           <div className="muted small">Menée par {fullName(state.characters[cv.merchantId])}{cv.escortIds?.length ? `, escortée par ${cv.escortIds.map(id => state.characters[id]?.firstName).join(', ')}` : ', sans escorte'} · {inventoryText(cv.cargo, ITEMS) || 'à vide'}</div>
         </div></div>
       ))}
+      {routes.map(r => (
+        <div key={r.id} className="card-line">
+          <div><b>Tournée {state.settlements[r.from].name} → {state.settlements[r.to].name}</b> · chaque {WEEKDAYS[r.weekday].toLowerCase()}
+            <div className="muted small">{inventoryText({ ...r.order, ...Object.fromEntries(Object.entries(r.own ?? {}).map(([k, v]) => [k, (r.order[k as ItemId] ?? 0) + (v ?? 0)])) }, ITEMS) || '—'} · {r.runs} voyage{r.runs > 1 ? 's' : ''} · bilan <span className={r.profit >= 0 ? 'ok' : 'ko'}>{r.profit >= 0 ? '+' : ''}{r.profit} d</span></div></div>
+          <button className="btn sm ghost" onClick={() => act(s => stopTradeRoute(s, r.id))}>Arrêter</button>
+        </div>
+      ))}
+      <div className="card-line">
+        <div>{p.cart ? <><b>Tu mènes une charrette</b> · {CART_DAY_FEE} d par jour</> : <>Mener toi-même une charrette · {CART_DAY_FEE} d par jour</>}
+          <div className="muted small">Charge {weightOf(p.inventory)}/{carryCapacity(p)} lb. {p.cart ? 'Tu achètes et vends toi-même ; une charrette chargée attire les brigands.' : 'Ta charge augmente de 90 livres : achète ici, vends ailleurs toi-même.'}</div></div>
+        {p.cart
+          ? <button className="btn sm ghost" disabled={!!state.gameOver} onClick={() => act(returnCart)}>Rendre</button>
+          : <button className="btn sm" disabled={!!state.gameOver || !from || p.money < CART_DAY_FEE} onClick={() => act(rentCart)}>Louer</button>}
+      </div>
       {!from && <p className="muted small">Rends-toi dans une localité pour affréter une charrette.</p>}
       {from && (
         <details className="founding">
@@ -253,6 +275,22 @@ function Charrettes({ game }: { game: Game }) {
                 ))}</tbody>
               </table></div>
             )}
+            {owned.length > 0 && (
+              <div className="table-scroll"><table className="shop prices">
+                <thead><tr><th>Tes biens (besace, coffre)</th><th>Là-bas</th><th>Débouché</th><th>Charger</th></tr></thead>
+                <tbody>{owned.map(l => (
+                  <tr key={l.item}>
+                    <td>{ITEM_ICON[l.item]} {ITEMS[l.item].plural}<div className="muted small">tu en as {l.have} · {l.weight} lb</div></td>
+                    <td className="num">{l.known ? '' : '≈ '}{l.sale} d</td>
+                    <td>{l.demand}</td>
+                    <td><div className="row-actions">
+                      <input type="number" min={0} max={l.have} value={o(l.item) || ''} placeholder="0" style={{ width: 52 }} onChange={e => setOwn(x => ({ ...x, [l.item]: Math.max(0, Math.floor(Number(e.target.value) || 0)) }))} />
+                      <button className="btn sm ghost" onClick={() => setOwn(x => ({ ...x, [l.item]: Math.max(0, Math.min(l.have, l.demand, Math.floor((CARAVAN_CAPACITY - weight + o(l.item) * l.weight) / l.weight))) }))}>max</button>
+                    </div></td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+            )}
             <p className="muted small">La marge déduit le transport ; le débouché est ce que les acheteurs de là-bas devraient prendre — au-delà, les invendus reviennent avec la charrette et sont déposés dans ton coffre.</p>
             {guards.length > 0 && (
               <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '4px 0' }}>
@@ -265,9 +303,10 @@ function Charrettes({ game }: { game: Game }) {
             {guards.length === 0 && retinue(state, p).length === 0 && <p className="muted small">Sans hommes d’armes, la charrette part sans escorte : les brigands en profitent plus volontiers.</p>}
             <div className="card-line">
               <div className="small">Poids <b className={weight > CARAVAN_CAPACITY ? 'ko' : ''}>{weight}/{CARAVAN_CAPACITY} lb</b> · marchandise {goods} d · charrette {q.fees.cart} d · charretier {q.fees.carter} d<div className="muted small">Total {goods + fees} d · ventes espérées ≈ {hoped} d · {q.hours} h de route</div></div>
-              <button className="btn sm" disabled={!!state.gameOver || goods === 0 || weight > CARAVAN_CAPACITY || p.money < goods + fees}
-                onClick={() => { act(s => charterCaravan(s, dest, order, escort.filter(id => guards.some(g => g.id === id)))); setOrder({}); setEscort([]); }}>Affréter</button>
+              <button className="btn sm" disabled={!!state.gameOver || !loaded || weight > CARAVAN_CAPACITY || p.money < goods + fees}
+                onClick={() => { act(s => weekly ? createTradeRoute(s, dest, order, own) : charterCaravan(s, dest, order, escort.filter(id => guards.some(g => g.id === id)), own)); setOrder({}); setOwn({}); setEscort([]); setWeekly(false); }}>{weekly ? 'Établir la tournée' : 'Affréter'}</button>
             </div>
+            <label className="small"><input type="checkbox" checked={weekly} onChange={e => setWeekly(e.target.checked)} /> Répéter chaque {WEEKDAYS[toDate(state.time).weekday].toLowerCase()} à 7 h (tournée confiée à l’intendant, sans escorte ; tes biens seront pris dans ton coffre d’ici)</label>
           </>)}
         </details>
       )}
