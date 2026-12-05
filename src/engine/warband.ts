@@ -183,7 +183,7 @@ export function hireManAtArms(state: GameState, npcId: string): ActionResult {
   logEvent(state, { type: 'hire', actorId: p.id, targetId: c.id, importance: 2, locationId: p.locationId,
     text: `${fullName(p)} engage ${fullName(c)} comme homme d'armes (${RETINUE_BOUNTY} d de prime, ${RETINUE_PAY} d par jour).`, witnesses: [c.id] });
   finish(state, p, 20);
-  return ok(`${c.firstName} entre à ton service : ${RETINUE_BOUNTY} d de prime, puis ${RETINUE_PAY} d par jour. Il te suit et se battra à tes côtés.`, 20);
+  return ok(`${c.firstName} entre à ton service : ${RETINUE_BOUNTY} d de prime, puis ${RETINUE_PAY} d par jour. ${c.sex === 'F' ? 'Elle' : 'Il'} te suit et se battra à tes côtés.`, 20);
 }
 
 function release(state: GameState, c: Character, why: string): void {
@@ -296,7 +296,7 @@ export function challengeGangLeader(state: GameState): ActionResult {
     return ok(`${chief.firstName} n’est plus là pour mener la bande : tu en prends la tête.`, 0);
   }
   if (!chief) { g.leaderId = p.id; g.roles[p.id] = 'chef'; return ok(`La bande n’avait plus de chef : tu en prends la tête.`, 0); }
-  if (chief.locationId !== p.locationId) return no(`Il faut défier ${chief.firstName} en face, là où il se trouve (${state.locations[chief.locationId]?.name}).`);
+  if (chief.locationId !== p.locationId) return no(`Il faut défier ${chief.firstName} en face, là où ${chief.sex === 'F' ? 'elle' : 'il'} se trouve (${state.locations[chief.locationId]?.name}).`);
   if (p.needs.energy < 30 || p.health < 50) return no('Tu n’es pas en état de te battre.');
   const A = [fighterOf(p)], B = [fighterOf(chief)];
   const r = autoBattle(state, A, B, 10);

@@ -140,7 +140,7 @@ export function dailyQuests(state: GameState): void {
     if (n.ambition.kind === 'vengeance' && n.ambition.targetId && state.characters[n.ambition.targetId]?.alive && n.ambition.targetId !== p.id && rank >= 1 && n.money >= 20) {
       const t = state.characters[n.ambition.targetId];
       candidates.push({ kind: 'humiliation', make: () => !!newQuest(state, { kind: 'humiliation', giverId: n.id, targetId: t.id, reward: Math.min(40, Math.floor(n.money / 3)), deadlineDay: day + 8,
-        text: `${n.firstName} veut voir ${fullName(t)} humilié en public. Il paiera ${Math.min(40, Math.floor(n.money / 3))} d — mais ${t.firstName} ne te le pardonnera pas.` }) });
+        text: `${n.firstName} veut voir ${fullName(t)} ${t.sex === 'F' ? 'humiliée' : 'humilié'} en public. ${n.sex === 'F' ? 'Elle' : 'Il'} paiera ${Math.min(40, Math.floor(n.money / 3))} d — mais ${t.firstName} ne te le pardonnera pas.` }) });
     }
     // 4. Nouvelles : un marchand (ou un curieux aisé) veut connaître les prix d'une autre localité
     if ((n.profession === 'marchand' || n.money >= 120) && r.trust >= 0) {

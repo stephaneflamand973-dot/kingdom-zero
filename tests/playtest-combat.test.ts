@@ -14,3 +14,26 @@ describe('Récit du combat', () => {
     for (const l of log) expect(l[0]).toBe(l[0].toUpperCase());
   });
 });
+
+describe('Accords au féminin (C39)', () => {
+  it('une femme engagée comme homme d’armes « te suit » au féminin', async () => {
+    const { hireManAtArms, recruitsHere } = await import('../src/engine');
+    for (const seed of [1234, 2024, 42, 5, 7, 99]) {
+      const s = createWorld(seed);
+      const p = s.characters[s.playerId];
+      p.money = 500; // de quoi payer la prime, pour le seul besoin du test
+      // on place le joueur là où se trouve une femme prête à s'engager
+      const w = Object.values(s.characters).find(c => {
+        if (c.sex !== 'F' || !c.alive) return false;
+        p.locationId = c.locationId;
+        return recruitsHere(s).some(x => x.id === c.id);
+      });
+      if (!w) continue;
+      const r = hireManAtArms(s, w.id);
+      expect(r.ok).toBe(true);
+      expect(r.message).toMatch(/Elle te suit/);
+      return;
+    }
+    throw new Error('aucune recrue féminine trouvée');
+  });
+});

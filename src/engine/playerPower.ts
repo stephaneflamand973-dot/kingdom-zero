@@ -359,7 +359,7 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       p.title = 'conseiller';
       house.roles[p.id] = 'conseiller';
       logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(p)} entre au conseil de ${fullName(lord)}.`, witnesses: [lord.id] });
-      return done(`Te voilà conseiller de ${fullName(lord)}. Il écoutera tes avis sur l'impôt et la guerre.`);
+      return done(`Te voilà conseiller de ${fullName(lord)}. ${lord.sex === 'F' ? 'Elle' : 'Il'} écoutera tes avis sur l'impôt et la guerre.`);
     }
     case 'enlist': {
       if (orgsOf(state, p.id, 'house').some(h => h.roles[p.id] === 'soldat')) return no('Tu sers déjà.');

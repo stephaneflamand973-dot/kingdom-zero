@@ -1365,6 +1365,19 @@ première promesse tenue), essais de dialogue.
 | C37 | Après un rechargement, l'onglet ouvert revenait toujours à « Personnage » | 4 | L'onglet ouvert est retenu dans le navigateur (simple confort ; sans effet si le stockage est refusé) | corrigé et vérifié en jeu |
 | C38 | Dans un dialogue, le résultat s'affiche en haut de la fenêtre : après « Porter les paroles de paix », tout en bas, on ne voyait rien, ni la promesse tenue ni les 15 d | 3 | Après chaque geste, la fenêtre défile jusqu'au résultat. Rejoué avec « Faire la cour » tapé en bas : la réponse apparaît en haut de l'écran | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, quatorzième boucle — l'escorte
+
+Même partie : retour à Saint-Aubin, requête d'Hugo tenue (+12 d, deuxième promesse tenue), une recrue
+engagée comme homme d'armes, retour à Valcendre avec elle (risque affiché 22 % au lieu de 27 % seul).
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C39 | « Pernelle entre à ton service… Il te suit et se battra à tes côtés » | 4 | Accord selon le personnage, ici et dans trois autres messages (le chef de bande défié, le seigneur dont on devient conseiller, la requête d'humiliation). Test dans `playtest-combat` | corrigé et vérifié en jeu pour l'engagement ; les trois autres par lecture du code |
+
+À proposer, sans rien changer : une requête « Nouvelles » rapporte 12 d pour une dizaine d'heures de route et
+27 % de risque, quand un maître boulanger gagne environ 60 d par jour. Les requêtes ne valent alors que
+pour la réputation et l'objectif. Faut-il indexer leur prime sur la distance ou sur les gages du joueur ?
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
