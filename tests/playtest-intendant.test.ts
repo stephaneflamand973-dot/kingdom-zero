@@ -6,7 +6,9 @@ describe('Intendant du joueur', () => {
   it('renfloue une jeune affaire tombée sous sa réserve, mais pas une affaire qui perd après son lancement', () => {
     const s = createWorld(2);
     const p = s.characters[s.playerId];
-    liveDays(s, 42);
+    // 42 jours, quitte à reprendre : le pilote rend la main au matin d'un tournoi (C40)
+    const until = s.time + 42 * 24 * 60;
+    while (s.time < until) liveDays(s, Math.max(1, Math.round((until - s.time) / (24 * 60))));
     p.locationId = s.settlements[settlementIdOf(s, p.homeId || p.locationId)].squareId;
     expect(found(s, 'bakery', 250).ok).toBe(true);
     const m0 = totalMoney(s);

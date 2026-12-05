@@ -5,7 +5,7 @@
 import { advanceTime, finish, guard, killCharacter, registerTravel } from './kernel';
 import { weightOf } from './trade';
 import { applyStance, applyWounds, exchange, fighterOf, type Fighter, type Stance } from './combat';
-import { boutAction } from './tourney';
+import { boutAction, TOURNEY_FEE, tourneyOpen, upcomingTourney } from './tourney';
 import { commandBonus } from './mastery';
 import { ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
 import { P, recordPrices, transferItem, transferMoney } from './economy';
@@ -625,7 +625,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const before = snapshot(state, p);
   const t0 = state.time, seq0 = state.eventSeq;
   const stewardship: string[] = [];
-  let hoursWorked = 0;
+  let hoursWorked = 0, tourney = false;
   state.autopilotUntil = state.time + days * MIN_PER_DAY;
   const end = state.autopilotUntil;
   stewardship.push(...autoSteward(state, p));
@@ -644,6 +644,12 @@ export function liveDays(state: GameState, days: number): ActionResult {
         if (state.encounter || state.gameOver || state.pendingSuccession) break;
         continue;
       }
+    }
+    // un tournoi s'ouvre ici ce matin : on rend la main pour que le joueur puisse s'inscrire, au lieu de
+    // passer à côté pendant qu'il pétrit (playtest C40). Pas à l'instant du départ, sinon on ne repartirait jamais.
+    if (hour === 8 && state.time > t0 && p.alive && !state.observer && !state.encounter && p.money >= TOURNEY_FEE) {
+      const t = upcomingTourney(state, settlementIdOf(state, p.locationId));
+      if (t && tourneyOpen(state, t)) { tourney = true; break; }
     }
     advanceTime(state, Math.min(60, end - state.time));
     if (p.activity.kind === 'work') hoursWorked += 1;
@@ -667,7 +673,8 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const seen = new Set<string>();
   const mine = state.events.filter(e => Number(e.id.slice(1)) > seq0 && e.importance >= 2 && (e.actorId === p.id || e.targetId === p.id || p.knownEvents.includes(e.id)))
     .filter(e => !seen.has(e.text) && !!seen.add(e.text)); // un fait répété ne compte qu'une fois
-  const why = state.encounter ? ' Un imprévu interrompt le cours des jours.' : state.pendingSuccession ? ' La mort t’a surpris.' : '';
+  const why = state.encounter ? ' Un imprévu interrompt le cours des jours.' : state.pendingSuccession ? ' La mort t’a surpris.'
+    : tourney ? ` Les lices du tournoi sont ouvertes ici jusqu’à 13 h : le cours des jours s’arrête pour que tu puisses entrer en lice (${TOURNEY_FEE} d).` : '';
   return ok(`${formatDuration(elapsed)} passent au fil des jours. ${lines.join(' ')}${mine.length ? ` Faits marquants : ${mine.slice(-3).map(e => e.text).join(' ')}` : ''}${why}`, elapsed);
 }
 

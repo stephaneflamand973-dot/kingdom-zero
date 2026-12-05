@@ -37,3 +37,25 @@ describe('Accords au féminin (C39)', () => {
     throw new Error('aucune recrue féminine trouvée');
   });
 });
+
+describe('Pilote automatique et tournoi (C40)', () => {
+  it('« Vivre une semaine » s’arrête au matin d’un tournoi de ta localité, et repart ensuite', async () => {
+    const { liveDays, upcomingTourney, tourneyOpen, toDate } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    let t = upcomingTourney(s);
+    for (let i = 0; i < 30 && !t; i++) { liveDays(s, 7); t = upcomingTourney(s); }
+    expect(t).toBeDefined();
+    p.money = Math.max(p.money, 50); // de quoi s'inscrire
+    p.locationId = s.settlements[t!.settlementId].squareId; // le joueur attend le tournoi sur place
+    let r = liveDays(s, 7);
+    for (let i = 0; i < 6 && !/lices du tournoi/.test(r.message); i++) { p.locationId = s.settlements[t!.settlementId].squareId; r = liveDays(s, 7); }
+    expect(r.message).toMatch(/lices du tournoi/);
+    expect(toDate(s.time).hour).toBe(8);
+    expect(tourneyOpen(s, t!)).toBe(true);
+    // relancé à 8 h pile, le pilote ne s'arrête pas aussitôt : il repart
+    const r2 = liveDays(s, 1);
+    expect(r2.message).not.toMatch(/lices du tournoi/);
+    expect(r2.minutes).toBeGreaterThan(60);
+  });
+});

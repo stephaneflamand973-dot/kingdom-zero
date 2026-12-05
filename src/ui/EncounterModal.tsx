@@ -1,4 +1,5 @@
-import { BOUT_LOSS, encounterAction, fighterOf, fullName, GEAR, stanceTendency, type EncounterChoice } from '../engine';
+import { useEffect, useRef } from 'react';
+import { alliesAtHand, BOUT_LOSS, encounterAction, fighterOf, fullName, GEAR, stanceTendency, type EncounterChoice } from '../engine';
 import { Crest } from './icons';
 import type { Game } from './useGame';
 import { useModal } from './a11y';
@@ -39,6 +40,10 @@ export function EncounterModal({ game }: { game: Game }) {
   const { state, act } = game;
   const e = state.encounter;
   const ref = useModal<HTMLDivElement>();
+  const logRef = useRef<HTMLOListElement>(null);
+  // le récit a une hauteur fixe (C34) : on le fait défiler jusqu'au dernier coup, sinon il restait caché (playtest C41)
+  const n = e?.log.length ?? 0, lastLine = e?.log[n - 1];
+  useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [n, lastLine]);
   if (!e) return null;
   const p = state.characters[state.playerId];
   return (
@@ -53,6 +58,13 @@ export function EncounterModal({ game }: { game: Game }) {
             <Crest id="player" initials="Toi" size={40} />
             <div><b>{fullName(p)}</b><div className="hpbar"><div style={{ width: `${p.health}%` }} /></div><span className="small">{Math.round(p.health)} PV · attaque {fighterOf(p).attack.toFixed(1)} · défense {fighterOf(p).defense.toFixed(1)}{p.gear?.weapon ? ` · ${GEAR[p.gear.weapon.id].name}` : ''}{p.gear?.armor ? ` · ${GEAR[p.gear.armor.id].name}` : ''}</span></div>
           </div>
+          {/* tes hommes d'armes se battaient sans paraître ici : on ne voyait pas leur santé (playtest C43) */}
+          {e.kind === 'bandits' && alliesAtHand(state).filter(a => a.locationId === p.locationId).map(a => (
+            <div key={a.id} className="fighter you ally">
+              <Crest id={a.id} initials={a.firstName[0] + a.lastName[0]} size={40} />
+              <div><b>{fullName(a)}</b> <span className="small muted">· ton homme d’armes</span><div className="hpbar"><div style={{ width: `${a.health}%` }} /></div><span className="small">{Math.round(a.health)} PV</span></div>
+            </div>
+          ))}
           {e.enemies.map(id => {
             const c = state.characters[id];
             const hp = e.hp[id] ?? 0;
@@ -64,8 +76,8 @@ export function EncounterModal({ game }: { game: Game }) {
             );
           })}
         </div>
-        {game.feed[0] && <p className="dialog-result">{game.feed[0].text}</p>}
-        <ol className="combat-log" aria-live="polite">
+        <p className="dialog-result">{game.feed[0]?.text ?? 'À toi de jouer.'}</p>{/* toujours présent : son apparition décalait les boutons (C34) */}
+        <ol ref={logRef} className="combat-log" aria-live="polite">
           {e.log.slice(-6).map((l, i) => <li key={i}>{l}</li>)}
         </ol>
         <div className="talk-grid">
@@ -83,4 +95,21 @@ function duelLine(e: NonNullable<Game['state']['encounter']>, pid: string, hp: n
   const opp = e.enemies[0];
   const lostP = (e.duelStart?.[pid] ?? hp) - hp, lostO = (e.duelStart?.[opp] ?? 0) - (e.hp[opp] ?? 0);
   return `Duel courtois : le premier qui encaisse ${BOUT_LOSS} points perd l'assaut · touches reçues : toi ${Math.max(0, lostP)}, adversaire ${Math.max(0, lostO)} · tour ${e.round}/8`;
+}
+
+/**
+ * Fin d'un combat : la fenêtre ne disparaît plus d'un coup sous le doigt. Un tapotement de trop tombait sur
+ * la page (et ouvrait un dialogue) ; il tombe désormais sur ce récapitulatif, qu'on referme d'un geste (playtest C42).
+ */
+export function EncounterEnd({ text, onClose }: { text: string; onClose: () => void }) {
+  const ref = useModal<HTMLDivElement>(onClose);
+  return (
+    <div className="modal-back">
+      <div ref={ref} className="modal encounter-end" role="dialog" aria-modal="true" aria-label="Fin du combat">
+        <h2>Fin du combat</h2>
+        <p className="dialog-result">{text}</p>
+        <button className="btn" data-autofocus onClick={onClose}>Continuer</button>
+      </div>
+    </div>
+  );
 }

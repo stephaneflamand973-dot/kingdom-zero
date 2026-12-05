@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { activeIncidents, drinkAle, eat, liveDays, minutesUntilHour, moveTo, settlementIdOf, sleep, sleepOptions, toDate, wait } from '../engine';
 import { ActionPanel, nextStop } from './ActionPanel';
 import { sound } from './audio';
@@ -7,7 +7,7 @@ import { HelpModal } from './HelpModal';
 import { CharacterCreation } from './CharacterCreation';
 import { LocationPanel } from './LocationPanel';
 import { NpcDialog } from './NpcDialog';
-import { EncounterModal } from './EncounterModal';
+import { EncounterEnd, EncounterModal } from './EncounterModal';
 import { SuccessionModal } from './SuccessionModal';
 import { SaveMenu } from './SaveMenu';
 import { SIDE_TABS, SidePanels, type SideTab } from './SidePanels';
@@ -37,6 +37,14 @@ function Game() {
     try { const t = localStorage.getItem('kz-tab') as SideTab | null; if (t && SIDE_TABS.includes(t)) return t; } catch { /* stockage indisponible */ }
     return 'perso';
   });
+  // fin de combat : un récapitulatif reste à l'écran jusqu'à « Continuer » (playtest C42)
+  const hadFight = useRef(!!state.encounter);
+  const [afterFight, setAfterFight] = useState<string | null>(null);
+  useEffect(() => {
+    const now = !!state.encounter;
+    if (hadFight.current && !now && !state.gameOver && !state.pendingSuccession) setAfterFight(game.feed[0]?.text ?? 'Le combat est terminé.');
+    hadFight.current = now;
+  }, [game.version, state.encounter, state.gameOver, state.pendingSuccession, game.feed]);
   const setTab = useCallback((t: SideTab) => { setTabRaw(t); try { localStorage.setItem('kz-tab', t); } catch { /* ignoré */ } }, []);
   // depuis la halle, un lien ouvre directement le formulaire des charrettes (playtest C21 : il était introuvable)
   useEffect(() => {
@@ -119,6 +127,7 @@ function Game() {
       </main>
       <Toasts toasts={game.toasts} onDismiss={game.dismiss} />
       {state.encounter && !state.gameOver && !state.pendingSuccession && <EncounterModal game={game} />}
+      {afterFight && !state.encounter && <EncounterEnd text={afterFight} onClose={() => setAfterFight(null)} />}
       {state.pendingSuccession && !menu && <SuccessionModal game={game} onMenu={() => setMenu(true)} />}
       {talkTo && !state.encounter && <NpcDialog game={game} npcId={talkTo} onClose={() => setTalkTo(null)} />}
       {help && <HelpModal state={state} prefsApi={prefsApi} onClose={() => setHelp(false)} />}

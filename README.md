@@ -1378,6 +1378,21 @@ engagée comme homme d'armes, retour à Valcendre avec elle (risque affiché 22 
 27 % de risque, quand un maître boulanger gagne environ 60 d par jour. Les requêtes ne valent alors que
 pour la réputation et l'objectif. Faut-il indexer leur prime sur la distance ou sur les gages du joueur ?
 
+## Playtest du 5 décembre, quinzième boucle — le tournoi et l'embuscade
+
+Même partie : « Vivre une saison », tournoi de Valcendre (perdu au premier assaut), larcin d'un outil à
+la Halle (sans témoin), puis une embuscade sur le Chemin de la Loue, fuie au sixième essai avec l'escorte.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C40 | « Vivre une semaine » passait sur le tournoi annoncé à Valcendre : le joueur le manquait en pétrissant | 3 | Le pilote automatique rend la main à 8 h, le matin d'un tournoi dans ta localité, si tu as de quoi t'inscrire (pas à l'instant du départ, pour pouvoir repartir). Test dans `playtest-combat` ; le test de l'intendant, qui vivait 42 jours d'un bloc, reprend désormais là où le pilote s'arrête | corrigé et vérifié en jeu (« Vivre une saison » s'arrête au matin du tournoi, « Entrer en lice » est proposé) |
+| C41 | Le récit du combat, à hauteur fixe (C34), cachait le dernier coup en bas de la zone | 3 | Le récit défile jusqu'au dernier coup ; la zone du résultat est toujours présente (« À toi de jouer. » au besoin), pour que les boutons ne bougent pas après un rechargement | corrigé et vérifié en jeu |
+| C42 | À la fin d'un duel, la fenêtre disparaissait d'un coup : le tapotement suivant tombait sur la page et ouvrait le dialogue de l'escorte | 3 | Un récapitulatif « Fin du combat » reste à l'écran jusqu'à « Continuer ». Rejoué : fuite au 5e tapotement sur « Fuir », le suivant tombe sur le récapitulatif | corrigé et vérifié en jeu |
+| C43 | L'homme d'armes se bat (« Pernelle Daubenton touche le brigand au foulard ») mais n'apparaît pas parmi les combattants : on ignore sa santé | 3 | Les hommes d'armes présents ont leur carte, avec leurs points de vie, du côté du joueur | corrigé, non vérifié en jeu (pas d'autre embuscade) |
+
+Vérifiés en jeu dans cette embuscade : C33 (« Le brigand balafré touche Pernelle Daubenton ») et C34 (les
+boutons ne bougent plus d'un tour à l'autre, en duel comme en embuscade).
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

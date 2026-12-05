@@ -321,7 +321,8 @@ h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color:
 @media (max-width: 760px) { .village-stats { grid-template-columns: repeat(3, 1fr); } .owner-grid { grid-template-columns: 1fr auto; } .owner-grid .slot-btns { grid-column: 1 / -1; justify-content: flex-start; } }
 
 /* ── Phase 4 : combat, pouvoir ── */
-.encounter h2 { color: #7a1f1a; }
+.encounter h2, .encounter-end h2 { color: #7a1f1a; }
+.encounter-end .btn { width: 100%; margin-top: 4px; }
 /* hauteurs fixes : le récit du combat qui s'allonge ne pousse plus les boutons sous le doigt (playtest C34) */
 .encounter .dialog-result { height: 7.2em; overflow: auto; }
 .encounter .combat-log { height: 150px; }
