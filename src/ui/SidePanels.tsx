@@ -3,7 +3,7 @@ import {
   SKILL_EFFECTS, WORKS, WORK_IDS, TAX_MIN, TAX_MAX, setFiefTax, buildWork, holdAudience, computeUnrest, upcomingTourney, tourneyOpen, enterTourney, tourneyName, TOURNEY_FEE,
   garrison, garrisonCap, soldierRecruits, raiseSoldier, dismissSoldier, SOLDIER_PAY,
   houseOfPlayer, HOUSE_FOUNDING, foundHouse, houseTreasury, warTargets, declareWar, challengeGangLeader, activeWar,
-  gangOf, retinue, retinueCap, recruitsHere, hireManAtArms, dismissManAtArms, gangRaid, leaveGang, RETINUE_BOUNTY, RETINUE_PAY,
+  gangOf, retinue, retinueCap, recruitsHere, recruitsInTown, hireManAtArms, dismissManAtArms, gangRaid, leaveGang, RETINUE_BOUNTY, RETINUE_PAY,
   designateHeir, heirOptions, tryForChild, PERKS, fighterOf, GEAR, LIFESTYLES, lifestyleOf, setLifestyle, type Lifestyle,
   acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
   activeIncidents, moveTo, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
@@ -613,6 +613,19 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
           ))}
         </ul>
       </>)}
+      {recruits.length === 0 && men.length < retinueCap(p, state) && (() => {
+        const elsewhere = recruitsInTown(state).filter(c => state.locations[c.locationId]?.kind !== 'road').slice(0, 4);
+        if (elsewhere.length === 0) return <p className="muted small">Personne, dans cette localité, n’est libre de s’engager pour l’instant : les sans-emploi d’ici ont tous un maître, une maison ou une affaire. Essaie ailleurs, ou plus tard.</p>;
+        return (<>
+          <p className="small">Prêts à s’engager, ailleurs dans la localité :</p>
+          <ul className="rel-list">
+            {elsewhere.map(c => (
+              <li key={c.id}><div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">{c.age} ans · {state.locations[c.locationId]?.name}</span>
+                <button className="btn sm ghost" disabled={over} onClick={() => act(s => moveTo(s, c.locationId))}>Y aller</button></div></li>
+            ))}
+          </ul>
+        </>);
+      })()}
       {(() => {
         const mine = houseOfPlayer(state);
         if (!mine) return p.title ? (<>

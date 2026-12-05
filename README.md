@@ -1542,6 +1542,14 @@ Même partie, sur téléphone : retour de Clairmarché, trois brigands masqués 
 
 Observé, non changé : Colin Vautrin, recherché pour brigandage (240 d de prime), vaque tranquillement à ses occupations aux Chaumières du Ruisseau ; rien ne permet au joueur de le dénoncer ou de l'arrêter (proposition déjà notée : capturer un recherché croisé en ville).
 
+## Playtest du 5 décembre, trentième boucle — où trouver un homme d'armes ?
+
+Même partie, sur téléphone. Le joueur veut une escorte après l'embuscade, et visite les lieux un à un pour trouver un sans-emploi à engager.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C70 | On cherchait à l'aveugle qui pouvait s'engager : l'onglet Pouvoir ne listait que les gens présents au même endroit | 3 | Quand personne n'est prêt ici, l'onglet liste ceux qui le sont ailleurs dans la localité, avec « Y aller » ; s'il n'y a personne, il le dit (« Personne, dans cette localité, n'est libre de s'engager pour l'instant… ») | corrigé ; la phrase « personne » est vérifiée en jeu (Valcendre) ; la liste « ailleurs » est vérifiée par un test seulement |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

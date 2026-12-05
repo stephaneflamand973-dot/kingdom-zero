@@ -152,6 +152,11 @@ export function retinueCap(c: Character, state?: GameState): number {
 }
 
 /** Qui peut être engagé ici : un adulte valide sans emploi, présent, qui ne déteste pas le joueur. */
+/** Ceux qui pourraient s'engager, partout dans la localité du joueur (playtest C70 : on les cherchait à l'aveugle). */
+export function recruitsInTown(state: GameState): Character[] {
+  return recruitable(state);
+}
+
 export function recruitsHere(state: GameState): Character[] {
   const p = state.characters[state.playerId];
   return recruitable(state).filter(c => c.locationId === p.locationId);

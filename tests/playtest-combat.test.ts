@@ -180,3 +180,19 @@ describe('Pourquoi on ne peut pas engager (C66)', () => {
     expect(recruitRefusal(s, c)).toMatch(/n’habite pas/);
   });
 });
+
+describe('Trouver un homme d’armes (C70)', () => {
+  it('un sans-emploi du lieu, ailleurs dans la localité, est listé', async () => {
+    const { recruitsInTown, recruitsHere } = await import('../src/engine');
+    const { settlementOf } = await import('../src/engine/util');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const here = settlementOf(s, p.locationId).id;
+    const c = Object.values(s.characters).find(x => x.alive && !x.isPlayer && settlementOf(s, x.homeId).id === here && x.age >= 20 && x.age < 50
+      && !s.orgOrder.some(id => s.orgs[id].members.includes(x.id)) && !s.businessOrder.some(id => s.businesses[id].ownerId === x.id))!;
+    c.employerId = undefined; c.masterId = undefined; c.profession = 'sans_emploi'; c.sick = 0; c.health = 100;
+    c.locationId = Object.keys(s.locations).find(id => id !== p.locationId && settlementOf(s, id).id === here && s.locations[id].kind !== 'road')!;
+    expect(recruitsHere(s).some(x => x.id === c.id)).toBe(false);
+    expect(recruitsInTown(s).some(x => x.id === c.id)).toBe(true);
+  });
+});
