@@ -19,13 +19,13 @@ import { chance, rand } from './rng';
 import { compatibility, getRelation, modifyRelation } from './social';
 import { kin, PREGNANCY_DAYS, wed } from './family';
 import { MIN_PER_DAY, formatDuration } from './time';
-import type { ActionResult, Character, GameState, Organization } from './types';
+import type { ActionResult, Character, GameState, Lifestyle, Organization } from './types';
 import { activeContract, jobOffer, signContract } from './contracts';
 import { ownedBusinesses } from './finance';
 import { ownerFlow, reserveFor } from './economy';
 import { businessesIn, charactersAt, clamp, fullName, hereSettlement, player, qty, roadPath, settlementIdOf } from './util';
 import { toDate } from './time';
-import { wearGear } from './gear';
+import { LIFESTYLES, wearGear } from './gear';
 import { alliesAtHand, escortFactor, garrison, retinue, RETINUE_PAY } from './warband';
 import { holdAudience } from './fief';
 
@@ -588,6 +588,8 @@ export function autoSteward(state: GameState, p: Character): string[] {
   return done;
 }
 
+
+
 /**
  * Le seigneur tient audience chaque semaine dans le fief où il se trouve quand la grogne monte (10 h, 2 h).
  * Renvoie le récit, ou rien.
@@ -605,12 +607,12 @@ export function autoAudience(state: GameState, p: Character): string | undefined
   return `audience tenue à ${st.name} (grogne ${st.unrest})`;
 }
 
-interface Snapshot { money: number; health: number; biz: Record<string, number>; house?: { id: string; treasury: number; soldiers: number }; job?: string }
+interface Snapshot { money: number; life: string; health: number; biz: Record<string, number>; house?: { id: string; treasury: number; soldiers: number }; job?: string }
 function snapshot(state: GameState, p: Character): Snapshot {
   const h = orgList(state, 'house').find(o => o.leaderId === p.id);
   const k = activeContract(state, p.id);
   return {
-    money: p.money, health: Math.round(p.health),
+    money: p.money, life: p.lifestyle ?? 'frugal', health: Math.round(p.health),
     biz: Object.fromEntries(ownedBusinesses(state, p).map(b => [b.id, b.treasury])),
     house: h ? { id: h.id, treasury: h.treasury, soldiers: garrison(state, h).length } : undefined,
     job: k ? `${GRADE_LABEL[k.grade ?? 'compagnon']} à ${state.businesses[k.businessId].name}` : undefined,
@@ -663,6 +665,8 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const after = snapshot(state, p);
   const lines: string[] = [`Bourse ${before.money} → ${after.money} d.`];
   if (hoursWorked) lines.push(`${hoursWorked} h de travail${after.job ? ` (${after.job})` : ''}.`);
+  // le train de vie suit la bourse (playtest C75) : le dire, puisque c'est de l'argent dépensé
+  if (after.life !== before.life) lines.push(`Train de vie : ${LIFESTYLES[after.life as Lifestyle].name.toLowerCase()}, à la mesure de ta bourse.`);
   else if (after.job && after.job !== before.job) lines.push(`Nouvelle place : ${after.job}.`);
   for (const [id, t] of Object.entries(after.biz)) {
     const b = state.businesses[id];

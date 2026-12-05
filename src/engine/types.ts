@@ -104,7 +104,8 @@ export interface Character {
   gear?: Partial<Record<GearSlot, { id: GearId; wear: number }>>; // armes et armures (phase 10)
   captainId?: string;      // homme d'armes au service de ce capitaine (phase 11)
   cart?: boolean;          // le joueur mène une charrette louée (phase 15) : sa charge augmente
-  lifestyle?: Lifestyle;   // train de vie du joueur (phase 10)        // atouts de départ du joueur (phase 9)
+  lifestyle?: Lifestyle;
+  lifestyleChosen?: boolean; // le joueur a choisi lui-même son train de vie : le pilote automatique n'y touche plus   // train de vie du joueur (phase 10)        // atouts de départ du joueur (phase 9)
   goal: Goal;
   relations: Record<string, Relation>;
   knownEvents: string[];    // ids d'événements que ce personnage connaît (croyances)

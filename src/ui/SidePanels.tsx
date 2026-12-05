@@ -4,7 +4,7 @@ import {
   garrison, garrisonCap, soldierRecruits, raiseSoldier, dismissSoldier, SOLDIER_PAY,
   houseOfPlayer, HOUSE_FOUNDING, foundHouse, houseTreasury, warTargets, declareWar, challengeGangLeader, activeWar,
   gangOf, retinue, retinueCap, recruitsHere, recruitsInTown, hireManAtArms, dismissManAtArms, gangRaid, leaveGang, RETINUE_BOUNTY, RETINUE_PAY,
-  designateHeir, heirOptions, tryForChild, PERKS, fighterOf, GEAR, LIFESTYLES, lifestyleOf, setLifestyle, type Lifestyle,
+  designateHeir, heirOptions, tryForChild, PERKS, fighterOf, GEAR, LIFESTYLES, lifestyleOf, lifestyleCost, AUTO_LIFE, setLifestyle, type Lifestyle,
   acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
   activeIncidents, moveTo, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
@@ -74,9 +74,11 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
       </div>
       <div className="lifestyle">
         <label htmlFor="lifestyle"><b>Train de vie</b></label>
-        <select id="lifestyle" value={life} onChange={e => game.act(s => setLifestyle(s, e.target.value as Lifestyle))} disabled={!!state.gameOver}>
+        <select id="lifestyle" value={p.lifestyleChosen ? life : 'auto'} onChange={e => game.act(s => setLifestyle(s, e.target.value as Lifestyle | 'auto'))} disabled={!!state.gameOver}>
+          <option value="auto">À la mesure de ta bourse — {LIFESTYLES[life].name.toLowerCase()}, {lifestyleCost(p)} d par jour</option>
           {(Object.keys(LIFESTYLES) as Lifestyle[]).map(k => <option key={k} value={k}>{LIFESTYLES[k].name} — {LIFESTYLES[k].cost} d par jour</option>)}
         </select>
+        {!p.lifestyleChosen && <div className="muted small">Comme tout habitant, tu dépenses selon tes moyens : modeste dès {AUTO_LIFE.modeste} d d’épargne, aisé dès {AUTO_LIFE.aise} d, fastueux dès {AUTO_LIFE.fastueux} d (au-delà, la table ouverte coûte 2 % par jour de ce qui dépasse). Choisis un train de vie pour le fixer toi-même.</div>}
         <div className="muted small">{LIFESTYLES[life].note}{life !== 'frugal' ? ` Chaque jour : vie sociale +${LIFESTYLES[life].social}, santé +${LIFESTYLES[life].health}${life === 'aise' || life === 'fastueux' ? ' ; chaque lundi, des habitants t’estiment davantage' : ''}. L’argent va aux commerçants du lieu.` : ''}</div>
       </div>
       {tags.length > 0 && (

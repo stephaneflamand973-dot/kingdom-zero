@@ -139,23 +139,58 @@ export const LIFESTYLES: Record<Lifestyle, { name: string; cost: number; social:
   fastueux: { name: 'Fastueux', cost: 32, social: 25, health: 1.5, note: 'Table ouverte et largesses : tout le pays en parle.' },
 };
 export const lifestyleOf = (c: Character): Lifestyle => c.lifestyle ?? 'frugal';
+/** Épargne à partir de laquelle le pilote automatique adopte chaque train de vie (playtest C75). */
+export const AUTO_LIFE = { modeste: 150, aise: 500, fastueux: 1500 };
+/** Au-delà du train fastueux, la table ouverte du pilote coûte 2 % par jour de l'épargne qui dépasse le seuil. */
+export const AUTO_LARGESSE = 0.02;
+/** Dépense du jour : celle du train de vie, plus, pour un train choisi par le pilote, les largesses d'une grande fortune. */
+export function lifestyleCost(c: Character): number {
+  const l = lifestyleOf(c);
+  const extra = l === 'fastueux' && !c.lifestyleChosen && c.money > AUTO_LIFE.fastueux ? Math.floor((c.money - AUTO_LIFE.fastueux) * AUTO_LARGESSE) : 0;
+  return LIFESTYLES[l].cost + extra;
+}
 
-export function setLifestyle(state: GameState, l: Lifestyle): ActionResult {
+export function setLifestyle(state: GameState, l: Lifestyle | 'auto'): ActionResult {
   const p = state.characters[state.playerId];
+  if (l === 'auto') {
+    p.lifestyleChosen = false;
+    return { ok: true, message: 'Ton train de vie suivra ta bourse, comme celui de tout habitant (revu chaque matin).', minutes: 0 };
+  }
   if (!LIFESTYLES[l]) return { ok: false, message: 'Train de vie inconnu.', minutes: 0 };
   p.lifestyle = l;
+  p.lifestyleChosen = true;
   return { ok: true, message: `Train de vie : ${LIFESTYLES[l].name.toLowerCase()} (${LIFESTYLES[l].cost} d par jour, dépensés chez les commerçants de la localité où tu te trouves).`, minutes: 0 };
+}
+
+const LIFE_STEPS: { l: Lifestyle; from: number }[] = [{ l: 'fastueux', from: AUTO_LIFE.fastueux }, { l: 'aise', from: AUTO_LIFE.aise }, { l: 'modeste', from: AUTO_LIFE.modeste }, { l: 'frugal', from: 0 }];
+/**
+ * Le train de vie suit la bourse, comme pour tout habitant : sans cela, le joueur vivait en vagabond et
+ * thésaurisait jusqu'au tiers de la monnaie du royaume, appauvrissant les patrons (playtest C75).
+ * Un train de vie choisi par le joueur n'est jamais changé. On ne redescend qu'aux trois cinquièmes du seuil.
+ */
+export function autoLifestyle(p: Character): Lifestyle | undefined {
+  if (!p.isPlayer || p.lifestyleChosen) return undefined;
+  const cur = lifestyleOf(p);
+  const rank = (l: Lifestyle) => LIFE_STEPS.findIndex(x => x.l === l);
+  let next = LIFE_STEPS.find(x => p.money >= x.from)!.l;
+  if (rank(next) > rank(cur) && p.money >= LIFE_STEPS[rank(cur)].from * 0.6) next = cur;
+  if (next === cur) return undefined;
+  p.lifestyle = next;
+  return next;
 }
 
 /** Chaque jour : la dépense du train de vie va réellement aux commerçants du lieu ; chaque lundi, la réputation suit. */
 export function dailyLifestyle(state: GameState): void {
   const p = state.characters[state.playerId];
   if (!p?.alive || state.observer) return;
+  const changed = autoLifestyle(p);
+  if (changed) logEvent(state, { type: 'production', actorId: p.id, importance: 1, text: `Ta bourse le permet : train de vie ${LIFESTYLES[changed].name.toLowerCase()} (${LIFESTYLES[changed].cost} d par jour, aux commerçants du lieu).`, witnesses: [p.id] });
   const l = lifestyleOf(p);
   const def = LIFESTYLES[l];
-  if (def.cost <= 0) return;
+  const cost = lifestyleCost(p);
+  if (cost <= 0) return;
   if ((p.jailedUntil ?? 0) > state.time || state.locations[p.locationId]?.kind === 'road') return;
-  if (p.money < def.cost) {
+  if (p.money < cost) {
     p.lifestyle = 'frugal';
     logEvent(state, { type: 'production', actorId: p.id, importance: 2, text: `La bourse de ${fullName(p)} ne suit plus : retour à un train de vie frugal.`, witnesses: [p.id] });
     return;
@@ -165,8 +200,8 @@ export function dailyLifestyle(state: GameState): void {
   if (!shops.length) return;
   // l'auberge reçoit la plus grosse part, le reste se partage
   const taverns = shops.filter(b => b.kind === 'tavern');
-  let left = def.cost;
-  if (taverns.length) { const part = Math.ceil(def.cost / 2); const each = Math.floor(part / taverns.length); for (const t of taverns) { transferMoney(state, P.c(p.id), P.b(t.id), each); left -= each; } }
+  let left = cost;
+  if (taverns.length) { const part = Math.ceil(cost / 2); const each = Math.floor(part / taverns.length); for (const t of taverns) { transferMoney(state, P.c(p.id), P.b(t.id), each); left -= each; } }
   const others = shops.filter(b => b.kind !== 'tavern');
   const pool = others.length ? others : taverns;
   const each = Math.floor(left / pool.length);

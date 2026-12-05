@@ -44,9 +44,11 @@ export function gradeWage(b: Business, p: Character, grade: Grade): number {
   const base = Math.max(3, b.wage); // les gages d'un homme de métier ne suivent pas les creux du salaire journalier
   switch (grade) {
     case 'apprenti': return Math.max(1, Math.round(base * 0.5));
-    case 'compagnon': return Math.max(2, Math.round(base * (0.85 + s / 100)));
-    case 'maitre': return Math.max(5, Math.round(base * (1.6 + s / 100)));
-    case 'contremaitre': return Math.max(7, Math.round(base * (2.3 + s / 100)));
+    // la courbe suit l'intention ci-dessus : à peu près le double du compagnon débutant pour un contremaître.
+    // Elle triplait (2,3 + s/100), et un contremaître touchait trois fois le salaire de ses collègues (playtest C75).
+    case 'compagnon': return Math.max(2, Math.round(base * (0.85 + s / 200)));
+    case 'maitre': return Math.max(5, Math.round(base * (1.4 + s / 200)));
+    case 'contremaitre': return Math.max(7, Math.round(base * (1.9 + s / 200)));
   }
 }
 

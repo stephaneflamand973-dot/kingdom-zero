@@ -1584,6 +1584,30 @@ Même partie : Jeanne signe comme compagnon au Fournil de Perrine (l'atout « Fi
 
 Vu et clair : la progression de compagnon vers maître (« Artisanat 24/45 · semaines satisfaisantes 0/4 », revue du lundi). Observé, non changé : les grades d'atelier (Apprenti, Compagnon, Maître, Contremaître) restent au masculin pour une joueuse ; « maîtresse » ou « compagnonne » sont un choix de ton à faire.
 
+## Économie — le joueur ne thésaurise plus la monnaie du royaume (C75)
+
+Décision de Stéphane : « il faut trouver une solution » au constat de la vingt-quatrième boucle, où un mois de pilote automatique rapportait plus que la caisse du fournil employeur.
+
+**Diagnostic, mesuré.** L'écart ne venait pas d'abord du salaire : le joueur dépensait presque rien. Il dormait dehors, vivait en frugal à 0 d par jour et ne louait jamais de logement, alors qu'un salarié PNJ dépense environ 90 % de ce qu'il gagne (famille, table, loyer). L'économie étant fermée, chaque denier gardé par le joueur manquait ailleurs :
+
+| Monde, semaine | Témoin sans joueur : patron + caisse, médian | Avant : part de la monnaie détenue par le joueur | Avant : patron + caisse | Après : part du joueur | Après : patron + caisse |
+|---|---|---|---|---|---|
+| 1234, sem. 26 | 203 d | 18 % | 84 d | 10 % | 253 d |
+| 7, sem. 26 | 290 d | 33 % | 106 d | 10 % | 248 d |
+| 1234, sem. 52 | 221 d | — | — | 12 % | 239 d |
+| 7, sem. 52 | 169 d | — | — | 11 % | 180 d |
+| 42, sem. 52 | 250 d | 37 % (après la seule correction des salaires) | 121 d | 9 % | 132 d |
+
+**Ce qui change.**
+- **Train de vie à la mesure de la bourse** (comme tout habitant) : modeste dès 150 d d'épargne, aisé dès 500 d, fastueux dès 1 500 d ; on ne redescend qu'aux trois cinquièmes du seuil. Au-delà de 1 500 d, la table ouverte coûte 2 % par jour de ce qui dépasse : la fortune trouve son équilibre au lieu de croître sans fin. L'argent va aux commerçants du lieu (auberge, boulangerie, marché), donc revient dans l'économie. Le récit du pilote et le journal signalent chaque changement.
+- **Le choix du joueur prime** : choisir un train de vie dans l'onglet Personnage le fixe ; « À la mesure de ta bourse » le rend au jeu. Les anciennes sauvegardes démarrent « à la mesure de la bourse ».
+- **Salaires de grade** : la courbe suit son intention écrite (« à peu près le double entre le compagnon débutant et le contremaître ») ; elle triplait. Un contremaître de la boulangerie passe d'environ 15 à 11 d de l'heure ; un compagnon débutant ne change pas.
+- **Premier mois** : le joueur finit avec 270 à 500 d (au lieu de 430 à 780), moins que la caisse de son fournil dans 4 mondes sur 5.
+
+**Limite** : sur un an, le monde 42 reste en dessous du témoin pour les patrons (132 d contre 250 d), alors que le joueur n'y détient que 9 % de la monnaie : l'écart ne vient plus de sa thésaurisation, et la cause n'est pas encore identifiée. La vitesse de carrière (contremaître en six mois, C7) reste une question à part.
+
+**Vérifié** : 257 tests (3 nouveaux), contrôles navigateur, ancienne sauvegarde, fuzz, 16 ans de simulation sur deux mondes sans famine ; en jeu, l'onglet Personnage et le récit du pilote (« Train de vie : aisé, à la mesure de ta bourse »).
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
