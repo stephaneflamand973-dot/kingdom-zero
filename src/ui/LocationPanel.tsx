@@ -174,7 +174,7 @@ function ContractRow({ game, b }: { game: Game; b: Business }) {
             ? <div className="slot-btns"><span className="small">Quitter ta place ?</span><button className="btn sm danger" onClick={() => { setAskQuit(false); act(quitJob); }}>Oui</button><button className="btn sm ghost" autoFocus onClick={() => setAskQuit(false)}>Non</button></div>
             : <button className="btn sm ghost" disabled={over} onClick={() => setAskQuit(true)}>Démissionner</button>}
         </div>
-      ) : b.kind !== 'market' && (
+      ) : b.kind !== 'market' && b.ownerId !== p.id && ( /* pas de « place » à demander dans sa propre affaire (playtest C45) */
         <div className="work-row">
           <div className="work-info"><strong>{offer.grade === 'apprenti' ? 'Apprentissage' : `Place de ${GRADE_NAMES[offer.grade ?? 'compagnon'].toLowerCase()}`}</strong><span>{offer.ok
             ? offer.grade === 'apprenti' ? `${offer.wage} d/h seulement, mais on t’apprend le métier (${offer.hours} h par semaine au minimum)` : `${offer.wage} d/h garantis, ${offer.hours} h par semaine au minimum`

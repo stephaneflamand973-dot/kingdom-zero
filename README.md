@@ -1404,6 +1404,20 @@ Même partie, après l'embuscade : santé 30, faim autour de 75, nuit à Saint-A
 Observé, sans correction : l'homme d'armes ne suit pas la nuit (il dort) et rejoint son capitaine au
 matin, en une heure. C'est la règle de la phase 11, et elle se comprend en jeu.
 
+## Playtest du 5 décembre, dix-septième boucle — patron
+
+Même partie : rachat du Fournil de Perrine (1 126 d), le rang social passe à « Patron ».
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C45 | Dans sa propre affaire, une ligne « Place de compagnon : c'est ton affaire… » proposait un bouton « Demander » grisé | 4 | La ligne n'apparaît plus dans une affaire qui t'appartient | corrigé et vérifié en jeu |
+
+Points forts : le rachat se fait en un clic depuis le lieu, la fiche « Ton affaire » explique l'état de la
+boutique (« Les réserves sont pleines : la production attend les ventes »), et le rang monte aussitôt.
+
+À proposer, sans rien changer : le patron paie son propre pain au prix de vente (4 d versés à sa propre caisse).
+L'argent ne sort pas de ses poches, mais un bouton « Prendre dans le stock » serait plus naturel.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
