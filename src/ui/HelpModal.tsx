@@ -17,7 +17,8 @@ export function goals(state: GameState): Goal[] {
   const p = state.characters[state.playerId];
   const food = qty(p.inventory, 'bread') + qty(p.inventory, 'grain');
   const friend = state.characterOrder.some(id => id !== p.id && state.characters[id].alive && getRelation(state, id, p.id).affinity >= 40);
-  const roof = state.properties.some(pr => hasAccess(pr, p));
+  // le foyer d'un conjoint compte aussi comme un toit : après les noces, l'objectif régressait (playtest C52)
+  const roof = state.properties.some(pr => hasAccess(pr, p)) || (!!p.spouseId && state.locations[p.homeId]?.kind !== 'square');
   return [
     { label: 'Gagner ses premiers deniers', done: p.money >= 20 || !!p.employerId, hint: 'Va à la ferme ou au bois : un patron qui manque de bras paie à l’heure (onglet du lieu, « Travailler »).' },
     { label: 'Avoir deux repas d’avance', done: food >= 2 || p.money >= 200 /* qui a 200 d se nourrit quand il veut : l'objectif ne revient plus à chaque besace vide (playtest C36) */, hint: 'Achète du pain à la boulangerie ou du grain à la ferme, et garde-en dans ta besace.' },

@@ -59,3 +59,25 @@ describe('Pilote automatique et tournoi (C40)', () => {
     expect(r2.minutes).toBeGreaterThan(60);
   });
 });
+
+describe('Mariage et logement (C52)', () => {
+  it('le joueur qui loue une chambre et épouse une personne logée la rend, le dit, et garde un toit pour l’objectif', async () => {
+    const { proposeMarriage, rentProperty, getRelation, kin } = await import('../src/engine');
+    const { goals } = await import('../src/ui/HelpModal');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.money = 500;
+    const room = s.properties.find(pr => !pr.tenantId && pr.ownerId !== p.id)!;
+    p.locationId = room.locationId;
+    expect(rentProperty(s, room.id).ok).toBe(true);
+    const n = Object.values(s.characters).find(c => c.alive && !c.isPlayer && !c.spouseId && c.age >= 18 && !kin(s, p, c)
+      && s.locations[c.homeId]?.kind !== 'square')!;
+    p.locationId = n.locationId;
+    const r = getRelation(s, n.id, p.id); r.romance = 80; r.affinity = 60; r.trust = 50;
+    const res = proposeMarriage(s, n.id);
+    expect(res.message).toMatch(/accepte/);
+    expect(res.message).toMatch(/Tu rends/);
+    expect(room.tenantId).toBeUndefined();
+    expect(goals(s).find(g => g.label.startsWith('Dormir'))!.done).toBe(true);
+  });
+});

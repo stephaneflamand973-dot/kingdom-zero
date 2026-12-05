@@ -1441,6 +1441,19 @@ Même partie : objectif « Fonder un foyer », cour faite à Perrine Fournier, a
 | C49 | Régression de C38 : la fenêtre de dialogue remontait vers le résultat après chaque geste, et le 2e tapotement d'un lot de « Faire la cour » tombait sur « Demander de l'aide » | 2 | Plus de défilement. Le résultat prend la place du salut, dans un bandeau de hauteur fixe collé en haut de la fenêtre : on le voit où qu'on soit, et les boutons restent en place. Rejoué : 3 × « Faire la cour » au même endroit, attirance 10 → 41, sans fausse manœuvre | corrigé et vérifié en jeu |
 | C50 | Le bouton × de la fenêtre de dialogue mordait sur un long nom (« Perrine Fournier ») | 4 | Le titre garde une marge pour le × | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, vingtième boucle — les noces
+
+Même partie : cour faite à Perrine Fournier (attirance 73), demande en mariage à l'auberge, acceptée.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C51 | Juste après les noces (deux heures), la fenêtre disait sèchement « Cette personne n'est pas ici. » | 4 | Le message dit où la personne est allée et ce qu'elle y fait : « Perrine n'est plus là : elle est à Fournil de Perrine (vaque à ses occupations) » | corrigé, non revu en jeu (la situation ne s'est pas reproduite) |
+| C52 | Le mariage faisait emménager le joueur chez Perrine et rendait sa chambre louée sans le dire ; l'objectif retombait alors sur « Dormir sous son propre toit » | 3 | Le message des noces dit « Tu rends Chambre sous les combles pour t'y installer » ; le foyer d'un conjoint compte comme un toit pour l'objectif. Test dans `playtest-combat`, qui échoue sans le correctif | corrigé et vérifié en jeu (au Fournil : « Dormir au foyer avec Perrine », plus d'objectif régressé) |
+
+Point fort : la cour se fait en quelques gestes (attirance 10 → 41 → 73), la demande est claire (seuils
+affichés) et le foyer commun est proposé au coucher. Simulations de 16 ans (graines 1234 et 42) inchangées :
+faim 0, intégrité 0, argent 0.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

@@ -333,7 +333,8 @@ export function canTalk(state: GameState, npcId: string): string | null {
   const p = player(state);
   const n = state.characters[npcId];
   if (!n || !n.alive) return "Cette personne n'est plus de ce monde.";
-  if (n.locationId !== p.locationId) return "Cette personne n'est pas ici.";
+  // dire où la personne est allée : après deux heures de noces, « n'est pas ici » laissait le joueur sans piste (playtest C51)
+  if (n.locationId !== p.locationId) return `${n.firstName} n’est plus là : ${n.sex === 'F' ? 'elle' : 'il'} est à ${state.locations[n.locationId]?.name ?? 'quelque part'}${n.activity.note ? ` (${n.activity.note.charAt(0).toLowerCase()}${n.activity.note.slice(1)})` : ''}.`;
   if (n.activity.kind === 'sleep') return `${n.firstName} dort.`;
   return null;
 }

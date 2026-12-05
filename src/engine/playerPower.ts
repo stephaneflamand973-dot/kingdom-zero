@@ -484,9 +484,12 @@ export function proposeMarriage(state: GameState, npcId: string): ActionResult {
     finish(state, p, 15);
     return ok(`${n.firstName} décline : « Pas encore. » (attirance ${r.romance ?? 0}/70, affinité ${r.affinity}/50, confiance ${r.trust}/30)`, 15);
   }
+  const rented = state.properties.filter(pr => pr.tenantId === p.id);
   wed(state, p, n);
   finish(state, p, 120);
-  return ok(`${n.firstName} accepte ! Les noces sont célébrées. Vous partagez désormais un foyer${p.homeId === n.homeId ? ` (${state.locations[p.homeId].name})` : ''}.`, 120);
+  // la chambre rendue au mariage passait inaperçue : on le dit (playtest C52)
+  const given = rented.filter(pr => pr.tenantId !== p.id).map(pr => pr.name);
+  return ok(`${n.firstName} accepte ! Les noces sont célébrées. Vous partagez désormais un foyer${p.homeId === n.homeId ? ` (${state.locations[p.homeId].name})` : ''}.${given.length ? ` Tu rends ${given.join(' et ')} pour t’y installer.` : ''}`, 120);
 }
 
 /** Cherche la meilleure place sous contrat dans la localité et la signe (pilote automatique). */
