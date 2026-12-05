@@ -1510,6 +1510,16 @@ Même partie pressée, sur téléphone, avec 566 d en poche : acheter du pain à
 
 Observé, non changé : le pain valait 16 d à Clairmarché une semaine plus tôt ; à l'arrivée, il était revenu à 4 d. Le colportage est risqué, comme il se doit.
 
+## Playtest du 5 décembre, vingt-sixième boucle — engager un homme d'armes
+
+Profil méthodique, sur téléphone. L'onglet Pouvoir dit : « Engage un adulte sans emploi présent au même endroit que toi ». À l'auberge de Clairmarché, Foulques est « Sans emploi », mais son dialogue n'offre aucun bouton pour l'engager, et rien ne dit pourquoi.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C66 | Un sans-emploi présent qu'on ne peut pas engager : aucun bouton, aucune raison. La règle (habiter la localité, ne servir personne, n'appartenir à aucune maison, etc.) n'était écrite nulle part | 3 | Le dialogue d'un sans-emploi qu'on ne peut pas engager affiche « Engager comme homme d'armes », grisé, avec la raison (« n'habite pas Clairmarché », « sert déjà quelqu'un »…). L'onglet Pouvoir précise « qui habite la localité » et « ouvre son dialogue » | corrigé et vérifié en jeu (« Foulques sert déjà quelqu'un ») |
+
+Toujours non vérifié en jeu : les cartes d'alliés en combat (C43), faute d'homme d'armes engagé.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

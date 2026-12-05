@@ -168,6 +168,22 @@ function recruitable(state: GameState, employedFriends = false): Character[] {
     && getRelation(state, c.id, p.id).affinity >= -5);
 }
 
+/** Pourquoi un sans-emploi présent ne peut pas s'engager (playtest C66) : la règle n'était dite nulle part. */
+export function recruitRefusal(state: GameState, c: Character): string | undefined {
+  const p = state.characters[state.playerId];
+  if (c.isPlayer || c.locationId !== p.locationId || recruitsHere(state).some(x => x.id === c.id)) return undefined;
+  const here = settlementIdOf(state, p.locationId);
+  if (settlementIdOf(state, c.homeId) !== here) return `${c.firstName} n’habite pas ${state.settlements[here]?.name ?? 'ici'} : on n’engage que des gens du lieu.`;
+  if (c.employerId) return `${c.firstName} a déjà un emploi.`;
+  if (c.captainId || c.masterId) return `${c.firstName} sert déjà quelqu’un.`;
+  if (c.age < 16 || c.age >= 55) return `${c.firstName} n’a pas l’âge de porter les armes.`;
+  if (c.sick > 0 || c.health <= 60) return `${c.firstName} n’est pas en état de se battre.`;
+  if (state.orgOrder.some(id => state.orgs[id].members.includes(c.id))) return `${c.firstName} appartient déjà à une maison, une guilde ou une bande.`;
+  if (state.businessOrder.some(id => state.businesses[id].ownerId === c.id)) return `${c.firstName} tient une affaire.`;
+  if (getRelation(state, c.id, p.id).affinity < -5) return `${c.firstName} ne veut pas te servir.`;
+  return `${c.firstName} ne peut pas s’engager à ton service.`;
+}
+
 export function hireManAtArms(state: GameState, npcId: string): ActionResult {
   const g0 = guard(state); if (g0) return g0;
   const p = state.characters[state.playerId];

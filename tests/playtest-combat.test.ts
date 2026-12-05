@@ -166,3 +166,17 @@ describe('Commande livrée = parole tenue (C62)', () => {
     expect(promise()).toBe(true);
   });
 });
+
+describe('Pourquoi on ne peut pas engager (C66)', () => {
+  it('un sans-emploi venu d’une autre localité : le refus le dit', async () => {
+    const { recruitRefusal, recruitsHere } = await import('../src/engine');
+    const { settlementOf } = await import('../src/engine/util');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const here = settlementOf(s, p.locationId).id;
+    const c = Object.values(s.characters).find(x => x.alive && !x.isPlayer && settlementOf(s, x.homeId).id !== here && x.age >= 20 && x.age < 50)!;
+    c.employerId = undefined; c.profession = 'sans_emploi'; c.locationId = p.locationId;
+    expect(recruitsHere(s).some(x => x.id === c.id)).toBe(false);
+    expect(recruitRefusal(s, c)).toMatch(/n’habite pas/);
+  });
+});
