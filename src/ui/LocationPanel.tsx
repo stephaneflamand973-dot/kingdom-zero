@@ -108,6 +108,21 @@ function BusinessCard({ game, b }: { game: Game; b: Business }) {
                   <td>{sp !== null ? `${sp} d` : '—'}</td>
                   <td className="row-actions">
                     {canBuy && <button className="btn sm" disabled={!open || !!refusal || p.money < (bp ?? 0) || qty(b.stock, i) < 1 || !!state.gameOver} onClick={() => act(s => buy(s, b.id, i, 1))}>Acheter</button>}
+                    {canBuy && bp !== null && (() => {
+                      // une commande acceptée : acheter d'un coup ce qu'il manque, au lieu de huit clics (playtest C61)
+                      const owed = state.orders.filter(o => o.takerId === p.id && o.status === 'taken' && o.item === i && o.businessId !== b.id)
+                        .reduce((n, o) => n + o.qty - o.delivered, 0);
+                      const k = Math.min(owed - mine, qty(b.stock, i), bp > 0 ? Math.floor(p.money / bp) : 0);
+                      if (owed - mine < 2 || k < 2) return null;
+                      return <button className="btn sm" disabled={!open || !!refusal || !!state.gameOver} title={`Ta commande en demande encore ${owed - mine}`}
+                        onClick={() => act(s => {
+                          const before = s.characters[s.playerId].money;
+                          let r = buy(s, b.id, i, 1), got = r.ok ? 1 : 0, minutes = r.minutes;
+                          while (r.ok && got < k) { r = buy(s, b.id, i, 1); if (r.ok) { got++; minutes += r.minutes; } }
+                          if (got < 2) return r;
+                          return { ...r, ok: true, minutes, message: `Tu achètes ${got} ${ITEMS[i].plural} à ${b.name} pour ${before - s.characters[s.playerId].money} d, pour ta commande.` };
+                        })}>Acheter {k}</button>;
+                    })()}
                     {canSell && <button className="btn sm ghost" disabled={!open || !!refusal || sellBlocked || !!state.gameOver} onClick={() => act(s => sell(s, b.id, i, 1))} title={mine ? `Tu en as ${mine}` : "Tu n'en as pas"}>Vendre</button>}
                   </td>
                 </tr>

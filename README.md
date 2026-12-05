@@ -1478,6 +1478,17 @@ Profil débutant, sur ordinateur, même partie neuve : une journée à la ferme,
 
 Observé, non changé : le pilote automatique fait entrer en apprentissage puis passer compagnon en une semaine (voir C7, rythme des carrières) ; le joueur est renvoyé quand l'atelier croule sous les stocks, ce qui est logique mais arrive sans signe avant-coureur.
 
+## Playtest du 5 décembre, vingt-troisième boucle — une commande du tableau
+
+Même partie, profil débutant : renvoyé du fournil, le joueur accepte sur la place « 8 fagots pour Fournil de Perrine, 5 d pièce », achète les fagots au Bois de la Combe (3 à 4 d) et les livre : 11 d de bénéfice et « Parole tenue ». Point fort : la boucle acheter-livrer se comprend seule et rapporte.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C61 | Le bouton « Acheter » prend une pièce à la fois : huit clics pour une commande de huit fagots | 3 | Quand une commande acceptée réclame cette marchandise, un bouton « Acheter N » achète d'un coup ce qu'il manque (pièce par pièce en interne : le prix monte comme avant, rien ne change dans l'économie) | corrigé et vérifié en jeu (« Acheter 6 », 23 d, prix passé de 3 à 4 d) |
+| C62 | La livraison affichait « Parole tenue », mais l'objectif « Tenir une promesse » restait vide : il ne comptait que les requêtes | 3 | Une commande honorée compte aussi (lu dans le journal, qui n'est pas purgé) ; le conseil le dit | corrigé et vérifié en jeu |
+
+Observé, non changé : le pain coûte 4 d à Valcendre et se vend 16 d à Clairmarché, de quoi nourrir un colporteur ; « Ramasser du bois (3 h) », gratuit, est en haut du panneau d'actions et le débutant ne l'a pas vu avant d'acheter.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

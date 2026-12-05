@@ -149,3 +149,20 @@ describe('Rendre son logement (C58)', () => {
     expect(opts.some(o => o.mode === 'inn')).toBe(true);
   });
 });
+
+describe('Commande livrée = parole tenue (C62)', () => {
+  it('honorer une commande du tableau coche « Tenir une promesse »', async () => {
+    const { deliverOrder } = await import('../src/engine/contracts');
+    const { goals } = await import('../src/ui/HelpModal');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const b = Object.values(s.businesses).find(x => s.locations[x.locationId] && x.ownerId)!;
+    s.orders.push({ id: 'ot', businessId: b.id, item: 'wood', qty: 3, delivered: 0, unitPrice: 1, postedDay: 1, deadlineDay: 9, takerId: p.id, status: 'taken' });
+    b.treasury += 10;
+    p.inventory.wood = 3; p.locationId = b.locationId;
+    const promise = () => goals(s).find(g => g.label === 'Tenir une promesse')!.done;
+    expect(promise()).toBe(false);
+    expect(deliverOrder(s, 'ot').ok).toBe(true);
+    expect(promise()).toBe(true);
+  });
+});
