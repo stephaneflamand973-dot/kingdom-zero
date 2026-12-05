@@ -165,6 +165,7 @@ function LocalMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (
               onClick={() => (here ? onSelect(loc.id) : onTravel(loc.id))} role="button" tabIndex={0}
               onKeyDown={e => { if (e.key === 'Enter') (here ? onSelect(loc.id) : onTravel(loc.id)); }}
               aria-label={here ? `${loc.name} (vous êtes ici)` : `Aller à ${loc.name} (${formatDuration(mins)})`}>
+              <circle r="46" className="loc-hit" />{/* zone tactile plus large que le disque (playtest téléphone) */}
               <circle r="30" className="loc-disc" />
               <circle r="30" className="loc-ring" />
               <g transform="translate(-17 -17)" className="loc-glyph"><LocationGlyph kind={loc.kind} size={34} /></g>
@@ -298,6 +299,7 @@ function RegionMap({ state, onTravel }: { state: GameState; onTravel: (squareId:
           <g key={id} className={`loc settle ${id === here ? 'here' : ''}`} transform={`translate(${st.x} ${st.y})`} role="button" tabIndex={0}
             onClick={() => id !== here && onTravel(st.squareId)} onKeyDown={e => { if (e.key === 'Enter' && id !== here) onTravel(st.squareId); }}
             aria-label={id === here ? `${st.name} (tu es ici)` : `Partir pour ${st.name} (${formatDuration(mins)})`}>
+            <circle r={st.kind === 'bourg' ? 56 : 50} className="loc-hit" />
             <circle r={st.kind === 'bourg' ? 40 : 34} className="loc-disc" />
             <circle r={st.kind === 'bourg' ? 40 : 34} className="loc-ring" />
             <g transform="translate(-17 -17)" className="loc-glyph"><LocationGlyph kind={REGION_GLYPH[id] ?? 'square'} size={34} /></g>

@@ -520,3 +520,4 @@ details[open] > summary.sub::before { content: '▾'; }
   .icon-btn { min-width: 32px; padding: 4px 7px; }
   .shop th, .prices th { letter-spacing: 0; font-size: .6rem; } /* en-têtes entiers sur téléphone (playtest C17) */
 }
+.loc-hit { fill: transparent; stroke: none; pointer-events: all; }

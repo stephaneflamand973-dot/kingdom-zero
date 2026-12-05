@@ -1285,7 +1285,9 @@ partie survit aux rechargements, et la nouvelle partie demande une confirmation.
 | C17 | En-têtes du tableau de marchandises coupés (« STOC », « ACHA ») | 3 | En-têtes resserrés sur téléphone | corrigé et vérifié en jeu |
 | C18 | Des boutons coupaient leurs mots en deux (« apprentissa-ge », « Rachet-er »), et « 2 h » passait sur deux lignes | 3 | Les boutons gardent leurs mots entiers | corrigé et vérifié en jeu |
 
-Reste ouvert : les lieux de la carte restent petits sous le doigt.
+Sixième boucle : la zone tactile de chaque lieu est plus large que son disque (rayon 46 au lieu de 30 sur la
+carte locale, sans chevauchement : les deux lieux les plus proches sont à 131 unités). Un tapotement à 15 px
+de l'icône mène au lieu. Vérifié en jeu.
 
 ## Playtests
 
