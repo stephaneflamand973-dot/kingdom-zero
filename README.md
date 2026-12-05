@@ -1418,6 +1418,20 @@ boutique (« Les réserves sont pleines : la production attend les ventes »), e
 À proposer, sans rien changer : le patron paie son propre pain au prix de vente (4 d versés à sa propre caisse).
 L'argent ne sort pas de ses poches, mais un bouton « Prendre dans le stock » serait plus naturel.
 
+## Playtest du 5 décembre, dix-huitième boucle — un toit
+
+Même partie, à Valcendre : objectif « Dormir sous son propre toit », location de la chambre de l'auberge
+(14 d par semaine), rencontre d'un brigand recherché dans la salle.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C46 | L'objectif disait « Loue une chambre (Maisons du village) », mais aucune section ne porte ce nom : les logements s'affichent dans les lieux | 3 | L'indice dit où chercher : chambre à l'auberge, maisons des ruelles et des chaumières, chacune avec « Louer » dans son lieu. Rejoué : chambre louée, l'objectif passe à « Fonder un foyer » et « Dormir chez toi » apparaît | corrigé et vérifié en jeu |
+| C47 | Colin Vautrin, recherché (180 d), boit à l'auberge : on cherche comment toucher la prime, mais son dialogue ne propose rien, et les gardes ne l'arrêtent pas (la prime est d'une autre maison) | 3 | Sous « Avis de recherche », une ligne explique la règle : les gardes n'arrêtent que sur les terres de leur maison, la prime revient à qui met le brigand hors d'état de nuire quand il attaque | corrigé et vérifié en jeu (explication seulement) |
+| C48 | « Pour devenir notable : … posséder sa maison ou 600 d d'épargne » sans dire que c'était déjà rempli (2 428 d en poche) | 4 | La condition affiche « (c'est fait) », ou ce que tu as | corrigé et vérifié en jeu |
+
+À proposer, sans rien changer : pouvoir saisir soi-même un recherché croisé en ville (combat contre lui,
+prime à la clé, avec le risque d'être blessé). C'est une nouvelle action, donc une décision de design.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

@@ -649,6 +649,8 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
         </div>
       </>)}
       <h4>Avis de recherche</h4>
+      {/* on croisait un recherché à l'auberge sans savoir comment toucher la prime (playtest C47) */}
+      <p className="muted small">Les gardes d’une maison n’arrêtent un recherché que sur ses terres. La prime revient à qui le met hors d’état de nuire quand il attaque sur la route.</p>
       {state.wanted.length === 0 && <p className="muted small">Personne n’est recherché.</p>}
       <ul className="rel-list">
         {state.wanted.map(w => (

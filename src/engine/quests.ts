@@ -58,7 +58,7 @@ export function socialRank(state: GameState, c: Character = state.characters[sta
     0: ['gagner 20 d ou travailler à la journée'],
     1: ['passer compagnon : entrer en apprentissage dans un atelier, ou signer un contrat là où l’on te connaît', 'ou racheter / fonder une affaire'],
     2: ['posséder sa propre affaire (rachat ou fondation)'],
-    3: [`une réputation d’au moins 15 (actuellement ${rep})`, 'posséder sa maison ou 600 d d’épargne'],
+    3: [`une réputation d’au moins 15 (actuellement ${rep})`, `posséder sa maison ou 600 d d’épargne${home || c.money >= 600 ? ' (c’est fait)' : ` (tu as ${c.money} d)`}`], // dire ce qui est déjà rempli (playtest C48)
     4: ['être fait écuyer par un seigneur (combat 25 et son estime, ou 200 d)'],
     5: ['obtenir une charge de conseiller (affinité 35, confiance 30 avec le seigneur)'],
   };

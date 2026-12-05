@@ -25,7 +25,7 @@ export function goals(state: GameState): Goal[] {
     { label: 'Devenir maître de son métier', done: Object.values(p.gradeHeld ?? {}).some(g => g === 'maitre' || g === 'contremaitre'), hint: 'Apprenti, compagnon, maître, contremaître : l’onglet Affaires montre ce qu’il te manque pour le grade suivant.' },
     { label: 'Tenir une promesse', done: (state.quests ?? []).some(q => q.status === 'reussie'), hint: 'Onglet Requêtes : des habitants ont besoin de toi. Accepte une requête dans leur dialogue, puis tiens parole.' },
     { label: 'Se faire un ami', done: friend, hint: 'Bavarde, complimente, offre du pain. Les amis te prêtent, te nourrissent et colportent du bien de toi.' },
-    { label: 'Dormir sous son propre toit', done: roof, hint: 'Loue une chambre (Maisons du village) : on y dort mieux et le coffre protège tes biens.' },
+    { label: 'Dormir sous son propre toit', done: roof, hint: 'Loue une chambre à l’auberge, ou une maison dans les ruelles et les chaumières : chaque logement libre s’affiche dans son lieu, avec « Louer ». On y dort mieux et le coffre protège tes biens.' /* il n'y a pas de section « Maisons du village » (playtest C46) */ },
     { label: 'Visiter une autre localité', done: Object.keys(state.priceBook).length > 1, hint: 'Les prix diffèrent d’un village à l’autre : c’est là que naît le commerce.' },
     { label: 'Mettre 100 deniers de côté', done: p.money >= 100, hint: 'Épargne : de quoi racheter un commerce, prêter, ou survivre à un hiver.' },
     { label: 'Fonder un foyer', done: !!p.spouseId, hint: 'Fais la cour (fenêtre de dialogue, section Cœur), puis demande en mariage.' },
