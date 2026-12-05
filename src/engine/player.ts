@@ -189,13 +189,14 @@ export function sell(state: GameState, businessId: string, item: ItemId, n: numb
 
 // ── Soins de soi ────────────────────────────────────────────
 
-export function eat(state: GameState): ActionResult {
+export function eat(state: GameState, pick?: ItemId): ActionResult {
   const g = guard(state); if (g) return g;
   const p = player(state);
-  const food = qty(p.inventory, 'bread') > 0 ? 'bread' : qty(p.inventory, 'grain') > 0 ? 'grain' : null;
+  const food = pick && qty(p.inventory, pick) > 0 && (pick === 'bread' || pick === 'grain') ? pick
+    : qty(p.inventory, 'bread') > 0 ? 'bread' : qty(p.inventory, 'grain') > 0 ? 'grain' : null;
   if (!food) return no("Tu n'as rien à manger.");
   if (p.needs.hunger < 5) return no("Tu n'as pas faim.");
-  eatFood(state, p);
+  eatFood(state, p, food);
   finish(state, p, 15);
   return ok(`${food === 'bread' ? 'Tu manges une miche de pain' : 'Tu te prépares une bouillie de grain'}. Faim : ${Math.round(p.needs.hunger)}.`, 15);
 }

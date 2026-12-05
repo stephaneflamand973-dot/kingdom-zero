@@ -11,6 +11,7 @@ import {
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
   charterCaravan, charterQuote, bestLoad, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
   ownQuote, purchaseCost, saleValue, routeRisk, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
+  eat, drinkAle,
   type AttrId, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
@@ -37,7 +38,7 @@ export function SidePanels({ game, onTalk, tab, onTab }: { game: Game; onTalk: (
       <div className="tab-body">
         {tab === 'perso' && <Perso state={state} game={game} />}
         {tab === 'famille' && <Famille game={game} onTalk={onTalk} />}
-        {tab === 'inv' && <Inv state={state} />}
+        {tab === 'inv' && <Inv game={game} />}
         {tab === 'affaires' && <Affaires game={game} />}
         {tab === 'rel' && <Rel state={state} onTalk={onTalk} />}
         {tab === 'journal' && <Journal state={state} />}
@@ -116,8 +117,10 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
   );
 }
 
-function Inv({ state }: { state: GameState }) {
+function Inv({ game }: { game: Game }) {
+  const { state, act } = game;
   const p = state.characters[state.playerId];
+  const over = !!state.gameOver;
   const items = ITEM_IDS.filter(i => qty(p.inventory, i) > 0);
   const value = items.reduce((s, i) => s + qty(p.inventory, i) * (referencePrice(state, i) ?? ITEMS[i].base), 0);
   return (
@@ -125,7 +128,9 @@ function Inv({ state }: { state: GameState }) {
       <div className="inv-money">Bourse : <b>{p.money} d</b> · Valeur estimée des biens : <b>{value} d</b></div>
       {items.length === 0 && <p className="muted">Ta besace est vide.</p>}
       <ul className="inv">
-        {items.map(i => <li key={i}><span className="ico big">{ITEM_ICON[i]}</span><div><b>{qty(p.inventory, i)} × {qty(p.inventory, i) > 1 ? ITEMS[i].plural : ITEMS[i].name}</b><div className="muted small">{ITEMS[i].food ? `Nourriture (−${ITEMS[i].food} faim)` : 'Marchandise'} · ~{referencePrice(state, i) ?? ITEMS[i].base} d pièce</div></div></li>)}
+        {items.map(i => <li key={i}><span className="ico big">{ITEM_ICON[i]}</span><div><b>{qty(p.inventory, i)} × {qty(p.inventory, i) > 1 ? ITEMS[i].plural : ITEMS[i].name}</b><div className="muted small">{ITEMS[i].food ? `Nourriture (−${ITEMS[i].food} faim)` : 'Marchandise'} · ~{referencePrice(state, i) ?? ITEMS[i].base} d pièce</div></div>
+          {(i === 'bread' || i === 'grain') && <button className="btn sm ghost" disabled={over || p.needs.hunger < 5} title={p.needs.hunger < 5 ? "Tu n'as pas faim." : '15 min'} onClick={() => act(s => eat(s, i))}>Manger</button>}
+          {i === 'ale' && <button className="btn sm ghost" disabled={over} title="20 min" onClick={() => act(drinkAle)}>Boire</button>}</li>)}
       </ul>
     </div>
   );

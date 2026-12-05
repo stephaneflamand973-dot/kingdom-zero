@@ -1,7 +1,7 @@
 // Playtest du 5 décembre (C75) : le joueur en pilote automatique vivait en vagabond et thésaurisait
 // jusqu'au tiers de la monnaie du royaume ; son train de vie suit désormais sa bourse.
 import { describe, expect, it } from 'vitest';
-import { createWorld } from '../src/engine';
+import { createWorld, eat } from '../src/engine';
 import { AUTO_LIFE, autoLifestyle, lifestyleCost, setLifestyle } from '../src/engine/gear';
 import { gradeWage } from '../src/engine/career';
 
@@ -37,5 +37,19 @@ describe('Train de vie à la mesure de la bourse (C75)', () => {
     p.skills.artisanat = 70; const chef = gradeWage(b, p, 'contremaitre');
     expect(chef / debut).toBeGreaterThan(1.8);
     expect(chef / debut).toBeLessThan(2.6);
+  });
+});
+
+describe('Manger depuis la besace (C76)', () => {
+  it('mange l’aliment choisi, pas forcément le pain', () => {
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.inventory = { bread: 1, grain: 1 };
+    p.needs.hunger = 80;
+    const r = eat(s, 'grain');
+    expect(r.ok).toBe(true);
+    expect(p.inventory.bread).toBe(1);
+    expect(p.inventory.grain ?? 0).toBe(0);
+    expect(eat(s).message).toMatch(/miche de pain/);
   });
 });

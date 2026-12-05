@@ -1608,6 +1608,14 @@ Décision de Stéphane : « il faut trouver une solution » au constat de la vin
 
 **Vérifié** : 257 tests (3 nouveaux), contrôles navigateur, ancienne sauvegarde, fuzz, 16 ans de simulation sur deux mondes sans famine ; en jeu, l'onglet Personnage et le récit du pilote (« Train de vie : aisé, à la mesure de ta bourse »).
 
+## Playtest du 5 décembre, trente-cinquième boucle — manger ce qu'on porte
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C76 | Dans la Besace, cliquer sur une miche de pain ne faisait rien : il fallait trouver « Manger » parmi les Actions, qui choisit toujours le pain avant le grain | 3 | Bouton « Manger » sur chaque nourriture de la Besace (grisé sans faim), qui mange celle-là ; « Boire » sur la bière | corrigé et vérifié en jeu |
+
+Vérifié en jeu au passage : C70, la liste « Prêts à s'engager, ailleurs dans la localité » avec « Y aller » (Isabeau Merle, aux Chaumières du Ruisseau), puis le message « Personne, dans cette localité, n'est libre » quand elle a trouvé un maître dans la journée. La sauvegarde survit au rechargement de la page. C43 (alliés en combat) reste non vérifié en jeu : la recrue n'était plus libre.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

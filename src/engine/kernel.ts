@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────────────
 import { FOODS, ITEMS } from './data';
 import { MIN_PER_HOUR, START_OFFSET_MIN } from './time';
-import type { ActionResult, Character, GameState } from './types';
+import type { ActionResult, Character, GameState, ItemId } from './types';
 import { addItem, clamp, player, qty } from './util';
 
 type HourTick = (state: GameState) => void;
@@ -83,8 +83,8 @@ export function guard(state: GameState): ActionResult | null {
 }
 
 /** Manger ce qu'on a sur soi (pain d'abord, sinon grain en bouillie). */
-export function eatFood(state: GameState, c: Character): boolean {
-  const food = FOODS.find(f => qty(c.inventory, f) > 0);
+export function eatFood(state: GameState, c: Character, pick?: ItemId): boolean {
+  const food = pick && FOODS.includes(pick) && qty(c.inventory, pick) > 0 ? pick : FOODS.find(f => qty(c.inventory, f) > 0);
   if (!food) return false;
   addItem(c.inventory, food, -1);
   addItem(state.ledger.consumed, food, 1);
