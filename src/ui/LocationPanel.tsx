@@ -119,7 +119,7 @@ function BusinessCard({ game, b }: { game: Game; b: Business }) {
         <div className="work-row">
           <div className="work-info">
             <strong>Travailler</strong>
-            <span>{wc.ok ? `${wc.wage} d/h · jusqu'à ${wc.maxHours} h` : wc.reason}</span>
+            <span>{wc.ok ? `${wc.wage} d/h · ${wc.maxHours} h possibles aujourd’hui` : wc.reason}</span>
           </div>
           <div className="work-btns">
             {(wc.ok ? Array.from(new Set([2, 4, 8].map(h => Math.min(h, wc.maxHours)))) : [2, 4, 8]).map(h => (
