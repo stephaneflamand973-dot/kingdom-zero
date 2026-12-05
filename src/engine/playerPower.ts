@@ -351,7 +351,7 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       joinOrg(state, house, p, 'vassal');
       modifyRelation(state, lord.id, p.id, 5, 10);
       logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} fait de ${fullName(p)} un écuyer de ${house.name}.`, witnesses: [lord.id] });
-      return done(`${lord.firstName} te fait écuyer de ${house.name}${worthy ? '' : ` (${fee} d de droits)`}. Tu es désormais vassal de la maison.`);
+      return done(`${lord.firstName} te fait écuyer de ${house.name}${worthy ? '' : ` (${fee} d de droits)`}. Tu es désormais ${p.sex === 'F' ? 'vassale' : 'vassal'} de la maison.`);
     }
     case 'conseiller': {
       if (p.title !== 'ecuyer' || !house.members.includes(p.id)) return no('Il faut d’abord être écuyer de cette maison.');
@@ -453,7 +453,7 @@ export function court(state: GameState, npcId: string): ActionResult {
   const n = state.characters[npcId];
   if (!n?.alive || n.locationId !== p.locationId || n.activity.kind === 'sleep') return no('Cette personne n’est pas là.');
   if (p.age < 16 || n.age < 16) return no('Vous êtes trop jeunes.');
-  if (p.spouseId) return no('Tu es marié.');
+  if (p.spouseId) return no(p.sex === 'F' ? 'Tu es mariée.' : 'Tu es marié.');
   if (n.spouseId) return no(`${n.firstName} est déjà marié${n.sex === 'F' ? 'e' : ''}.`);
   if (kin(state, p, n)) return no('Ce serait inconvenant : vous êtes de la même famille.');
   const r = getRelation(state, n.id, p.id);

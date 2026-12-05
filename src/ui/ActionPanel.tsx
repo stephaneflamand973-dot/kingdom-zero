@@ -65,7 +65,7 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
         </div>
         <p className="muted small">{sleepMinutes(state) > 4 * 60 ? `Une nuit complète : jusqu’à 6 h (${Math.round(sleepMinutes(state) / 60)} h).` : 'Une sieste de 4 heures : la nuit complète commence à 17 h.'}</p>
         {festivalTonight(state, loc.id) && loc.kind !== 'tavern' && <p className="notice">{festivalAt(state, loc.id)!.name} ce soir à l’auberge : la bière est offerte par l’intendance.</p>}
-        {p.needs.hunger >= 75 && <p className="warn" role="alert">Tu es affamé : tes blessures ne guérissent plus, et ta santé déclinera si tu ne manges pas.</p>}
+        {p.needs.hunger >= 75 && <p className="warn" role="alert">Tu es {p.sex === 'F' ? 'affamée' : 'affamé'} : tes blessures ne guérissent plus, et ta santé déclinera si tu ne manges pas.</p>}
         {p.needs.energy <= 15 && <p className="warn" role="alert">Tu tiens à peine debout : repose-toi.</p>}
         {/* blessé et le ventre creux : la santé ne remontait pas et rien ne disait pourquoi (playtest C44) */}
         {p.health < 60 && p.needs.hunger >= 70 && p.needs.hunger < 75 && <p className="warn">Tes blessures ne guérissent pas le ventre creux : mange pour que ta santé remonte.</p>}

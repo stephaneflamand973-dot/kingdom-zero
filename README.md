@@ -1568,6 +1568,14 @@ Même partie de casseur, avec une joueuse : sauvegarde rapide (K), un repas (M),
 |---|---|---|---|---|
 | C72 | Jeanne lisait « Journalière » sur sa fiche, mais « Journalier » et « Pour devenir artisan » dans l'onglet Requêtes | 4 | Les rangs sociaux s'accordent : Vagabonde, Journalière, Artisane, Patronne, Notable, Écuyère, Conseillère | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, trente-troisième boucle — Jeanne s'engage
+
+Même partie : Jeanne signe comme compagnon au Fournil de Perrine (l'atout « Fils d'artisan » la dispense d'apprentissage).
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C73 | Pour une joueuse, des messages restaient au masculin : « Te voilà engagé », « Jeanne… est engagé comme compagnon », « Tu es affamé », « Tu es éliminé », « Tu es marié », « te voilà vassal », « Te voilà équipé », « tu seras recherché », « t'a reconnu » | 4 | Ces neuf messages, et la chronique d'une embuscade reconnue, s'accordent au féminin | corrigé ; « Te voilà engagée » et la nouvelle vérifiés en jeu, les autres par relecture et un test |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

@@ -209,3 +209,18 @@ describe('Rangs au féminin (C72)', () => {
     expect(socialRank(s).name).toBe('Vagabond');
   });
 });
+
+describe('Accords au féminin (C73)', () => {
+  it('une joueuse « engagée » et « apprentie »', async () => {
+    const { signContract, jobOffer } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.sex = 'F';
+    const b = Object.values(s.businesses).find(x => x.kind === 'bakery' && s.locations[x.locationId])!;
+    p.locationId = b.locationId;
+    const r = signContract(s, b.id);
+    if (r.ok) expect(r.message).toMatch(/Te voilà (apprentie|engagée)/);
+    else expect(r.message).not.toMatch(/apprenti |engagé /);
+    void jobOffer;
+  });
+});

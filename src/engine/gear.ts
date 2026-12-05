@@ -87,7 +87,7 @@ export function buyGear(state: GameState, businessId: string, id: GearId, forId?
   finish(state, p, self ? 120 : 30);
   if (self) gainXp(state, p, 'artisanat', 2);
   if (forId) return { ok: true, message: `${wearer.firstName} reçoit ${g.name.toLowerCase()} (${g.attack ? `attaque +${g.attack}` : ''}${g.attack && g.defense ? ', ' : ''}${g.defense ? `défense +${g.defense}` : ''}). ${price} d payés à ${forge.name}.`, minutes: 30 };
-  return { ok: true, message: `Te voilà équipé : ${g.name} (${g.attack ? `attaque +${g.attack}` : ''}${g.attack && g.defense ? ', ' : ''}${g.defense ? `défense +${g.defense}` : ''}). ${price} d payés à ${forge.name}.`, minutes: 30 };
+  return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'équipée' : 'équipé'} : ${g.name} (${g.attack ? `attaque +${g.attack}` : ''}${g.attack && g.defense ? ', ' : ''}${g.defense ? `défense +${g.defense}` : ''}). ${price} d payés à ${forge.name}.`, minutes: 30 };
 }
 
 export function repairCost(state: GameState, forge: Business, c: Character, slot: GearSlot): number {

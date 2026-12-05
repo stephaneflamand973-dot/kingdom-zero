@@ -56,7 +56,7 @@ export function joinGang(state: GameState, npcId: string): ActionResult {
   logEvent(state, { type: 'recruit', actorId: n.id, targetId: p.id, importance: 2, text: `${fullName(n)} fait entrer ${fullName(p)} dans ${g.name}.`, witnesses: g.members.slice() });
   chronicle(state, `${fullName(p)} rejoint en secret ${g.name}.`);
   finish(state, p, 30);
-  return ok(`${n.firstName} te serre l’avant-bras : te voilà de la bande (${g.name}). Tu toucheras ta part du butin chaque lundi, la bande ne t’attaquera plus, et tu peux guetter les caravanes avec elle (depuis ${state.settlements[g.seatId]?.name ?? 'son repaire'}). Si l’on te reconnaît, tu seras recherché.`, 30);
+  return ok(`${n.firstName} te serre l’avant-bras : te voilà de la bande (${g.name}). Tu toucheras ta part du butin chaque lundi, la bande ne t’attaquera plus, et tu peux guetter les caravanes avec elle (depuis ${state.settlements[g.seatId]?.name ?? 'son repaire'}). Si l’on te reconnaît, tu seras ${p.sex === 'F' ? 'recherchée' : 'recherché'}.`, 30);
 }
 
 export function leaveGang(state: GameState): ActionResult {
@@ -128,12 +128,12 @@ export function gangRaid(state: GameState): ActionResult {
   if (known) {
     addWanted(state, p.id, cv.to, 'brigandage', 80);
     modifyRelation(state, m.id, p.id, -40, -50);
-    chronicle(state, `${fullName(p)} est reconnu lors d'une embuscade : le voilà recherché.`);
+    chronicle(state, `${fullName(p)} est ${p.sex === 'F' ? 'reconnue' : 'reconnu'} lors d'une embuscade : ${p.sex === 'F' ? 'la voilà recherchée' : 'le voilà recherché'}.`);
   }
   const house = houseOf(state, cv.to);
   if (house) { if (!house.patrolRoads.includes(road.locationId)) house.patrolRoads.push(road.locationId); house.heat += 15; }
   finish(state, p, HOURS * 60);
-  return ok(`${r.winner === 'a' ? `Le coup réussit${mine ? ` : ${mine} d pour toi tout de suite, le reste au trésor de la bande` : ', mais le marchand n’avait presque rien'}.` : 'La caravane se défend et vous repousse.'} ${text}${known ? ` ${m.firstName} t’a reconnu : tu es recherché pour brigandage.` : ''} Santé : ${Math.round(p.health)}.`, HOURS * 60);
+  return ok(`${r.winner === 'a' ? `Le coup réussit${mine ? ` : ${mine} d pour toi tout de suite, le reste au trésor de la bande` : ', mais le marchand n’avait presque rien'}.` : 'La caravane se défend et vous repousse.'} ${text}${known ? ` ${m.firstName} t’a ${p.sex === 'F' ? 'reconnue' : 'reconnu'} : tu es ${p.sex === 'F' ? 'recherchée' : 'recherché'} pour brigandage.` : ''} Santé : ${Math.round(p.health)}.`, HOURS * 60);
 }
 
 // ── Hommes d'armes ───────────────────────────────────────────

@@ -191,7 +191,7 @@ function finishTourney(state: GameState, t: Tourney, championId?: string): strin
       joinOrg(state, house, champ, 'vassal');
       logEvent(state, { type: 'title', actorId: champ.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} arme ${fullName(champ)} écuyer de ${house.name} au soir du tournoi.`, witnesses: [lord.id, ...witnesses] });
       chronicle(state, `${fullName(lord)} arme ${fullName(champ)} écuyer de ${house.name}.`);
-      out.push(`${lord.firstName} t’arme écuyer de ${house.name} : te voilà vassal de la maison.`);
+      out.push(`${lord.firstName} t’arme ${champ.sex === 'F' ? 'écuyère' : 'écuyer'} de ${house.name} : te voilà ${champ.sex === 'F' ? 'vassale' : 'vassal'} de la maison.`);
     }
   }
   return out;
@@ -271,7 +271,7 @@ export function boutAction(state: GameState, choice: Stance | 'surrender'): Acti
   state.encounter = undefined;
   t.queue.shift();
   t.next.push(playerWins ? p.id : opp.id);
-  const verdict = playerWins ? `Tu remportes l'assaut contre ${fullName(opp)} !` : `${fullName(opp)} remporte l'assaut. Tu es éliminé.`;
+  const verdict = playerWins ? `Tu remportes l'assaut contre ${fullName(opp)} !` : `${fullName(opp)} remporte l'assaut. Tu es ${state.characters[state.playerId].sex === 'F' ? 'éliminée' : 'éliminé'}.`;
   const rest = proceed(state, t);
   return ok(`${log.join(' ')} ${verdict} ${rest.join(' ')}`.trim(), 0);
 }

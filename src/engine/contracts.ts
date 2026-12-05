@@ -79,14 +79,14 @@ export function signContract(state: GameState, businessId: string): ActionResult
     type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, locationId: b.locationId, importance: 2,
     text: o.grade === 'apprenti'
       ? `${fullName(p)} entre en apprentissage à ${b.name}${owner ? ` auprès de ${fullName(owner)}` : ''} : ${o.wage} d de l'heure.`
-      : `${fullName(p)} est engagé comme ${GRADE_NAMES[o.grade ?? 'compagnon'].toLowerCase()} à ${b.name} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
+      : `${fullName(p)} est ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${GRADE_NAMES[o.grade ?? 'compagnon'].toLowerCase()} à ${b.name} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
     witnesses: owner ? [owner.id] : [],
   });
   if (o.grade === 'apprenti') {
     chronicle(state, ev.text);
-    return { ok: true, message: `Te voilà apprenti à ${b.name} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras compagnon.`, minutes: 0, eventIds: [ev.id] };
+    return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} à ${b.name} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras compagnon.`, minutes: 0, eventIds: [ev.id] };
   }
-  return { ok: true, message: `Te voilà engagé à ${b.name} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
+  return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} à ${b.name} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
 }
 
 export function endContract(_state: GameState, c: JobContract, reason: string): void {
