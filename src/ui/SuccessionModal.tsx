@@ -1,4 +1,4 @@
-import { continueAs, fullName, PROFESSION_NAMES } from '../engine';
+import { continueAs, fullName, professionName } from '../engine';
 import { Crest } from './icons';
 import type { Game } from './useGame';
 import { useModal } from './a11y';
@@ -29,7 +29,7 @@ export function SuccessionModal({ game, onMenu }: { game: Game; onMenu: () => vo
             return (
               <li key={id}>
                 <Crest id={id} initials={c.firstName[0] + c.lastName[0]} size={40} />
-                <div><b>{fullName(c)}</b><div className="muted small">{label(id)} · {c.age} ans · {PROFESSION_NAMES[c.profession]} · {c.money} d</div></div>
+                <div><b>{fullName(c)}</b><div className="muted small">{label(id)} · {c.age} ans · {professionName(c)} · {c.money} d</div></div>
                 <button className="btn" onClick={() => act(s => continueAs(s, id))}>Incarner</button>
               </li>
             );

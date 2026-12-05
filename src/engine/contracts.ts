@@ -5,7 +5,7 @@ import { ITEMS, PROFESSION_BY_BUSINESS, SKILL_NAMES, WORK_SKILL } from './data';
 import { askPrice, fireEmployee, P, reserveFor, trade, transferItem, transferMoney } from './economy';
 import { recordIOU } from './finance';
 import { chronicle, getEvent, logEvent } from './events';
-import { fem, refusalText } from './narrative';
+import { refusalText } from './narrative';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, Grade, ItemId, JobContract, SupplyOrder } from './types';
@@ -44,7 +44,8 @@ export function jobOffer(state: GameState, b: Business, p: Character): Offer {
     const thief = owner.knownEvents.some(id => { const e = getEvent(state, id); return e?.type === 'theft_caught' && e.actorId === p.id; });
     if (thief || r.trust < 0 || r.affinity < 0) return no(refusalText(state, owner, apprentice ? 'te prendre en apprentissage' : "t'engager"));
     // un maître prend un apprenti sans le connaître ; un compagnon doit d'abord avoir fait ses preuves
-    if (!apprentice && r.trust < 8 && r.affinity < 8) return no(fem(owner, `${owner.firstName} ne te connaît pas assez : travaille d’abord quelques journées pour lui.`));
+    // l'atout « Fils d'artisan » ouvre directement une place de compagnon, comme il le promet (playtest du 05/12, C1)
+    if (!apprentice && r.trust < 8 && r.affinity < 8 && !p.perks?.includes('fils_d_artisan')) return no(`${owner.firstName} ne te connaît pas assez : travaille d’abord quelques journées pour ${owner.sex === 'F' ? 'elle' : 'lui'}.`);
   }
   if (apprentice && !owner?.alive) return no('Il n’y a pas de maître ici pour te former.');
   // un apprenti s'ajoute au personnel (une place d'apprentissage par atelier)

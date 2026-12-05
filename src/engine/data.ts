@@ -67,6 +67,15 @@ export const PROFESSION_NAMES: Record<ProfessionId, string> = {
   aubergiste: 'Aubergiste', forgeron: 'Forgeron', marchand: 'Marchand', garde: 'Garde',
   intendant: 'Intendant', journalier: 'Journalier', sans_emploi: 'Sans emploi', soldat: 'Soldat', seigneur: 'Seigneur',
 };
+/** Métiers au féminin (playtest du 05/12, C2). */
+export const PROFESSION_NAMES_F: Partial<Record<ProfessionId, string>> = {
+  fermier: 'Fermière', bucheron: 'Bûcheronne', mineur: 'Mineuse', boulanger: 'Boulangère', forgeron: 'Forgeronne',
+  marchand: 'Marchande', intendant: 'Intendante', journalier: 'Journalière', seigneur: 'Dame',
+};
+/** Le métier d'un personnage, accordé à son sexe. */
+export function professionName(c: { profession: ProfessionId; sex: 'M' | 'F' }): string {
+  return (c.sex === 'F' && PROFESSION_NAMES_F[c.profession]) || PROFESSION_NAMES[c.profession];
+}
 export const PROFESSION_BY_BUSINESS: Record<BusinessKind, ProfessionId> = {
   farm: 'fermier', woodlot: 'bucheron', mine: 'mineur', bakery: 'boulanger', tavern: 'aubergiste',
   forge: 'forgeron', market: 'marchand', manor: 'garde',

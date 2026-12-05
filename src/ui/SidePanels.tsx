@@ -8,7 +8,7 @@ import {
   acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
   activeIncidents, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
-  moodOf, PROFESSION_NAMES, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
+  moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
   type AttrId, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
@@ -61,7 +61,7 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
   return (
     <div className="perso">
       <div className="perso-head">
-        <div><h3>{fullName(p)}</h3><div className="muted">{p.age} ans · {PROFESSION_NAMES[p.profession]} · {moodOf(p)}</div>
+        <div><h3>{fullName(p)}</h3><div className="muted">{p.age} ans · {professionName(p)} · {moodOf(p)}</div>
           {(p.perks ?? []).length > 0 && <div className="traits">{p.perks!.map(id => { const d = PERKS.find(x => x.id === id); return <span key={id} className="trait" title={d?.description}>{d?.name}</span>; })}</div>}</div>
         <div className="rep"><div className="tb-sub">Réputation</div><strong>{reputationLabel(rep.score, rep.known)}</strong><div className="muted small">{rep.known} personne{rep.known > 1 ? 's' : ''} te connaissent</div></div>
       </div>
@@ -203,7 +203,7 @@ function Rel({ state, onTalk }: { state: GameState; onTalk: (id: string) => void
               <button className="link" onClick={() => c.locationId === p.locationId && onTalk(c.id)} disabled={c.locationId !== p.locationId} title={c.locationId === p.locationId ? 'Parler' : `Se trouve à ${state.locations[c.locationId].name}`}>{fullName(c)}</button>
               <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r)}</span>
             </div>
-            <div className="mini-bars"><span>Aff. <b className={r.affinity < 0 ? 'ko' : 'ok'}>{r.affinity}</b></span><span>Conf. <b className={r.trust < 0 ? 'ko' : 'ok'}>{r.trust}</b></span><span className="muted">{PROFESSION_NAMES[c.profession]}</span></div>
+            <div className="mini-bars"><span>Aff. <b className={r.affinity < 0 ? 'ko' : 'ok'}>{r.affinity}</b></span><span>Conf. <b className={r.trust < 0 ? 'ko' : 'ok'}>{r.trust}</b></span><span className="muted">{professionName(c)}</span></div>
           </li>
         ))}
       </ul>
@@ -299,7 +299,7 @@ function Monde({ state }: { state: GameState }) {
           {pop.map(c => (
             <li key={c.id}>
               <i style={{ background: ACTIVITY_COLOR[c.activity.kind] }} />
-              <div><b>{fullName(c)}</b>{c.spouseId ? ' ⚭' : ''} <span className="muted small">{c.age < 14 ? 'Enfant' : PROFESSION_NAMES[c.profession]}, {c.age} ans · {moodOf(c)}</span>
+              <div><b>{fullName(c)}</b>{c.spouseId ? ' ⚭' : ''} <span className="muted small">{c.age < 14 ? 'Enfant' : professionName(c)}, {c.age} ans · {moodOf(c)}</span>
                 <div className="small">{c.activity.kind === 'ambush' ? 'Absent' : c.activity.note} — <span className="muted">{c.activity.kind === 'ambush' ? '?' : state.locations[c.locationId].name}</span></div>
                 <div className="small muted">Ambition : {ambitionLabel(state, c)}</div></div>
             </li>
@@ -575,7 +575,7 @@ function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void })
         <div className="mini-bars">
           {c.alive ? <>
             <span>{c.age} ans</span>
-            <span>{c.age < 14 ? 'Enfant' : PROFESSION_NAMES[c.profession]}</span>
+            <span>{c.age < 14 ? 'Enfant' : professionName(c)}</span>
             <span className={c.needs.hunger > 60 ? 'ko' : ''}>faim {Math.round(c.needs.hunger)}</span>
             <span className="muted">{state.locations[c.locationId].name}</span>
           </> : <span>† {c.activity.note}</span>}

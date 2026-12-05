@@ -7,7 +7,7 @@ import {
   buyHome, carryCapacity, found, FOUNDABLE, FOUNDING_COST, hasAccess, ITEM_IDS, leaveHome, ownerOrder, propertiesAt, purchaseBusiness,
   purchaseOffer, rentHome, RECIPES, settlementIdOf, store, takeOut, weightOf, WEIGHT, type BusinessKind, type Property,
   askPrice, businessesAt, buy, canWork, charactersAt, fullName, getRelation, isOpen, ITEMS, ITEM_ICON, moodOf,
-  PROFESSION_NAMES, priceForCharacter, relationLabel, sell, steal, toDate, tradeRefusal, work, qty, outputCap,
+  professionName, priceForCharacter, relationLabel, sell, steal, toDate, tradeRefusal, work, qty, outputCap,
   type Business, type GameState, type ItemId,
 } from '../engine';
 import { Crest } from './icons';
@@ -41,7 +41,7 @@ export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: strin
                   <Crest id={c.id} initials={c.firstName[0] + c.lastName[0]} size={34} />
                   <div className="person-body">
                     <div className="person-name">{fullName(c)}</div>
-                    <div className="person-meta">{PROFESSION_NAMES[c.profession]} · {c.age} ans · {moodOf(c)}</div>
+                    <div className="person-meta">{professionName(c)} · {c.age} ans · {moodOf(c)}</div>
                     <div className="person-act"><i style={{ background: ACTIVITY_COLOR[c.activity.kind] }} />{c.activity.note}</div>
                   </div>
                   <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r)}</span>
@@ -153,6 +153,8 @@ function BusinessCard({ game, b }: { game: Game; b: Business }) {
 
 function ContractRow({ game, b }: { game: Game; b: Business }) {
   const { state, act } = game;
+  // démissionner se confirme : le bouton prend la place de « Entrer en apprentissage » (playtest du 05/12, C3)
+  const [askQuit, setAskQuit] = useState(false);
   const p = state.characters[state.playerId];
   const k = activeContract(state, p.id);
   const mine = state.orders.filter(o => o.status === 'taken' && o.takerId === p.id && o.businessId === b.id);
@@ -165,7 +167,9 @@ function ContractRow({ game, b }: { game: Game; b: Business }) {
       {k && k.businessId === b.id ? (
         <div className="work-row">
           <div className="work-info"><strong>Ta place · {GRADE_NAMES[gradeOf(k)]}</strong><span>{k.wage} d/h · {k.hoursThisWeek}/{k.hoursPerWeek} h cette semaine{k.strikes ? ` · ${k.strikes} avertissement` : ''}</span></div>
-          <button className="btn sm ghost" disabled={over} onClick={() => act(quitJob)}>Démissionner</button>
+          {askQuit
+            ? <div className="slot-btns"><span className="small">Quitter ta place ?</span><button className="btn sm danger" onClick={() => { setAskQuit(false); act(quitJob); }}>Oui</button><button className="btn sm ghost" autoFocus onClick={() => setAskQuit(false)}>Non</button></div>
+            : <button className="btn sm ghost" disabled={over} onClick={() => setAskQuit(true)}>Démissionner</button>}
         </div>
       ) : b.kind !== 'market' && (
         <div className="work-row">

@@ -4,7 +4,7 @@ import {
   acceptQuest, completeQuest, declineQuest, offerFrom, questActionsWith,
   court, kin, proposeMarriage, houseLedBy, petition, orgsOf, wantedFor, type PetitionKind,
   activeLoans, ambitionLabel, askLoan, businessInTrouble, canTalk, employerOf, fullName, getRelation, greeting, lendMoney, loanTerms,
-  moodOf, ownedBusinesses, PROFESSION_NAMES, qty, relationLabel, talk, TRAIT_NAMES, type TalkKind,
+  moodOf, ownedBusinesses, professionName, qty, relationLabel, talk, TRAIT_NAMES, type TalkKind,
 } from '../engine';
 import { Crest } from './icons';
 import { useModal } from './a11y';
@@ -53,7 +53,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
           <Crest id={n.id} initials={n.firstName[0] + n.lastName[0]} size={58} />
           <div>
             <h2>{fullName(n)}</h2>
-            <div className="muted">{PROFESSION_NAMES[n.profession]}{owned.length ? ` · propriétaire de ${owned.map(b => b.name).join(', ')}` : job ? ` · ${job.name}` : ''} · {n.age} ans</div>
+            <div className="muted">{professionName(n)}{owned.length ? ` · propriétaire de ${owned.map(b => b.name).join(', ')}` : job ? ` · ${job.name}` : ''} · {n.age} ans</div>
             <div className="traits">{n.traits.map(t => <span key={t} className="trait">{TRAIT_NAMES[t]}</span>)}<span className="trait mood">{moodOf(n)}</span></div>
           </div>
         </div>
