@@ -1608,12 +1608,13 @@ Décision de Stéphane : « il faut trouver une solution » au constat de la vin
 
 **Vérifié** : 257 tests (3 nouveaux), contrôles navigateur, ancienne sauvegarde, fuzz, 16 ans de simulation sur deux mondes sans famine ; en jeu, l'onglet Personnage et le récit du pilote (« Train de vie : aisé, à la mesure de ta bourse »).
 
-## Playtest du 5 décembre, trente-cinquième boucle — manger ce qu'on porte, fêter en retard
+## Playtest du 5 décembre, trente-cinquième boucle — manger ce qu'on porte, fêter en retard, boutons qui débordent
 
 | ID | Constat | Gravité | Correction | Statut |
 |---|---|---|---|---|
 | C76 | Dans la Besace, cliquer sur une miche de pain ne faisait rien : il fallait trouver « Manger » parmi les Actions, qui choisit toujours le pain avant le grain | 3 | Bouton « Manger » sur chaque nourriture de la Besace (grisé sans faim), qui mange celle-là ; « Boire » sur la bière | corrigé et vérifié en jeu |
 | C77 | Fête du Printemps annoncée à 18 h 56 (« la bière est offerte ») ; arrivé à l'auberge à 19 h 16, « Trinquer à la fête » répondait « Les chopes offertes sont toutes servies » : les habitants, attablés dès 17 h, avaient tout bu | 2 | Qui arrive tard « se joint à la fête » une fois par soir : chansons et poignées de main, mêmes liens avec les convives, sans la chope ; le bouton change de nom quand la bière est bue et se grise ensuite (pas de relations à volonté) | corrigé et vérifié en jeu |
+| C78 | Dans la table des marchandises de l'auberge, sur ordinateur, « Acheter ×5 » et « Acheter Vendre Tout (3) » sortaient du cadre de l'échoppe et le nom « chope de bière » passait sur deux lignes : la cellule des boutons, en flex, sortait du calcul des colonnes | 3 | La cellule redevient une cellule de tableau ; les boutons passent à la ligne au lieu de déborder, le nom de la marchandise reste sur une ligne | corrigé et vérifié en jeu sur ordinateur ; téléphone non revu en jeu (même règle qu'en C28 : boutons l'un sous l'autre) |
 
 Vérifié en jeu au passage : C70, la liste « Prêts à s'engager, ailleurs dans la localité » avec « Y aller » (Isabeau Merle, aux Chaumières du Ruisseau), puis le message « Personne, dans cette localité, n'est libre » quand elle a trouvé un maître dans la journée. La sauvegarde survit au rechargement de la page. C43 (alliés en combat) reste non vérifié en jeu : la recrue n'était plus libre.
 

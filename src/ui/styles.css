@@ -153,7 +153,9 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .shop { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .shop th { text-align: left; font-family: var(--display); font-size: .66rem; letter-spacing: .04em; white-space: nowrap; color: var(--muted); font-weight: 600; padding: 3px 4px; border-bottom: 1px solid var(--line-soft); }
 .shop td { padding: 5px 4px; border-bottom: 1px solid rgba(74,55,38,.4); font-variant-numeric: tabular-nums; }
-.shop .row-actions { display: flex; gap: 5px; justify-content: flex-end; }
+.shop .row-actions { text-align: right; } /* une vraie cellule de tableau : en flex, elle sortait du calcul des colonnes et les boutons ×5 / Tout débordaient du cadre (playtest C78) */
+.shop .row-actions .btn { margin: 2px 0 2px 5px; }
+.shop td:first-child { white-space: nowrap; }
 .ico { display: inline-block; width: 22px; }
 .ico.big { font-size: 1.5rem; width: 32px; }
 .work-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
@@ -537,7 +539,8 @@ details[open] > summary.sub::before { content: '▾'; }
   .tb-tools { order: 11; width: 100%; justify-content: flex-end; }
   .icon-btn { min-width: 32px; padding: 4px 7px; }
   .shop th, .prices th { letter-spacing: 0; font-size: .6rem; } /* en-têtes entiers sur téléphone (playtest C17) */
-  .shop .row-actions { flex-direction: column; align-items: stretch; gap: 4px; } /* Acheter et Vendre l’un sous l’autre : côte à côte, ils dépassaient du cadre (playtest C28) */
+  .shop .row-actions .btn { display: block; width: 100%; margin: 4px 0 0; }
+  .shop td:first-child { white-space: normal; } /* Acheter et Vendre l’un sous l’autre : côte à côte, ils dépassaient du cadre (playtest C28) */
 }
 .loc-hit { fill: transparent; stroke: none; pointer-events: all; }
 .travel-confirm { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; width: min(420px, calc(100% - 24px));
