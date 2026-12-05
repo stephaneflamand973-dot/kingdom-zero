@@ -1,9 +1,10 @@
 // Playtest du 5 décembre (C75) : le joueur en pilote automatique vivait en vagabond et thésaurisait
 // jusqu'au tiers de la monnaie du royaume ; son train de vie suit désormais sa bourse.
 import { describe, expect, it } from 'vitest';
-import { createWorld, eat, feastDrink, purchaseOffer, settlementIdOf, toDate } from '../src/engine';
+import { createWorld, eat, feastDrink, manageBusiness, purchaseOffer, reserveFor, settlementIdOf, toDate } from '../src/engine';
 import { AUTO_LIFE, autoLifestyle, lifestyleCost, setLifestyle } from '../src/engine/gear';
 import { gradeWage } from '../src/engine/career';
+import type { JobContract } from '../src/engine/types';
 
 describe('Train de vie à la mesure de la bourse (C75)', () => {
   it('monte avec l’épargne, ne redescend qu’aux trois cinquièmes du seuil', () => {
@@ -80,5 +81,31 @@ describe('Racheter l’affaire de sa patronne (C79)', () => {
     expect(purchaseOffer(s, b, p).reason).toMatch(/inconnu/);
     p.employerId = b.id;
     expect(purchaseOffer(s, b, p).reason).toMatch(/vraie confiance/);
+  });
+});
+
+describe('Préavis avant un renvoi faute de travail (C80)', () => {
+  it('le joueur est prévenu trois jours avant d’être renvoyé parce que les réserves débordent', () => {
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const b = Object.values(s.businesses).find(x => x.kind === 'bakery' && x.ownerId)!;
+    p.employerId = b.id; p.profession = 'boulanger';
+    const k: JobContract = { id: 'k-test', businessId: b.id, workerId: p.id, wage: 4, hoursPerWeek: 24, startDay: 0, hoursThisWeek: 0, goodWeeks: 1, strikes: 0, status: 'active' as const, grade: 'compagnon' as const };
+    s.contracts.push(k);
+    const setup = () => {
+      for (const i of b.sells) b.stock[i] = 999;
+      b.treasury = Math.floor(reserveFor(b) * 1.1);
+      b.lastStaffChangeDay = toDate(s.time).day - 10;
+    };
+    // seul le joueur est candidat au renvoi : on retire les autres salariés de la liste
+    b.employees = b.employees.filter(id => id === p.id || s.characters[id].id === b.ownerId);
+    if (!b.employees.includes(p.id)) b.employees.push(p.id);
+    setup(); manageBusiness(s, b);
+    expect(p.employerId).toBe(b.id);
+    expect(k.noticeDay).toBe(toDate(s.time).day);
+    s.time += 24 * 60; setup(); manageBusiness(s, b);
+    expect(p.employerId).toBe(b.id);
+    s.time += 2 * 24 * 60; setup(); manageBusiness(s, b);
+    expect(p.employerId).toBeUndefined();
   });
 });

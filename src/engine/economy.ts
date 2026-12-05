@@ -410,7 +410,19 @@ export function manageBusiness(state: GameState, b: Business, procurementOnly = 
     // (on ne renvoie pas un maître parce que les réserves sont pleines : seulement si l'on ne peut plus payer)
     const pool = candidates.filter(e => (gradeIn(e) !== 'apprenti' || b.treasury < 15) && (cannotPay || rankOf(e) < 2));
     const fired = pool.map((e, i) => ({ e, i })).sort((x, y) => rankOf(x.e) - rankOf(y.e) || y.i - x.i)[0]?.e;
-    if (fired) {
+    // Le joueur reçoit un préavis de trois jours quand ce sont les réserves qui débordent : un renvoi
+    // sans un mot, une semaine après une promotion, tombait du ciel (playtest C80). Les PNJ ne changent pas.
+    const k = fired?.isPlayer && !cannotPay ? state.contracts.find(c => c.status === 'active' && c.workerId === fired.id && c.businessId === b.id) : undefined;
+    if (k && (k.noticeDay === undefined || day - k.noticeDay > 10)) {
+      k.noticeDay = day;
+      logEvent(state, {
+        type: 'contract_warning', actorId: b.ownerId ?? undefined, targetId: fired!.id, businessId: b.id, locationId: b.locationId, importance: 3,
+        text: `${ownerName(state, b)} te prévient : les réserves de ${b.name} débordent. Si le travail ne reprend pas d'ici trois jours, il faudra se séparer de toi. Cherche une autre place, ou vends pour ton compte.`,
+        witnesses: [fired!.id],
+      });
+    } else if (k && day - k.noticeDay! < 3) {
+      // préavis en cours : on attend
+    } else if (fired) {
       fireEmployee(state, b, fired, cannotPay ? 'la caisse ne permet plus de payer' : 'les réserves débordent, le travail manque');
       b.lastStaffChangeDay = day;
     }

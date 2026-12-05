@@ -153,7 +153,7 @@ function Affaires({ game }: { game: Game }) {
       <h4>Emploi</h4>
       {k ? (<>
         <div className="card-line">
-          <div><b>{state.businesses[k.businessId].name}</b> · {k.wage} d/h<div className="muted small">{k.hoursThisWeek} h sur {k.hoursPerWeek} h exigées cette semaine · {k.goodWeeks} semaine{k.goodWeeks > 1 ? 's' : ''} satisfaisante{k.goodWeeks > 1 ? 's' : ''}{k.strikes ? ` · ${k.strikes} avertissement` : ''}</div></div>
+          <div><b>{state.businesses[k.businessId].name}</b> · {k.wage} d/h<div className="muted small">{k.hoursThisWeek} h sur {k.hoursPerWeek} h exigées cette semaine · {k.goodWeeks} semaine{k.goodWeeks > 1 ? 's' : ''} satisfaisante{k.goodWeeks > 1 ? 's' : ''}{k.strikes ? ` · ${k.strikes} avertissement` : ''}</div>{k.noticeDay !== undefined && day - k.noticeDay <= 10 && <div className="ko small">Préavis : les réserves débordent, renvoi possible {day - k.noticeDay >= 3 ? 'dès maintenant' : `dans ${k.noticeDay + 3 - day} j`}.</div>}</div>
           <button className="btn sm ghost" disabled={over} onClick={() => act(quitJob)}>Démissionner</button>
         </div>
         <Carriere game={game} />

@@ -259,6 +259,7 @@ export interface JobContract {
   grade?: Grade;          // phase 8 : apprenti, compagnon, maître, contremaître
   raises?: number;        // augmentations négociées (d/h)
   lastRaiseDay?: number;
+  noticeDay?: number;     // préavis de renvoi faute de travail (joueur, playtest C80)
 }
 
 /** Commande d'approvisionnement affichée au tableau de la place. */
