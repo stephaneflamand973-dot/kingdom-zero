@@ -1210,6 +1210,26 @@ Mesures sur 6 mondes, 4 ans de simulation, avant et après :
 L'effet est modeste et varie d'un monde à l'autre : le solde des voyages baisse dans le monde 99 et
 augmente dans les autres. Sur 16 ans et 6 mondes, il n'y a eu aucune mort de faim, et le chômage est de 2 à 6 %.
 
+## Playtest du 5 décembre — les premières minutes (profil débutant)
+
+On a joué les premières heures d'une partie comme un joueur, à la souris et au clavier, à 1 280 × 720, en
+partant de captures d'écran. Le parcours donne ceci : création du personnage, achat de pain, apprentissage
+au fournil, 10 heures de travail, une soirée à l'auberge, puis un rechargement de la page.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C1 | Trois achats identiques empilaient trois notifications identiques | 3 | Les notifications identiques n'en font qu'une, avec un compteur « ×3 » | corrigé et vérifié en jeu |
+| C2 | À 17 h le premier jour, quatre annonces de tournoi couvraient la moitié de la carte | 3 | Trois annonces ou plus du même genre n'en font qu'une, et la pile reste à trois notifications | corrigé et vérifié en jeu |
+| C3 | Durées de route affichées « 7 h 8 » | 4 | Affichées « 7 h 08 » | corrigé et vérifié en jeu |
+| C4 | Avec un long nom de lieu, la barre du haut passait sur deux lignes et les boutons sautaient | 3 | La pastille de saison, qui répétait la date, est masquée entre 901 et 1 440 px ; un nom de lieu trop long est coupé | corrigé et vérifié en jeu |
+| C5 | Après un rechargement, le récit affichait « Tu arrives au petit matin, sans un denier », quelle que soit l'heure | 4 | Le récit indique la date, l'heure, le lieu et l'argent de la partie reprise | corrigé et vérifié en jeu |
+
+Points forts relevés : l'objectif guide bien les premiers pas (manger, puis apprentissage), la partie est
+gardée après un rechargement, et la console n'a affiché aucune erreur.
+
+Reste ouvert : la réputation affichée passe de « Apprécié » à « Ordinaire » juste après avoir trinqué, ce
+qui déroute. Ce n'est pas corrigé.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

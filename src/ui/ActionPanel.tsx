@@ -1,4 +1,4 @@
-import { enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
+import { formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
@@ -23,7 +23,8 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
       <div className="recit">
         <h3 className="sub">Récit</h3>
         <ol className="feed" aria-live="polite" aria-relevant="additions">
-          {feed.length === 0 && <li className="muted">Tu arrives à Valcendre au petit matin, sans un denier en poche. Une miche de pain, des bras, et tout à construire.</li>}
+          {feed.length === 0 && <li className="muted">{/* une partie neuve écrit son début dans le récit : un récit vide, c'est une partie reprise (playtest C5) */}
+            La partie reprend : {formatDate(state.time).toLowerCase()}, {formatClock(state.time)}, à {loc.name} ({settlementOf(state, p.locationId).name}), avec {p.money} d en poche.</li>}
           {feed.slice(0, 6).map((f, i) => (
             <li key={f.id} className={`${f.ok ? '' : 'refused'} ${i === 0 ? 'latest' : ''}`}><span className="feed-time">{formatClock(f.time)}</span>{f.text}</li>
           ))}

@@ -36,7 +36,7 @@ export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { st
         <div className="tb-sub">{settlementOf(state, p.locationId).name}
           {incidents.slice(0, 2).map(i => <span key={i.id} className={`incident-badge ${i.kind}`} title={`${INCIDENT_NAMES[i.kind]} : ${INCIDENT_EFFECTS[i.kind]}`}><span aria-hidden="true">{INCIDENT_ICON[i.kind]}</span> {INCIDENT_NAMES[i.kind]}</span>)}
         </div>
-        <div className="tb-strong">{state.locations[p.locationId].name}</div>
+        <div className="tb-strong tb-place" title={state.locations[p.locationId].name}>{state.locations[p.locationId].name}</div>
       </div></div>
       <div className="tb-block money"><Coin size={20} /><div><div className="tb-strong">{p.money} d</div><div className="tb-sub">deniers</div></div></div>
       <div className="tb-gauges">

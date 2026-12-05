@@ -82,7 +82,8 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .season { font-family: var(--display); font-size: .7rem; letter-spacing: .1em; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
 .season.s0 { color: #b5d68a; } .season.s1 { color: #f2c14e; } .season.s2 { color: #e08a3c; } .season.s3 { color: #a9c3cf; }
 .money .tb-strong { color: var(--gold-hi); }
-.tb-gauges { display: flex; flex-direction: column; gap: 3px; min-width: 190px; padding-left: 14px; border-left: 1px solid var(--line-soft); }
+.tb-place { max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* un long nom de lieu ne fait plus passer la barre sur deux lignes */
+.tb-gauges { display: flex; flex-direction: column; gap: 3px; min-width: 170px; padding-left: 14px; border-left: 1px solid var(--line-soft); }
 .gauge { display: grid; grid-template-columns: 56px 1fr 26px; align-items: center; gap: 8px; font-size: .8rem; }
 .gauge-label { color: var(--muted); }
 .gauge-track { height: 7px; background: #0e0a07; border-radius: 99px; overflow: hidden; border: 1px solid #3a2b1e; }
@@ -419,6 +420,8 @@ kbd { font-family: var(--serif); background: var(--wood-3); border: 1px solid va
   .icon-btn { min-width: 34px; padding: 5px 7px; }
 }
 @media (max-width: 1360px) and (min-width: 901px) { .brand > div { display: none; } }
+/* la date dit déjà la saison : sa pastille cède la place sur les écrans moyens (playtest C4) */
+@media (max-width: 1440px) and (min-width: 901px) { .time .season { display: none; } }
 /* Débordements sur petit écran : les colonnes de grille peuvent rétrécir */
 .loc-grid > *, .person > *, .biz, .biz-head > * { min-width: 0; }
 .person, .biz { overflow-wrap: anywhere; }

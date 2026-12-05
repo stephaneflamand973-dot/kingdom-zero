@@ -1,12 +1,13 @@
 // Pont entre le moteur (mutable, sans React) et l'interface.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mergeToasts } from './toastQueue';
 import { backupSlot, createWorld, formatClock, formatDate, loadFromStore, saveToStore, toDate, type ActionResult, type GameState, type KVStore, type PlayerSetup, type WorldEvent } from '../engine';
 import { sound } from './audio';
 import { cloudStore, cloudSync, flushCloud, memoryStore } from './cloud';
 
 export interface Feed { id: number; time: number; text: string; ok: boolean }
 export type ToastTone = 'good' | 'bad' | 'info' | 'major';
-export interface Toast { id: number; text: string; tone: ToastTone; title: string }
+export interface Toast { id: number; text: string; tone: ToastTone; title: string; count?: number }
 
 const GOOD = new Set(['promotion', 'gift', 'help', 'wedding', 'birth', 'title', 'loan_repaid', 'work_praise', 'order_done', 'friendship', 'peace', 'coming_of_age', 'inheritance']);
 const BAD = new Set(['theft', 'death', 'sickness', 'insult', 'ambush', 'eviction', 'seizure', 'default', 'fire', 'arrest', 'jail', 'revolt', 'war', 'slander', 'rivalry', 'starving', 'bounty', 'racket', 'argument', 'order_failed']);
@@ -86,11 +87,11 @@ export function useGame() {
   const dismiss = useCallback((id: number) => setToasts(t => t.filter(x => x.id !== id)), []);
   const notify = useCallback((evs: WorldEvent[], playerId: string) => {
     if (!evs.length) return;
-    const fresh = evs.slice(0, 4).map(e => {
+    const fresh = evs.slice(0, 8).map(e => {
       toastSeq.current += 1;
       return { id: toastSeq.current, text: e.text, tone: toneOf(e, playerId), title: TITLES[e.type] ?? (e.importance >= 3 ? 'Fait majeur' : 'Nouvelle') };
     });
-    setToasts(t => [...fresh, ...t].slice(0, 5));
+    setToasts(t => mergeToasts(t, fresh));
     if (fresh.some(f => f.tone === 'major' || f.tone === 'bad')) sound.play('bell');
   }, []);
   const lastAutoDay = useRef(toDate(ref.current.time).day);
@@ -121,7 +122,7 @@ export function useGame() {
     if (r.message && !feedVisible()) {
       toastSeq.current += 1;
       const t: Toast = { id: toastSeq.current, text: r.message, tone: r.ok ? 'info' : 'bad', title: r.ok ? 'C’est fait' : 'Impossible' };
-      setToasts(ts => [t, ...ts].slice(0, 5));
+      setToasts(ts => mergeToasts(ts, [t]));
     }
     const me = ref.current.characters[pid];
     sound.play(!r.ok ? 'fail' : me && me.money !== money0 ? 'coin' : 'click');
