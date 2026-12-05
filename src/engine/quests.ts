@@ -46,7 +46,9 @@ export function socialRank(state: GameState, c: Character = state.characters[sta
   const contract = (!!k && k.grade !== 'apprenti') || (!!c.employerId && !c.isPlayer);
   // « Artisan » et « Patron », pas « Compagnon » et « Maître de métier » : ces mots sont déjà les grades d'atelier,
   // et un maître boulanger salarié lisait « Compagnon » ici (playtest C30)
-  const names = ['Vagabond', 'Journalier', 'Artisan', 'Patron', 'Notable', 'Écuyer', 'Conseiller'];
+  const names = c.sex === 'F' // une joueuse lisait « Journalier » ici et « Journalière » sur sa fiche (playtest C72)
+    ? ['Vagabonde', 'Journalière', 'Artisane', 'Patronne', 'Notable', 'Écuyère', 'Conseillère']
+    : ['Vagabond', 'Journalier', 'Artisan', 'Patron', 'Notable', 'Écuyer', 'Conseiller'];
   let level = 0;
   if (c.money >= 20 || c.employerId || owns) level = 1;
   if (contract || owns) level = 2;

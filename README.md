@@ -1560,6 +1560,14 @@ Profil casseur, partie neuve : champ Prénom vidé puis Entrée, prénom trop lo
 
 Vu et sans souci : le prénom est coupé à 24 caractères ; un double clic sur un lieu ne fait qu'un trajet ; recharger la page dans la fenêtre de départ ne fait pas partir et reprend la partie à l'identique (« La partie reprend… »).
 
+## Playtest du 5 décembre, trente-deuxième boucle — Jeanne
+
+Même partie de casseur, avec une joueuse : sauvegarde rapide (K), un repas (M), chargement rapide (L) : la partie revient bien avant le repas, sans erreur.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C72 | Jeanne lisait « Journalière » sur sa fiche, mais « Journalier » et « Pour devenir artisan » dans l'onglet Requêtes | 4 | Les rangs sociaux s'accordent : Vagabonde, Journalière, Artisane, Patronne, Notable, Écuyère, Conseillère | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

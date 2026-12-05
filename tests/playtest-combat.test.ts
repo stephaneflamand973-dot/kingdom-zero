@@ -196,3 +196,16 @@ describe('Trouver un homme d’armes (C70)', () => {
     expect(recruitsInTown(s).some(x => x.id === c.id)).toBe(true);
   });
 });
+
+describe('Rangs au féminin (C72)', () => {
+  it('une joueuse est « Vagabonde », puis « Journalière »', async () => {
+    const { socialRank } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.sex = 'F'; p.money = 0;
+    expect(socialRank(s).name).toBe('Vagabonde');
+    expect(socialRank(s).next!.name).toBe('Journalière');
+    p.sex = 'M';
+    expect(socialRank(s).name).toBe('Vagabond');
+  });
+});
