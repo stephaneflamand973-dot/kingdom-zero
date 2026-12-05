@@ -1463,6 +1463,21 @@ Profil débutant, sur ordinateur (1280 × 720), partie neuve.
 | C53 | Le panneau « Vers Bois-Noir » passait sous le Bois de la Combe ; à Port-Morin, deux panneaux chevauchaient l'Oseraie et le Château | 3 | Un panneau gêné glisse le long du bord, verticalement puis horizontalement, sans couvrir un lieu ni le titre de la carte. Vérifié par script sur les six localités (plus aucun chevauchement) | corrigé et vérifié en jeu (Valcendre) |
 | C54 | Sur la carte, l'épingle du joueur à la Place du Puits cachait la fin de « Auberge du Sanglier Gris » | 4 | Les noms des lieux sont dessinés par-dessus les disques et l'épingle (et restent cliquables) | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, vingt-deuxième boucle — la première semaine et le premier voyage
+
+Profil débutant, sur ordinateur, même partie neuve : une journée à la ferme, une semaine en pilote automatique (apprenti puis compagnon boulanger), un aller-retour Valcendre ↔ Clairmarché.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C55 | Après un achat, la bourse retombait sous 20 d et l'objectif « Gagner ses premiers deniers » redevenait l'objectif affiché, alors que le joueur venait de toucher son premier salaire | 3 | Un premier salaire touché reste acquis (journal des travaux du joueur) | corrigé ; test qui échouait avant ; non vérifié en jeu (la bourse est restée au-dessus de 20 d) |
+| C56 | Compagnon à Valcendre, le joueur loue sans le savoir une chambre à Clairmarché, à 6 h de route de son atelier | 3 | Le message de location prévient : « Attention : ton travail, à Fournil de Perrine, est à Valcendre, dans une autre localité » | corrigé et vérifié en jeu |
+| C57 | Au bout de 6 h de route, le récit disait « Tu te rends à Grand-Place (6 h) », sans nommer la ville | 4 | « Tu arrives à Valcendre (Place du Puits) après 6 h 13 de route » | corrigé et vérifié en jeu |
+| C58 | Après avoir rendu sa chambre d'auberge, le joueur se voyait offrir « Dormir au foyer », gratuit, à la place du lit payant : le foyer restait à l'auberge | 2 | Rendre son logement ramène le foyer sur la place ; le message dit que la semaine payée n'est pas remboursée | corrigé et vérifié en jeu (« Louer un lit (12 d) » revient) |
+| C59 | En rentrant vers son atelier, la fenêtre de départ disait « tes heures à Fournil de Perrine attendront » | 4 | La mention n'apparaît que si l'on s'éloigne de la localité de son travail | corrigé ; non vérifié en jeu (renvoyé à l'arrivée) |
+| C60 | Dans « Premiers pas », les coches se décalaient selon la longueur du conseil | 4 | La coche garde sa largeur | corrigé et vérifié en jeu |
+
+Observé, non changé : le pilote automatique fait entrer en apprentissage puis passer compagnon en une semaine (voir C7, rythme des carrières) ; le joueur est renvoyé quand l'atelier croule sous les stocks, ce qui est logique mais arrive sans signe avant-coureur.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

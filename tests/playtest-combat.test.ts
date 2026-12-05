@@ -81,3 +81,71 @@ describe('Mariage et logement (C52)', () => {
     expect(goals(s).find(g => g.label.startsWith('Dormir'))!.done).toBe(true);
   });
 });
+
+describe('Repères de départ (C55)', () => {
+  it('« Gagner ses premiers deniers » reste coché après avoir dépensé son premier salaire', async () => {
+    const { work, moveTo } = await import('../src/engine');
+    const { goals } = await import('../src/ui/HelpModal');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const first = () => goals(s).find(g => g.label.startsWith('Gagner'))!.done;
+    expect(first()).toBe(false);
+    const farm = Object.values(s.businesses).find(b => b.kind === 'farm' && s.locations[b.locationId])!;
+    moveTo(s, farm.locationId);
+    expect(work(s, farm.id, 4).ok).toBe(true);
+    p.money = 5; // dépensé au marché
+    expect(first()).toBe(true);
+  });
+});
+
+describe('Logement loin du travail (C56)', () => {
+  it('louer dans une autre localité que son atelier le signale', async () => {
+    const { rentProperty } = await import('../src/engine');
+    const { settlementOf } = await import('../src/engine/util');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.money = 500;
+    const job = Object.values(s.businesses).find(b => s.locations[b.locationId])!;
+    p.employerId = job.id;
+    const home = settlementOf(s, job.locationId).id;
+    const far = s.properties.find(pr => !pr.tenantId && pr.ownerId !== p.id && settlementOf(s, pr.locationId).id !== home)!;
+    p.locationId = far.locationId;
+    const r = rentProperty(s, far.id);
+    expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/autre localité/);
+    s.properties.find(pr => pr.tenantId === p.id)!.tenantId = undefined;
+    const near = s.properties.find(pr => !pr.tenantId && pr.ownerId !== p.id && settlementOf(s, pr.locationId).id === home)!;
+    p.locationId = near.locationId;
+    expect(rentProperty(s, near.id).message).not.toMatch(/autre localité/);
+  });
+});
+
+describe('Arrivée dans une autre localité (C57)', () => {
+  it('le récit nomme la ville d’arrivée', async () => {
+    const { moveTo } = await import('../src/engine');
+    const { settlementOf } = await import('../src/engine/util');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const here = settlementOf(s, p.locationId);
+    const other = s.settlementOrder.map(id => s.settlements[id]).find(t => t.id !== here.id)!;
+    const r = moveTo(s, other.squareId); // graine 1234 : pas d'embuscade sur ce trajet
+    expect(r.message).toMatch(new RegExp(`Tu arrives à ${other.name}`));
+  });
+});
+
+describe('Rendre son logement (C58)', () => {
+  it('après avoir rendu une chambre d’auberge, on n’y dort plus « au foyer » gratuitement', async () => {
+    const { rentProperty, leaveProperty, sleepOptions } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.money = 500;
+    const room = s.properties.find(pr => !pr.tenantId && pr.ownerId !== p.id && s.locations[pr.locationId].kind === 'tavern')!;
+    p.locationId = room.locationId;
+    expect(rentProperty(s, room.id).ok).toBe(true);
+    const r = leaveProperty(s, room.id);
+    expect(r.message).toMatch(/pas remboursée/);
+    const opts = sleepOptions(s);
+    expect(opts.some(o => o.mode === 'home')).toBe(false);
+    expect(opts.some(o => o.mode === 'inn')).toBe(true);
+  });
+});

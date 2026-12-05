@@ -20,7 +20,7 @@ export function goals(state: GameState): Goal[] {
   // le foyer d'un conjoint compte aussi comme un toit : après les noces, l'objectif régressait (playtest C52)
   const roof = state.properties.some(pr => hasAccess(pr, p)) || (!!p.spouseId && state.locations[p.homeId]?.kind !== 'square');
   return [
-    { label: 'Gagner ses premiers deniers', done: p.money >= 20 || !!p.employerId, hint: 'Va à la ferme ou au bois : un patron qui manque de bras paie à l’heure (onglet du lieu, « Travailler »).' },
+    { label: 'Gagner ses premiers deniers', done: p.money >= 20 || !!p.employerId || state.events.some(e => e.type === 'work' && e.actorId === p.id) /* un premier salaire reste acquis, même dépensé (playtest C55) */, hint: 'Va à la ferme ou au bois : un patron qui manque de bras paie à l’heure (onglet du lieu, « Travailler »).' },
     { label: 'Avoir deux repas d’avance', done: food >= 2 || p.money >= 200 /* qui a 200 d se nourrit quand il veut : l'objectif ne revient plus à chaque besace vide (playtest C36) */, hint: 'Achète du pain à la boulangerie ou du grain à la ferme, et garde-en dans ta besace.' },
     { label: 'Trouver un emploi stable', done: !!p.employerId, hint: 'Entre en apprentissage dans un atelier (boulangerie, forge, auberge) : aucune expérience exigée. Ou demande une place là où l’on te connaît.' },
     { label: 'Devenir maître de son métier', done: Object.values(p.gradeHeld ?? {}).some(g => g === 'maitre' || g === 'contremaitre'), hint: 'Apprenti, compagnon, maître, contremaître : l’onglet Affaires montre ce qu’il te manque pour le grade suivant.' },

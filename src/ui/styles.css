@@ -398,7 +398,7 @@ kbd { font-family: var(--serif); background: var(--wood-3); border: 1px solid va
 .goals li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; }
 .goals li.done { opacity: .7; }
 .goals li.done b { text-decoration: line-through; text-decoration-color: rgba(42,28,16,.4); }
-.goals .check { font-size: 1.1rem; width: 1.2em; color: #557a45; }
+.goals .check { font-size: 1.1rem; width: 1.2em; flex: none; text-align: center; color: #557a45; } /* la coche ne rétrécit plus avec un long conseil (playtest C60) */
 .keys { border-collapse: collapse; width: 100%; }
 .keys td { padding: 5px 8px; border-bottom: 1px solid rgba(90,64,38,.2); }
 .keys kbd { background: #f6ecd6; color: var(--ink); border-color: #b59d70; }

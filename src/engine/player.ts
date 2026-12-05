@@ -38,9 +38,14 @@ export function moveTo(state: GameState, locationId: string): ActionResult {
   const ambush = travelEncounter(state, p.locationId, locationId, minutes);
   if (ambush) return ambush;
   p.activity = { kind: 'travel', locationId: p.locationId, since: state.time, note: `En route vers ${state.locations[locationId].name}` };
+  const fromSettlement = settlementIdOf(state, p.locationId);
   p.locationId = locationId;
   finish(state, p, minutes);
   recordPrices(state, settlementIdOf(state, locationId)); // on observe les étals en arrivant
+  const toSettlement = settlementIdOf(state, locationId);
+  // changer de localité mérite d'être dit : « Tu te rends à Grand-Place » ne nommait pas la ville (playtest C57)
+  if (toSettlement !== fromSettlement && state.settlements[toSettlement])
+    return ok(`Tu arrives à ${state.settlements[toSettlement].name} (${state.locations[locationId].name}) après ${formatDuration(minutes)} de route.`, minutes);
   return ok(`Tu te rends à ${state.locations[locationId].name} (${formatDuration(minutes)}).`, minutes);
 }
 

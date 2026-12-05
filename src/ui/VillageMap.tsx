@@ -96,7 +96,7 @@ export function VillageMap({ state, onTravel: go, onSelect }: { state: GameState
       {dest && pending && (
         <div className="travel-confirm" role="dialog" aria-label={`Partir pour ${dest.name}`}>
           <b>Partir pour {dest.name} ?</b>
-          <div className="small">{formatDuration(travelMinutes(state, p.locationId, pending))} de route · {risk < 0.01 ? 'route sûre' : `risque d’embuscade ${Math.max(1, Math.round(risk * 100))} %`}{job ? ` · tes heures à ${state.businesses[job.businessId]?.name} attendront` : ''}</div>
+          <div className="small">{formatDuration(travelMinutes(state, p.locationId, pending))} de route · {risk < 0.01 ? 'route sûre' : `risque d’embuscade ${Math.max(1, Math.round(risk * 100))} %`}{job && state.businesses[job.businessId] && settlementOf(state, state.businesses[job.businessId].locationId).id !== dest.id /* rentrer vers son atelier n'abandonne rien (playtest C59) */ ? ` · tes heures à ${state.businesses[job.businessId].name} attendront` : ''}</div>
           <div className="save-row">
             <button className="btn sm" autoFocus onClick={() => { setPending(undefined); go(pending); setView('local'); }}>Partir</button>
             <button className="btn sm ghost" onClick={() => setPending(undefined)}>Rester</button>

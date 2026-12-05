@@ -9,7 +9,7 @@ import { modifyRelation } from './social';
 import { toDate } from './time';
 import { carryCapacity, weightOf } from './trade';
 import type { ActionResult, Character, GameState, ItemId, Property } from './types';
-import { addItem, fullName, player, qty } from './util';
+import { addItem, fullName, player, qty, settlementOf } from './util';
 
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
 
@@ -47,7 +47,11 @@ export function rentProperty(state: GameState, id: string): ActionResult {
   pr.rentDueDay = toDate(state.time).day + 7;
   p.homeId = pr.locationId;
   logEvent(state, { type: 'rent', actorId: p.id, targetId: pr.ownerId ?? undefined, importance: 1, text: `Tu loues ${pr.name} à ${landlordName(state, pr)} pour ${pr.weeklyRent} d par semaine.` });
-  return { ok: true, message: `Tu loues ${pr.name} (${pr.weeklyRent} d par semaine, payés chaque lundi). Tu peux y dormir et y entreposer ${pr.storageCap} unités de poids.`, minutes: 10 };
+  // un logement loin de son atelier : le joueur doit le savoir en signant (playtest C56)
+  const job = p.employerId ? state.businesses[p.employerId] : undefined;
+  const far = job && settlementOf(state, job.locationId).id !== settlementOf(state, pr.locationId).id
+    ? ` Attention : ton travail, à ${job.name}, est à ${settlementOf(state, job.locationId).name}, dans une autre localité.` : '';
+  return { ok: true, message: `Tu loues ${pr.name} (${pr.weeklyRent} d par semaine, payés chaque lundi). Tu peux y dormir et y entreposer ${pr.storageCap} unités de poids.${far}`, minutes: 10 };
 }
 
 export function leaveProperty(state: GameState, id: string): ActionResult {
@@ -57,7 +61,10 @@ export function leaveProperty(state: GameState, id: string): ActionResult {
   if (weightOf(pr.storage) > 0) return no('Vide d’abord ton coffre.');
   pr.tenantId = undefined;
   pr.rentDueDay = undefined;
-  return { ok: true, message: `Tu rends ${pr.name}.`, minutes: 5 };
+  // sans bail, plus de foyer ici : « Dormir au foyer » restait offert gratis à l'auberge (playtest C58)
+  if (p.homeId === pr.locationId && !state.properties.some(x => x.locationId === pr.locationId && hasAccess(x, p)))
+    p.homeId = state.settlements[pr.settlementId]?.squareId ?? p.homeId;
+  return { ok: true, message: `Tu rends ${pr.name}. La semaine déjà payée n’est pas remboursée.`, minutes: 5 };
 }
 
 export function buyProperty(state: GameState, id: string): ActionResult {
