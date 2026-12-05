@@ -247,7 +247,7 @@ function Charrettes({ game }: { game: Game }) {
       </div>
       {!from && <p className="muted small">Rends-toi dans une localité pour affréter une charrette.</p>}
       {from && (
-        <details className="founding">
+        <details className="founding" id="charrettes">
           <summary className="muted small">Affréter une charrette depuis {state.settlements[from].name}… <span className="muted">(achète ici, le charretier vend là-bas pour toi)</span></summary>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '6px 0', flexWrap: 'wrap' }}>
             <span className="small">Destination</span>

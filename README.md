@@ -1295,6 +1295,16 @@ de l'icône mène au lieu. Vérifié en jeu.
 |---|---|---|---|---|
 | C19 | Un seul clic sur la carte de la région lançait 6 h de route, sans rien dire du risque ni des heures de travail manquées | 3 | Un voyage vers une autre localité se confirme d'abord. La carte de confirmation indique la durée, le risque d'embuscade et la place qui attendra ; un clic dans la localité reste immédiat. Le risque affiché est calculé par la même fonction que le tirage au sort, et le tirage est inchangé : les simulations de 16 ans sont identiques | corrigé et vérifié en jeu |
 
+## Playtest du 5 décembre, huitième boucle — le négociant
+
+Profil méthodique, à la Halle de Valcendre, avec 204 d en poche.
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C20 | Les en-têtes des tableaux de la boutique se coupaient en deux lignes (« Rev/ente ») | 4 | En-têtes sur une ligne, lettres moins espacées | corrigé et vérifié en jeu |
+| C21 | Rien à la Halle n'indiquait qu'on peut affréter une charrette ; le formulaire était caché au fond de l'onglet Affaires | 3 | Lien « affréter une charrette vers une autre localité… » sous la Halle : il ouvre l'onglet Affaires sur le formulaire | corrigé et vérifié en jeu |
+| C22 | La colonne « Conseil » proposait 45 boisseaux pour +38 d alors que « Remplir au mieux » n'en chargeait que 2, car le conseil ignorait la bourse du joueur | 2 | Le conseil se limite à ce que la bourse paie, frais de charrette et de charretier déduits. Bois-Noir affiche maintenant « 2 → +3 d », comme le chargement proposé | corrigé et vérifié en jeu |
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

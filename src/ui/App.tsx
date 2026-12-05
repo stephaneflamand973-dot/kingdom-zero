@@ -33,6 +33,18 @@ function Game() {
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
   const [tab, setTab] = useState<SideTab>('perso');
+  // depuis la halle, un lien ouvre directement le formulaire des charrettes (playtest C21 : il était introuvable)
+  useEffect(() => {
+    const open = () => {
+      setTab('affaires');
+      window.setTimeout(() => {
+        const d = document.getElementById('charrettes') as HTMLDetailsElement | null;
+        if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+      }, 60);
+    };
+    window.addEventListener('kz-open-charter', open);
+    return () => window.removeEventListener('kz-open-charter', open);
+  }, []);
   const p = state.characters[state.playerId];
   const d = toDate(state.time);
   const blocked = !!state.encounter || !!state.pendingSuccession || !!state.gameOver;

@@ -151,7 +151,7 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .biz-meta { font-size: .82rem; color: var(--muted); }
 .biz-till { font-variant-numeric: tabular-nums; color: var(--parch-dim); font-size: .85rem; border: 1px dashed var(--line); border-radius: 6px; padding: 2px 7px; }
 .shop { width: 100%; border-collapse: collapse; font-size: .9rem; }
-.shop th { text-align: left; font-family: var(--display); font-size: .66rem; letter-spacing: .1em; color: var(--muted); font-weight: 600; padding: 3px 4px; border-bottom: 1px solid var(--line-soft); }
+.shop th { text-align: left; font-family: var(--display); font-size: .66rem; letter-spacing: .04em; white-space: nowrap; color: var(--muted); font-weight: 600; padding: 3px 4px; border-bottom: 1px solid var(--line-soft); }
 .shop td { padding: 5px 4px; border-bottom: 1px solid rgba(74,55,38,.4); font-variant-numeric: tabular-nums; }
 .shop .row-actions { display: flex; gap: 5px; justify-content: flex-end; }
 .ico { display: inline-block; width: 22px; }

@@ -180,6 +180,10 @@ export function charterQuote(state: GameState, to: string): { lines: CharterLine
   if (!path || !from) return undefined;
   const lines: CharterLine[] = [];
   const keep = 1 - 0.5 * routeRisk(state, from, to, 0);
+  const fees = charterFees(path.hours);
+  // le conseil reste dans les moyens du joueur, comme « Remplir au mieux » (playtest C22 : il conseillait 45 boisseaux
+  // à qui ne pouvait en payer que 23, et contredisait le plan de chargement)
+  const purse = Math.max(0, p.money - fees.cart - fees.carter);
   for (const it of ITEM_IDS) {
     const o = offer(state, from, it);
     if (!o.avail) continue;
@@ -189,15 +193,16 @@ export function charterQuote(state: GameState, to: string): { lines: CharterLine
     if (demand <= 0) continue; // personne n'en prendrait là-bas
     // quantité la plus rentable : on ajoute unité par unité tant que la marginale rapporte
     const transport = TRANSPORT_COST * path.hours * WEIGHT[it];
-    const { n: advised, gain } = bestQty(state, o, to, it, transport, demand, keep);
+    let afford = 0;
+    while (afford < demand && costOf(o, afford + 1) <= purse) afford++;
+    const { n: advised, gain } = bestQty(state, o, to, it, transport, afford, keep);
     const n1 = Math.max(1, advised);
     const sale = Math.round(saleValue(state, to, it, n1).revenue / n1);
     lines.push({ item: it, weight: WEIGHT[it], buy: o.price, avail: o.avail, demand, sale, contract: c.n, contractPrice: c.price,
       advised, gain, margin: Math.round((advised ? gain / advised : sale - o.price - transport) * 10) / 10, known: c.n > 0 && c.n >= n1 });
-    void p;
   }
   lines.sort((a, b) => b.gain - a.gain || b.margin / b.weight - a.margin / a.weight);
-  return { lines, hours: path.hours, fees: charterFees(path.hours) };
+  return { lines, hours: path.hours, fees };
 }
 
 /** Les biens du joueur disponibles au départ de `from` : sa besace s'il est là, et les coffres de ses logis du lieu. */

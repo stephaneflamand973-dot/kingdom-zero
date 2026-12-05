@@ -57,6 +57,9 @@ export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: strin
           {loc.kind === 'square' && <FoundingCard game={game} />}
           {biz.length === 0 && loc.kind !== 'square' && <p className="muted">Aucun commerce ici.</p>}
           {biz.map(b => <BusinessCard key={b.id} game={game} b={b} />)}
+          {biz.some(b => b.kind === 'market') && (
+            <p className="muted small">Commerce au loin : <button className="link" onClick={() => window.dispatchEvent(new CustomEvent('kz-open-charter'))}>affréter une charrette vers une autre localité…</button></p>
+          )}
         </div>
       </div>
     </section>
