@@ -276,7 +276,7 @@ function Charrettes({ game }: { game: Game }) {
               const worth = best.gain > fees;
               return (
                 <div className="card-line">
-                  <div className="small">{best.weight ? <>Meilleur chargement : {inventoryText(best.order, ITEMS)} · gain ≈ <b className={worth ? 'ok' : 'ko'}>{best.gain - fees >= 0 ? '+' : ''}{best.gain - fees} d</b> frais payés</> : 'Aucun achat d’ici ne rapporterait là-bas aujourd’hui.'}
+                  <div className="small">{best.weight ? <>Meilleur chargement : {inventoryText(best.order, ITEMS)} · gain ≈ <b className={worth ? 'ok' : 'ko'}>{best.gain - fees >= 0 ? '+' : ''}{best.gain - fees} d</b>, une fois payés les {fees} d de charrette et de charretier</> : 'Aucun achat d’ici ne rapporterait là-bas aujourd’hui.'}
                     {best.weight > 0 && !worth && <div className="muted small">Le voyage ne couvrirait pas les {fees} d de charrette et de charretier.</div>}</div>
                   <button className="btn sm ghost" disabled={!best.weight} onClick={() => setOrder(best.order)}>Remplir au mieux</button>
                 </div>
@@ -284,13 +284,12 @@ function Charrettes({ game }: { game: Game }) {
             })()}
             {lines.length > 0 && (
               <div className="table-scroll"><table className="shop prices">
-                <thead><tr><th>Bien</th><th>Achat</th><th>Là-bas</th><th>Preneurs</th><th title="Quantité la plus rentable et gain attendu ; clique pour la charger">Conseil</th><th>Charger</th></tr></thead>
+                <thead><tr><th>Bien</th><th>Achat</th><th>Là-bas</th><th title="Quantité la plus rentable et gain attendu, avant les frais de charrette et de charretier ; clique pour la charger">Conseil<div className="muted">avant frais</div></th><th>Charger</th></tr></thead>
                 <tbody>{lines.map(l => (
                   <tr key={l.item}>
-                    <td>{ITEM_ICON[l.item]} {ITEMS[l.item].plural}<div className="muted small">{l.avail} dispo · {l.weight} lb</div></td>
+                    <td>{ITEM_ICON[l.item]} {ITEMS[l.item].plural}<div className="muted small">{l.avail} dispo · {l.demand} preneur{l.demand > 1 ? 's' : ''} · {l.weight} lb</div></td>
                     <td className="num">{l.buy} d</td>
                     <td className="num" title={l.contract ? `Commande prise : ${l.contract} à ${l.contractPrice} d` : 'Prix moyen que paieraient aujourd’hui les acheteurs de là-bas ; il aura pu changer à l’arrivée'}>{l.contract ? '📜 ' : '≈ '}{l.sale} d{l.contract ? <div className="muted small">commande : {l.contract}</div> : null}</td>
-                    <td>{l.demand}</td>
                     <td className={`num ${l.gain > 0 ? 'ok' : 'ko'}`}>{l.advised ? <button className="btn sm ghost advice" title="Charger la quantité la plus rentable (dans la limite du poids)" onClick={() => set(l.item, Math.min(l.advised, room(l)))}>{l.advised} → +{l.gain} d</button> : 'à perte'}</td>
                     <td><input type="number" min={0} max={l.avail} value={n(l.item) || ''} placeholder="0" style={{ width: 52 }} onChange={e => set(l.item, Number(e.target.value))} /></td>
                   </tr>
@@ -313,7 +312,7 @@ function Charrettes({ game }: { game: Game }) {
                 ))}</tbody>
               </table></div>
             )}
-            <p className="muted small">« Preneurs » : ce que les acheteurs de là-bas prendraient aujourd’hui, d’après leur stock et leur caisse. « Conseil » : la quantité la plus rentable de ce bien s’il voyageait seul, avec une petite marge pour les aléas de la route ; un clic la charge. « Remplir au mieux » partage le poids entre les biens, tes biens déjà chargés compris. D’ici l’arrivée, d’autres caravanes ou la consommation auront pu changer la donne ; les invendus reviennent dans ton coffre.</p>
+            <p className="muted small">« Preneurs » (sous chaque bien) : ce que les acheteurs de là-bas prendraient aujourd’hui, d’après leur stock et leur caisse. « Conseil » : la quantité la plus rentable de ce bien s’il voyageait seul, et son gain avant les frais fixes (charrette, charretier), avec une petite marge pour les aléas de la route ; un clic la charge. « Remplir au mieux » partage le poids entre les biens, tes biens déjà chargés compris. D’ici l’arrivée, d’autres caravanes ou la consommation auront pu changer la donne ; les invendus reviennent dans ton coffre.</p>
             {guards.length > 0 && (
               <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '4px 0' }}>
                 <span>Escorte :</span>
