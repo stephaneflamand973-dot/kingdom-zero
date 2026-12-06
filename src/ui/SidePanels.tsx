@@ -483,14 +483,14 @@ function Monde({ state }: { state: GameState }) {
         <div>
           <p className="muted small">Ce que tu sais des prix : relevés lors de ton dernier passage dans chaque localité. Les prix changent pendant ton absence.</p>
           <div className="table-scroll">
-            <table className="prices">
+            <table className="prices region-prices">
               <thead><tr><th>Bien</th>{state.settlementOrder.map(id => <th key={id}>{state.settlements[id].name.split('-sur-')[0]}<div className="muted small">{state.priceBook[id] ? (state.priceBook[id].day === day ? "aujourd'hui" : `il y a ${day - state.priceBook[id].day} j`) : 'jamais visité'}</div></th>)}</tr></thead>
               <tbody>
                 {ITEM_IDS.map((i: ItemId) => {
                   const vals = state.settlementOrder.map(id => state.priceBook[id]?.prices[i]);
                   const known = vals.filter((v): v is number => v !== undefined);
                   const lo = Math.min(...known), hi = Math.max(...known);
-                  return <tr key={i}><td>{ITEM_ICON[i]} {ITEMS[i].name}</td>{vals.map((v, k) => <td key={k} className={known.length > 1 && v === lo ? 'ok' : known.length > 1 && v === hi ? 'ko' : ''}>{v ?? '—'}{v !== undefined ? ' d' : ''}</td>)}</tr>;
+                  return <tr key={i}><td title={ITEMS[i].name}>{ITEM_ICON[i]}<span className="price-item"> {ITEMS[i].name}</span></td>{vals.map((v, k) => <td key={k} className={known.length > 1 && v === lo ? 'ok' : known.length > 1 && v === hi ? 'ko' : ''}>{v ?? '—'}{v !== undefined ? ' d' : ''}</td>)}</tr>;
                 })}
               </tbody>
             </table>

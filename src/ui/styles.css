@@ -226,6 +226,10 @@ h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color:
 .prices { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .prices th { text-align: left; font-family: var(--display); font-size: .64rem; letter-spacing: .1em; color: var(--muted); padding: 4px; border-bottom: 1px solid var(--line-soft); }
 .prices td { padding: 4px; border-bottom: 1px solid rgba(74,55,38,.35); }
+/* prix de la région : six localités dans le panneau, sans défilement caché (playtest C104) */
+.region-prices th { letter-spacing: 0; padding: 4px 2px; }
+.region-prices td { padding: 4px 2px; white-space: nowrap; }
+.region-prices .price-item { display: none; }
 
 /* ── Fenêtres modales ────────────────── */
 .modal-back { position: fixed; inset: 0; background: rgba(5,3,2,.72); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; animation: fadein .2s; }
