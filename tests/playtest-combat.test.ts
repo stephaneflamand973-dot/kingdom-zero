@@ -326,3 +326,22 @@ describe('Messages au joueur accordés (C114)', () => {
     expect(train(s).message).toMatch(/trop fatigué pour/);
   });
 });
+
+describe('Le lit le plus proche quand on ne peut dormir que dehors (C115)', () => {
+  it('sur la place avec de quoi payer : l’auberge de la localité ; sans le sou : rien', async () => {
+    const { nearbyBed, sleepOptions, INN_BED_PRICE } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    const sid = Object.keys(s.settlements)[0];
+    p.locationId = s.settlements[sid].squareId; p.homeId = p.locationId;
+    for (const pr of s.properties) if (pr.tenantId === p.id) pr.tenantId = undefined;
+    expect(sleepOptions(s).filter(o => o.ok).map(o => o.mode)).toEqual(['rough']);
+    p.money = 100;
+    const bed = nearbyBed(s)!;
+    expect(bed.price).toBe(INN_BED_PRICE);
+    expect(s.locations[bed.locationId].kind).toBe('tavern');
+    expect(bed.minutes).toBeGreaterThan(0);
+    p.money = 3;
+    expect(nearbyBed(s)).toBeUndefined();
+  });
+});

@@ -260,6 +260,26 @@ export function sleepOptions(state: GameState): { mode: SleepMode; label: string
   return out;
 }
 
+/**
+ * Quand on ne peut dormir que dehors, le lit le plus proche dans la localité : chez soi, sinon l'auberge si l'on a de
+ * quoi payer (playtest C115 : arrivée à Saint-Aubin sur le quai, 170 d en poche, nuit à même le sol sans savoir
+ * que l'auberge était à quelques minutes).
+ */
+export function nearbyBed(state: GameState): { locationId: string; name: string; minutes: number; price: number } | undefined {
+  const p = player(state);
+  if (sleepOptions(state).some(o => o.ok && o.mode !== 'rough')) return undefined;
+  const sid = settlementIdOf(state, p.locationId);
+  const here = (id: string) => state.locations[id] && id !== p.locationId && settlementIdOf(state, id) === sid;
+  const homes = state.properties.filter(pr => hasAccess(pr, p) && here(pr.locationId))
+    .map(pr => ({ locationId: pr.locationId, name: pr.name, price: 0 }));
+  const inns = p.money >= INN_BED_PRICE ? state.businessOrder.map(id => state.businesses[id])
+    .filter(b => b.kind === 'tavern' && here(b.locationId) && !tradeRefusal(state, b, p))
+    .map(b => ({ locationId: b.locationId, name: b.name, price: INN_BED_PRICE })) : [];
+  const best = [...homes, ...inns].map(x => ({ ...x, minutes: travelMinutes(state, p.locationId, x.locationId) }))
+    .sort((a, b) => a.price - b.price || a.minutes - b.minutes)[0];
+  return best;
+}
+
 /** Durée du sommeil : la nuit entière à partir de 17 h (jusqu'à 6 h), sinon une sieste de 4 heures. */
 export function sleepMinutes(state: GameState): number {
   const d = toDate(state.time);

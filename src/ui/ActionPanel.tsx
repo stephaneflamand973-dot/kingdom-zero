@@ -1,4 +1,4 @@
-import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
+import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, nearbyBed, moveTo, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
@@ -68,6 +68,9 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
               onClick={() => act(s => sleep(s, o.mode))}>🌙 {o.label}{o.mode === firstSleep && <Kbd k="D" />}</button>
           ))}
         </div>
+        {(() => { const bed = nearbyBed(state); return bed && (
+          <p className="notice">{bed.price ? `Un lit pour ${bed.price} d : ${bed.name}` : `Ton lit : ${bed.name}`}, à {bed.minutes} min d’ici.{' '}
+            <button className="btn ghost" disabled={over} onClick={() => act(s => moveTo(s, bed.locationId))}>Y aller</button></p>); })()}
         <p className="muted small">{sleepMinutes(state) > 4 * 60 ? `Une nuit complète : jusqu’à 6 h (${Math.round(sleepMinutes(state) / 60)} h).` : 'Une sieste de 4 heures : la nuit complète commence à 17 h.'}</p>
         {festivalTonight(state, loc.id) && loc.kind !== 'tavern' && <p className="notice">{festivalAt(state, loc.id)!.name} ce soir à l’auberge : la bière est offerte par l’intendance.</p>}
         {p.needs.hunger >= 75 && <p className="warn" role="alert">Tu es {p.sex === 'F' ? 'affamée' : 'affamé'} : tes blessures ne guérissent plus, et ta santé déclinera si tu ne manges pas.</p>}
