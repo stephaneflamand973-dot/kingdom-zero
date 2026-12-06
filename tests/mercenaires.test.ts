@@ -95,6 +95,15 @@ describe('Mercenaires de passage', () => {
     expect(m.health).toBeGreaterThan(80);
   });
 
+  it('payé chaque jour, il ne t’oublie pas au bout d’une semaine (C101)', () => {
+    const { s, p, sid } = atInn(4242);
+    expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
+    const m = retinue(s, p)[0];
+    const a0 = m.relations[p.id].affinity;
+    days(s, 14);
+    expect(m.relations[p.id].affinity).toBe(a0);
+  });
+
   it('on ne l’engage qu’à l’auberge, et pas sans la prime', () => {
     const { s, p, sid } = atInn(4242);
     const key = sellswordsAt(s, sid)[0].key;

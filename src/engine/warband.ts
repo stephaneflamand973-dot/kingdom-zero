@@ -343,7 +343,11 @@ export function dailyRetinue(state: GameState): void {
     const cap = state.characters[c.captainId];
     if (!cap?.alive || !cap.isPlayer) { release(state, c, 'son capitaine n’est plus'); continue; }
     if (state.observer) continue;
-    if (!transferMoney(state, P.c(cap.id), P.c(c.id), RETINUE_PAY)) release(state, c, 'la solde n’est pas payée');
+    if (!transferMoney(state, P.c(cap.id), P.c(c.id), RETINUE_PAY)) { release(state, c, 'la solde n’est pas payée'); continue; }
+    // la solde reçue de la main du capitaine entretient le lien : un homme à ses côtés chaque jour
+    // ne devait pas l'oublier comme un inconnu au bout d'une semaine (playtest C101)
+    const r = c.relations[cap.id];
+    if (r) r.lastInteraction = state.time;
   }
 }
 
