@@ -93,7 +93,7 @@ export function rollTravelAmbush(state: GameState, from: string, to: string, min
 function enemyFighters(state: GameState): Fighter[] {
   const e = state.encounter!;
   // des brigands masqués restent anonymes dans le récit du combat
-  return e.enemies.map((id, i) => ({ ...fighterOf(state.characters[id]), hp: e.hp[id] ?? 0, ...(e.kind === 'bandits' ? { name: `le brigand ${['au foulard', 'balafré', 'à la hache'][i] ?? i + 1}` } : {}) }));
+  return e.enemies.map((id, i) => ({ ...fighterOf(state.characters[id]), hp: e.hp[id] ?? 0, ...(e.kind === 'bandits' ? { name: `le brigand ${banditNickname(i)}` } : {}) }));
 }
 function startHp(state: GameState): number {
   return state.encounter!.enemies.reduce((s, id) => s + Math.round(state.characters[id].health), 0);
@@ -740,3 +740,8 @@ export function designateHeir(state: GameState, id: string | undefined): ActionR
 
 // les embuscades en voyage se branchent sur le noyau (le déplacement du joueur ne dépend pas de ce module)
 registerTravel(rollTravelAmbush);
+
+/** Surnom d'un brigand dans le journal et sur sa carte (playtest C86 : les cartes disaient toutes « Brigand masqué »). */
+export function banditNickname(i: number): string {
+  return ['au foulard', 'balafré', 'à la hache'][i] ?? String(i + 1);
+}

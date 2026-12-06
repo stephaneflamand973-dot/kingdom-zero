@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { alliesAtHand, BOUT_LOSS, encounterAction, fighterOf, fullName, GEAR, stanceTendency, type EncounterChoice } from '../engine';
+import { alliesAtHand, banditNickname, BOUT_LOSS, encounterAction, fighterOf, fullName, GEAR, stanceTendency, type EncounterChoice } from '../engine';
 import { Crest } from './icons';
 import type { Game } from './useGame';
 import { useModal } from './a11y';
@@ -65,13 +65,13 @@ export function EncounterModal({ game }: { game: Game }) {
               <div><b>{fullName(a)}</b> <span className="small muted">· ton homme d’armes</span><div className="hpbar"><div style={{ width: `${a.health}%` }} /></div><span className="small">{Math.round(a.health)} PV</span></div>
             </div>
           ))}
-          {e.enemies.map(id => {
+          {e.enemies.map((id, i) => {
             const c = state.characters[id];
             const hp = e.hp[id] ?? 0;
             return (
               <div key={id} className={`fighter ${hp <= 0 ? 'down' : ''}`}>
                 <Crest id={id} initials={e.kind === 'bandits' ? '?' : c.firstName[0] + c.lastName[0]} size={40} />
-                <div><b>{e.kind === 'bandits' ? 'Brigand masqué' : fullName(c)}</b>{e.kind === 'duel' && <span className="small muted"> · combat {c.skills.combat}<div>{stanceTendency(c)}</div></span>}<div className="hpbar foe"><div style={{ width: `${Math.max(0, hp)}%` }} /></div><span className="small">{hp} PV</span></div>
+                <div><b>{e.kind === 'bandits' ? `Brigand ${banditNickname(i)}` : fullName(c)}</b>{e.kind === 'duel' && <span className="small muted"> · combat {c.skills.combat}<div>{stanceTendency(c)}</div></span>}<div className="hpbar foe"><div style={{ width: `${Math.max(0, hp)}%` }} /></div><span className="small">{hp} PV</span></div>
               </div>
             );
           })}

@@ -1388,7 +1388,7 @@ la Halle (sans témoin), puis une embuscade sur le Chemin de la Loue, fuie au si
 | C40 | « Vivre une semaine » passait sur le tournoi annoncé à Valcendre : le joueur le manquait en pétrissant | 3 | Le pilote automatique rend la main à 8 h, le matin d'un tournoi dans ta localité, si tu as de quoi t'inscrire (pas à l'instant du départ, pour pouvoir repartir). Test dans `playtest-combat` ; le test de l'intendant, qui vivait 42 jours d'un bloc, reprend désormais là où le pilote s'arrête | corrigé et vérifié en jeu (« Vivre une saison » s'arrête au matin du tournoi, « Entrer en lice » est proposé) |
 | C41 | Le récit du combat, à hauteur fixe (C34), cachait le dernier coup en bas de la zone | 3 | Le récit défile jusqu'au dernier coup ; la zone du résultat est toujours présente (« À toi de jouer. » au besoin), pour que les boutons ne bougent pas après un rechargement | corrigé et vérifié en jeu |
 | C42 | À la fin d'un duel, la fenêtre disparaissait d'un coup : le tapotement suivant tombait sur la page et ouvrait le dialogue de l'escorte | 3 | Un récapitulatif « Fin du combat » reste à l'écran jusqu'à « Continuer ». Rejoué : fuite au 5e tapotement sur « Fuir », le suivant tombe sur le récapitulatif | corrigé et vérifié en jeu |
-| C43 | L'homme d'armes se bat (« Pernelle Daubenton touche le brigand au foulard ») mais n'apparaît pas parmi les combattants : on ignore sa santé | 3 | Les hommes d'armes présents ont leur carte, avec leurs points de vie, du côté du joueur | corrigé, non vérifié en jeu (pas d'autre embuscade) |
+| C43 | L'homme d'armes se bat (« Pernelle Daubenton touche le brigand au foulard ») mais n'apparaît pas parmi les combattants : on ignore sa santé | 3 | Les hommes d'armes présents ont leur carte, avec leurs points de vie, du côté du joueur | corrigé et vérifié en jeu (6 décembre : Foulques Lemoine, mercenaire, a sa carte et ses points de vie pendant l'embuscade de la Route des Crêtes) |
 
 Vérifiés en jeu dans cette embuscade : C33 (« Le brigand balafré touche Pernelle Daubenton ») et C34 (les
 boutons ne bougent plus d'un tour à l'autre, en duel comme en embuscade).
@@ -1638,6 +1638,17 @@ Constat du 5 décembre : avec 2 à 4 % de chômage, presque personne n'était li
 | C85 | « Foulques Lemoine quitte le service de Aymeric de Nulle-Part » : ni élision, ni tutoiement | 4 | « quitte ton service » pour le joueur, « le service d'Aymeric » pour les autres | corrigé, non revu en jeu |
 
 **Vérifié en jeu** : la carte dans l'auberge de Valcendre (Sibylle Garnier, combat 44 ; Foulques Vasseur, combat 38), un autre mercenaire la semaine suivante (Foulques Lemoine, combat 40), l'engagement (« Marché conclu… congédié, il reprendra la route »), la carte qui dit ensuite « il en passe d'autres chaque lundi », et le mercenaire qui escorte le joueur de Valcendre à Hautepierre et retour. Deux trajets de 7 h sans embuscade : les cartes d'alliés en combat (C43) restent à voir en jeu.
+
+## Playtest du 6 décembre — l'embuscade avec un mercenaire
+
+Nouvelle partie : une semaine de travail (67 d), Foulques Lemoine engagé à l'auberge (30 d), route de Hautepierre. Embuscade au premier trajet, sur la Route des Crêtes. **C43 vérifié en jeu** : la carte de Foulques, « ton homme d'armes », s'affiche à côté de celle du joueur, et ses points de vie suivent les coups (96 → 89 → 83 PV).
+
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C86 | Les trois cartes ennemies disaient toutes « Brigand masqué », alors que le journal nomme « le brigand au foulard », « le brigand balafré », « le brigand à la hache » : impossible de savoir lequel était blessé | 3 | Chaque carte porte le surnom du journal : « Brigand au foulard », « Brigand balafré », « Brigand à la hache » | corrigé et vérifié en jeu |
+| C87 | Sur un écran d'ordinateur de 720 px de haut, avec un homme d'armes et trois brigands, la fenêtre de combat dépassait l'écran : il fallait la faire défiler pour atteindre les boutons, puis remonter pour voir les points de vie | 2 | Sur les écrans bas : trois cartes par ligne, récit et journal plus courts (le journal complet reste défilable) ; tout tient, de l'en-tête au dernier bouton | corrigé et vérifié en jeu (1280 × 720) |
+
+Vu, sans changement : « Payer » avec 8 d quand ils en réclament 10 donne tout ce qu'on porte (« Tu paies 8 d et abandonnes 2 miches de pain, 1 fagot de bois »), et c'est dit clairement. Les brigands choisissent leur cible au hasard : le mercenaire (combat 40) esquive presque tout, le joueur débutant (défense 5) encaisse ; c'est cohérent, l'escorte sert surtout à frapper et à dissuader.
 
 ## Playtests
 
