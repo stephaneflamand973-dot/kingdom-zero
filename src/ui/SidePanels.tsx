@@ -859,6 +859,7 @@ function Requetes({ state, onTalk, act }: { state: GameState; onTalk: (id: strin
   return (
     <div className="requetes">
       <div className="rank-box">
+        <div className="tb-sub">Ton rang dans la société · {rank.level + 1} sur 7</div>{/* « Artisan » seul, sans dire ce que c'était (playtest C103) */}
         <div className="rank-name">{rank.name}</div>
         <div className="rank-steps" aria-label={`Rang ${rank.level + 1} sur 7`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i <= rank.level ? 'on' : ''} />)}</div>
         {rank.next && <p className="small">Pour devenir <b>{rank.next.name.toLowerCase()}</b> : {rank.next.needs.join(' ; ')}.</p>}
