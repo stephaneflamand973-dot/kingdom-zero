@@ -82,6 +82,8 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
         </select>
         {!p.lifestyleChosen && <div className="muted small">Comme tout habitant, tu dépenses selon tes moyens : modeste dès {AUTO_LIFE.modeste} d d’épargne, aisé dès {AUTO_LIFE.aise} d, fastueux dès {AUTO_LIFE.fastueux} d (au-delà, la table ouverte coûte 2 % par jour de ce qui dépasse). Choisis un train de vie pour le fixer toi-même.</div>}
         <div className="muted small">{LIFESTYLES[life].note}{life !== 'frugal' ? ` Chaque jour : vie sociale +${LIFESTYLES[life].social}, santé +${LIFESTYLES[life].health}${life === 'aise' || life === 'fastueux' ? ' ; chaque lundi, des habitants t’estiment davantage' : ''}. L’argent va aux commerçants du lieu.` : ''}</div>
+        {/* ce qui part chaque nuit, d'un coup d'œil : la solde s'ajoute au train de vie sans autre trace (playtest C92) */}
+        {retinue(state).length > 0 && <div className="small">Chaque nuit à minuit : {lifestyleCost(p)} d de train de vie + {retinue(state).length * RETINUE_PAY} d de solde ({retinue(state).length === 1 ? retinue(state)[0].firstName : `${retinue(state).length} hommes d’armes`}) = <b>{lifestyleCost(p) + retinue(state).length * RETINUE_PAY} d</b>.</div>}
       </div>
       {tags.length > 0 && (
         <div className="tags" title="Ce que les habitants savent de toi, et combien le savent">

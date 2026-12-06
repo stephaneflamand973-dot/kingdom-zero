@@ -264,11 +264,13 @@ function NoticeBoard({ game }: { game: Game }) {
             const local = referencePrice(state, o.item, here);
             // où trouver ce prix : la halle n'est pas toujours la moins chère (playtest C82)
             const cheapest = local === undefined ? undefined : businessesIn(state, here).find(x => x.sells.includes(o.item) && qty(x.stock, o.item) > 0 && askPrice(state, x, o.item) === local);
+            // combien on en trouve ici : accepter 6 lingots quand le comptoir n'en a que 2 surprenait (playtest C91)
+            const avail = businessesIn(state, here).filter(x => x.sells.includes(o.item)).reduce((n, x) => n + qty(x.stock, o.item), 0);
             return (
               <li key={o.id}>
                 <span className="ico">{ITEM_ICON[o.item]}</span>
                 <div><b>{o.qty} {ITEMS[o.item].plural}</b> pour {b.name}, à {state.settlements[there].name}
-                  <div className="muted small">{o.unitPrice} d pièce{local !== undefined ? ` (ici ${local} d${cheapest ? `, ${cheapest.name}` : ''})` : ' (introuvable ici)'} · {orderDelay(state, o, here)} jours pour livrer · {roadPath(state, here, there)!.hours} h de route</div></div>
+                  <div className="muted small">{o.unitPrice} d pièce{local !== undefined ? ` (ici ${local} d${cheapest ? `, ${cheapest.name}` : ''})` : ' (introuvable ici)'}{local !== undefined && <span className={avail < o.qty ? 'ko' : undefined}>{avail < o.qty ? ` · seulement ${avail} en vente ici` : ` · ${avail} en vente ici`}</span>} · {orderDelay(state, o, here)} jours pour livrer · {roadPath(state, here, there)!.hours} h de route</div></div>
                 <button className="btn sm" disabled={!!state.gameOver || full} onClick={() => act(s => takeOrder(s, o.id))}>Accepter</button>
               </li>
             );
