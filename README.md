@@ -1632,6 +1632,11 @@ Constat du 5 décembre : avec 2 à 4 % de chômage, presque personne n'était li
 - **Congédiés ou sans solde**, ils reprennent la route avec leur bourse : l'argent sort du monde comme celui des migrants y entre, compté dans le grand livre (bilan monétaire et matière à zéro, testé).
 - **Sans effet sur le monde tant qu'on n'en engage pas** : les offres sont tirées d'un hachage (localité, semaine), pas du générateur aléatoire de la simulation ; une partie sans mercenaire est identique à avant (testé). 16 ans de simulation, monde 7 : chômage 4 %, intégrité 0, bilans à zéro.
 
+| ID | Constat | Gravité | Correction | Statut |
+|---|---|---|---|---|
+| C84 | Arrivé à Bois-Noir avec 4 d et un mercenaire à 6 d par jour : rien ne prévenait qu'il partirait à minuit faute de solde | 2 | À 18 h, avertissement en rouge : « La solde de minuit est de 6 d et ta bourse n'en tient que 4 d : Foulques partira si tu ne trouves pas l'argent ce soir. » | corrigé et vérifié en jeu (puis départ à minuit, « reprend la route ») |
+| C85 | « Foulques Lemoine quitte le service de Aymeric de Nulle-Part » : ni élision, ni tutoiement | 4 | « quitte ton service » pour le joueur, « le service d'Aymeric » pour les autres | corrigé, non revu en jeu |
+
 **Vérifié en jeu** : la carte dans l'auberge de Valcendre (Sibylle Garnier, combat 44 ; Foulques Vasseur, combat 38), un autre mercenaire la semaine suivante (Foulques Lemoine, combat 40), l'engagement (« Marché conclu… congédié, il reprendra la route »), la carte qui dit ensuite « il en passe d'autres chaque lundi », et le mercenaire qui escorte le joueur de Valcendre à Hautepierre et retour. Deux trajets de 7 h sans embuscade : les cartes d'alliés en combat (C43) restent à voir en jeu.
 
 ## Playtests

@@ -6,7 +6,7 @@
 // ─────────────────────────────────────────────────────────────
 import { killCharacter, registerSimulation } from './kernel';
 import { dissolve } from './orgs';
-import { dailyRetinue } from './warband';
+import { dailyRetinue, retinuePayWarning } from './warband';
 import { dailyLifestyle, weeklyArming } from './gear';
 import { learningRate } from './career';
 import { cleanupQuests, dailyChronicle, dailyQuests } from './quests';
@@ -173,6 +173,7 @@ export function hourTick(state: GameState): void {
   }
 
   // 7. Décisions des PNJ pour l'heure qui commence (et du joueur s'il vit au jour le jour)
+  if (d.hour === 18) retinuePayWarning(state);
   if (d.hour === 7 || d.hour === 18) { feedChildren(state); feedPrisoners(state); } // phase 6 : trois rations par jour en prison
   for (const c of npcs(state)) npcDecide(state, c, d.hour, d.weekday);
   const me = state.characters[state.playerId];

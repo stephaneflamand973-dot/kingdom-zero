@@ -304,11 +304,18 @@ function depart(state: GameState, c: Character): void {
   c.activity = { kind: 'idle', locationId: c.locationId, since: state.time, note: 'A repris la route' };
 }
 
+/** « ton service » pour le joueur, « le service d'Aymeric » sinon (élision devant une voyelle, playtest C85). */
+function serviceOf(cap: Character | undefined): string {
+  if (!cap) return 'le service de son capitaine';
+  if (cap.isPlayer) return 'ton service';
+  return /^[aeiouyhâéèêîôûAEIOUYHÂÉÈÊÎÔÛ]/.test(cap.firstName) ? `le service d’${fullName(cap)}` : `le service de ${fullName(cap)}`;
+}
+
 function release(state: GameState, c: Character, why: string): void {
   const cap = c.captainId ? state.characters[c.captainId] : undefined;
   c.captainId = undefined;
   if (c.mercenary && c.alive && !c.spouseId && !c.childIds.length) {
-    logEvent(state, { type: 'quit', actorId: c.id, targetId: cap?.id, importance: 2, text: `${fullName(c)} quitte le service de ${cap ? fullName(cap) : 'son capitaine'} (${why}) et reprend la route.`, witnesses: cap ? [cap.id, c.id] : [c.id] });
+    logEvent(state, { type: 'quit', actorId: c.id, targetId: cap?.id, importance: 2, text: `${fullName(c)} quitte ${serviceOf(cap)} (${why}) et reprend la route.`, witnesses: cap ? [cap.id, c.id] : [c.id] });
     depart(state, c);
     return;
   }
@@ -316,7 +323,7 @@ function release(state: GameState, c: Character, why: string): void {
   if (c.alive) {
     c.goal = { kind: 'trouver_emploi' };
     c.activity = { kind: 'idle', locationId: c.locationId, since: state.time, note: 'Rendu à la vie civile' };
-    logEvent(state, { type: 'quit', actorId: c.id, targetId: cap?.id, importance: 2, text: `${fullName(c)} quitte le service de ${cap ? fullName(cap) : 'son capitaine'} : ${why}.`, witnesses: cap ? [cap.id, c.id] : [c.id] });
+    logEvent(state, { type: 'quit', actorId: c.id, targetId: cap?.id, importance: 2, text: `${fullName(c)} quitte ${serviceOf(cap)} : ${why}.`, witnesses: cap ? [cap.id, c.id] : [c.id] });
   }
 }
 
@@ -338,6 +345,20 @@ export function dailyRetinue(state: GameState): void {
     if (state.observer) continue;
     if (!transferMoney(state, P.c(cap.id), P.c(c.id), RETINUE_PAY)) release(state, c, 'la solde n’est pas payée');
   }
+}
+
+/** À 18 h, prévenir le joueur dont la bourse ne couvre pas la solde de minuit (playtest C84) : ses hommes partaient sans un mot. */
+export function retinuePayWarning(state: GameState): void {
+  if (state.observer) return;
+  const p = state.characters[state.playerId];
+  const men = retinue(state, p);
+  if (!p?.alive || !men.length) return;
+  const due = men.length * RETINUE_PAY;
+  if (p.money >= due) return;
+  const paid = Math.floor(p.money / RETINUE_PAY);
+  logEvent(state, { type: 'contract_warning', targetId: p.id, importance: 3, locationId: p.locationId,
+    text: `La solde de minuit est de ${due} d et ta bourse n’en tient que ${p.money} d : ${paid === 0 ? (men.length > 1 ? 'tes hommes partiront' : `${men[0].firstName} partira`) : `${men.length - paid} de tes hommes partiront`} si tu ne trouves pas l’argent ce soir.`,
+    witnesses: [p.id] });
 }
 
 /** Un homme d'armes suit son capitaine tant qu'il n'a ni faim ni sommeil. Renvoie vrai s'il est occupé à escorter. */

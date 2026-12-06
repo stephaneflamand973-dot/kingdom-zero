@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceTime, checkIntegrity, checksum, createWorld, dismissManAtArms, hireSellsword, itemBalance, MERC_BOUNTY, MIN_PER_DAY,
-  moneyBalance, retinue, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
+  moneyBalance, retinue, retinuePayWarning, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
 } from '../src/engine';
 
 function days(s: ReturnType<typeof createWorld>, n: number) {
@@ -65,5 +65,19 @@ describe('Mercenaires de passage', () => {
     p.money = 200;
     p.locationId = s.settlements[sid].squareId;
     expect(hireSellsword(s, key).message).toMatch(/logent à/);
+  });
+
+  it('à 18 h, le joueur est prévenu si sa bourse ne couvre pas la solde de minuit (C84)', () => {
+    const { s, p, sid } = atInn(4242);
+    expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
+    p.money = 4;
+    const n0 = s.events.length;
+    retinuePayWarning(s);
+    const w = s.events.slice(n0).find(e => e.type === 'contract_warning' && e.targetId === p.id);
+    expect(w?.text).toMatch(/solde de minuit est de 6 d/);
+    p.money = 50;
+    const n1 = s.events.length;
+    retinuePayWarning(s);
+    expect(s.events.length).toBe(n1);
   });
 });
