@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceTime, checkIntegrity, checksum, createWorld, dismissManAtArms, hireSellsword, itemBalance, MERC_BOUNTY, MIN_PER_DAY,
-  moneyBalance, retinue, retinuePayWarning, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
+  moneyBalance, moveTo, retinue, retinuePayWarning, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
 } from '../src/engine';
 
 function days(s: ReturnType<typeof createWorld>, n: number) {
@@ -55,6 +55,19 @@ describe('Mercenaires de passage', () => {
     days(s, 3);
     expect(checkIntegrity(s)).toEqual([]);
     expect(moneyBalance(m0, s)).toBe(0);
+  });
+
+  it('il suit le joueur aussitôt d’un lieu à l’autre de la localité, même pour quelques minutes de marche', () => {
+    const { s, p, sid } = atInn(4242);
+    s.time = Math.ceil(s.time / MIN_PER_DAY) * MIN_PER_DAY + 9 * 60 - 360; // 9 h du matin, en journée
+    p.needs.hunger = 0; p.needs.energy = 100;
+    expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
+    const m = retinue(s, p)[0];
+    m.needs.hunger = 0; m.needs.energy = 100;
+    const dest = Object.values(s.locations).find(l => l.settlementId === sid && l.id !== p.locationId)!;
+    expect(moveTo(s, dest.id).ok).toBe(true);
+    expect(m.locationId).toBe(p.locationId);
+    expect(checkIntegrity(s)).toEqual([]);
   });
 
   it('on ne l’engage qu’à l’auberge, et pas sans la prime', () => {

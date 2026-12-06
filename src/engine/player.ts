@@ -6,6 +6,7 @@
 import { advanceTime, eatFood, finish, guard, pickFood, travelEncounter } from './kernel';
 import { ITEMS, MIN_SKILL_FOR_DAYWORK, RECIPES, WORK_SKILL, SKILL_NAMES } from './data';
 import { attemptTheft } from './crime';
+import { followsCaptain, retinue } from './warband';
 import { outputCap, P, priceForCharacter, recordPrices, trade, tradeRefusal, transferItem, transferMoney } from './economy';
 import { learnEvent, logEvent } from './events';
 import { fem, greeting, refusalText } from './narrative';
@@ -43,6 +44,12 @@ export function moveTo(state: GameState, locationId: string): ActionResult {
   finish(state, p, minutes);
   recordPrices(state, settlementIdOf(state, locationId)); // on observe les étals en arrivant
   const toSettlement = settlementIdOf(state, locationId);
+  // les hommes d'armes disponibles rejoignent le joueur aussitôt, même pour quelques minutes de marche : ils ne le
+  // rattrapaient qu'à leur décision de l'heure suivante (playtest, demandé par Stéphane)
+  if (!p.alive || state.encounter) { /* rien */ } else {
+    const hour = toDate(state.time).hour;
+    for (const c of retinue(state, p)) if (settlementIdOf(state, c.locationId) === toSettlement) followsCaptain(state, c, hour);
+  }
   // changer de localité mérite d'être dit : « Tu te rends à Grand-Place » ne nommait pas la ville (playtest C57)
   if (toSettlement !== fromSettlement && state.settlements[toSettlement])
     return ok(`Tu arrives à ${state.settlements[toSettlement].name} (${state.locations[locationId].name}) après ${formatDuration(minutes)} de route.`, minutes);
