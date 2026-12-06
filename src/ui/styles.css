@@ -185,8 +185,10 @@ select { background: #0e0a07; color: var(--text); border: 1px solid var(--line);
 .tab-body { padding: 14px 16px; max-height: 560px; overflow: auto; }
 h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 14px 0 8px; }
 .perso-head { display: flex; justify-content: space-between; gap: 10px; }
-.perso-head h3 { color: var(--gold-hi); font-size: 1.15rem; }
-.rep { text-align: right; }
+.perso-head h3 { color: var(--gold-hi); font-size: 1.15rem; overflow-wrap: anywhere; }
+.perso-head > div:first-child { min-width: 0; }
+/* un prénom très long ne repousse plus la réputation hors de l'écran (playtest C96) */
+.rep { text-align: right; flex: 0 0 auto; max-width: 42%; }
 .goal { background: rgba(201,162,74,.08); border: 1px solid #5d4428; border-radius: 8px; padding: 6px 10px; margin: 10px 0 0; }
 .attrs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .attr { background: rgba(14,10,7,.5); border: 1px solid var(--line-soft); border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; align-items: center; font-size: .78rem; color: var(--muted); }
