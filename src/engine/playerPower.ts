@@ -7,7 +7,7 @@ import { weightOf } from './trade';
 import { applyStance, applyWounds, exchange, fighterOf, type Fighter, type Stance } from './combat';
 import { boutAction, TOURNEY_FEE, tourneyOpen, upcomingTourney } from './tourney';
 import { commandBonus } from './mastery';
-import { ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
+import { FOODS, ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
 import { P, recordPrices, transferItem, transferMoney } from './economy';
 import { getEvent, logEvent } from './events';
 import { ambushRisk, freeMembers, gangsOnRoad } from './gangs';
@@ -23,7 +23,7 @@ import type { ActionResult, Character, GameState, Lifestyle, Organization } from
 import { activeContract, jobOffer, signContract } from './contracts';
 import { ownedBusinesses } from './finance';
 import { ownerFlow, reserveFor } from './economy';
-import { businessesIn, charactersAt, clamp, fullName, hereSettlement, player, qty, roadPath, settlementIdOf } from './util';
+import { businessesIn, charactersAt, clamp, fullName, hereSettlement, player, qty, roadPath, settlementIdOf, de } from './util';
 import { toDate } from './time';
 import { LIFESTYLES, wearGear } from './gear';
 import { alliesAtHand, escortFactor, garrison, retinue, RETINUE_PAY } from './warband';
@@ -206,10 +206,14 @@ export function encounterAction(state: GameState, choice0: EncounterChoice): Act
   switch (choice) {
     case 'surrender': {
       state.encounter = undefined;
+      // playtest C111 : la bourse et la besace fondaient sans un mot (« ta dette est réglée ») ; on chiffre
+      const m0 = p.money, food0 = FOODS.reduce((n, it) => n + qty(p.inventory, it), 0);
       jail(state, p, sid, 3, w?.reason ?? 'trouble à l’ordre public');
+      const fine = m0 - p.money;
       // trois jours de geôle passent
       advanceTime(state, 3 * MIN_PER_DAY);
-      return ok(`Tu te rends. Trois jours de prison passent ; on te relâche, ta dette envers la justice est réglée.`, 3 * MIN_PER_DAY);
+      const eaten = food0 - FOODS.reduce((n, it) => n + qty(p.inventory, it), 0);
+      return ok(`Tu te rends : amende de ${fine} d. Trois jours de prison passent${eaten > 0 ? ` (tu y manges ${eaten} de tes vivres)` : ''} ; on te relâche, ta dette envers la justice est réglée. Bourse ${m0} → ${p.money} d.`, 3 * MIN_PER_DAY);
     }
     case 'pay': {
       const bribe = Math.ceil((w?.bounty ?? 20) / 2);
@@ -350,7 +354,7 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       p.title = 'ecuyer';
       joinOrg(state, house, p, 'vassal');
       modifyRelation(state, lord.id, p.id, 5, 10);
-      logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} fait de ${fullName(p)} un écuyer de ${house.name}.`, witnesses: [lord.id] });
+      logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} fait ${de(fullName(p))} un écuyer de ${house.name}.`, witnesses: [lord.id] });
       return done(`${lord.firstName} te fait écuyer de ${house.name}${worthy ? '' : ` (${fee} d de droits)`}. Tu es désormais ${p.sex === 'F' ? 'vassale' : 'vassal'} de la maison.`);
     }
     case 'conseiller': {
@@ -358,8 +362,8 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       if (r.affinity < 35 || r.trust < 30) return done(`${lord.firstName} ne t'accorde pas encore assez de confiance (affinité ${r.affinity}/35, confiance ${r.trust}/30).`, 15);
       p.title = 'conseiller';
       house.roles[p.id] = 'conseiller';
-      logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(p)} entre au conseil de ${fullName(lord)}.`, witnesses: [lord.id] });
-      return done(`Te voilà conseiller de ${fullName(lord)}. ${lord.sex === 'F' ? 'Elle' : 'Il'} écoutera tes avis sur l'impôt et la guerre.`);
+      logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(p)} entre au conseil ${de(fullName(lord))}.`, witnesses: [lord.id] });
+      return done(`Te voilà conseiller ${de(fullName(lord))}. ${lord.sex === 'F' ? 'Elle' : 'Il'} écoutera tes avis sur l'impôt et la guerre.`);
     }
     case 'enlist': {
       if (orgsOf(state, p.id, 'house').some(h => h.roles[p.id] === 'soldat')) return no('Tu sers déjà.');
@@ -393,7 +397,7 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       if (!agree) return done(`${lord.firstName} écoute, puis décide de ne rien changer.`, 20);
       const old = st.taxRate;
       st.taxRate = Math.round((st.taxRate + (kind === 'lower_tax' ? -0.01 : 0.01)) * 100) / 100;
-      logEvent(state, { type: 'tax_change', actorId: lord.id, locationId: st.squareId, importance: 2, text: `Sur le conseil de ${fullName(p)}, ${fullName(lord)} fait passer l'impôt de ${st.name} de ${Math.round(old * 100)} % à ${Math.round(st.taxRate * 100)} %.` });
+      logEvent(state, { type: 'tax_change', actorId: lord.id, locationId: st.squareId, importance: 2, text: `Sur le conseil ${de(fullName(p))}, ${fullName(lord)} fait passer l'impôt de ${st.name} de ${Math.round(old * 100)} % à ${Math.round(st.taxRate * 100)} %.` });
       return done(`${lord.firstName} suit ton conseil : l'impôt de ${st.name} passe à ${Math.round(st.taxRate * 100)} %.`, 20);
     }
     case 'peace': {
@@ -404,7 +408,7 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       if (!(losing || r.affinity >= 60)) return done(`${lord.firstName} veut encore se battre.`, 20);
       war.status = 'ended';
       war.outcome = `paix blanche négociée par ${fullName(p)}`;
-      logEvent(state, { type: 'peace', actorId: p.id, importance: 3, text: `Sur le conseil de ${fullName(p)}, ${house.name} signe une paix blanche.`, witnesses: [lord.id] });
+      logEvent(state, { type: 'peace', actorId: p.id, importance: 3, text: `Sur le conseil ${de(fullName(p))}, ${house.name} signe une paix blanche.`, witnesses: [lord.id] });
       return done(`Ton conseil l'emporte : ${house.name} signe la paix.`, 30);
     }
   }
@@ -716,7 +720,7 @@ export function tryForChild(state: GameState): ActionResult {
     mother.pregnantUntil = d.day + PREGNANCY_DAYS;
     mother.pregnancyFather = father.id;
     logEvent(state, { type: 'pregnancy', actorId: mother.id, targetId: father.id, importance: 3,
-      text: `${fullName(mother)} attend un enfant de ${fullName(father)}.`, witnesses: [mother.id, father.id] });
+      text: `${fullName(mother)} attend un enfant ${de(fullName(father))}.`, witnesses: [mother.id, father.id] });
     return { ok: true, message: `Bonne nouvelle : ${mother.isPlayer ? 'tu attends' : `${mother.firstName} attend`} un enfant ! Naissance prévue dans ${PREGNANCY_DAYS} jours (${Math.round(PREGNANCY_DAYS / 28 * 10) / 10} saisons).`, minutes: 60 };
   }
   return { ok: true, message: 'Une soirée tendre au foyer. Pas d’enfant en route pour l’instant : réessayez un autre soir.', minutes: 60 };
@@ -736,7 +740,7 @@ export function designateHeir(state: GameState, id: string | undefined): ActionR
   const c = state.characters[id];
   if (!c || !heirOptions(state).some(x => x.id === id)) return { ok: false, message: 'On ne lègue ses biens qu’à sa famille ou à un ami proche.', minutes: 0 };
   state.dynasty.designatedHeir = id;
-  logEvent(state, { type: 'estate', actorId: state.playerId, targetId: id, importance: 2, text: `${fullName(player(state))} rédige son testament en faveur de ${fullName(c)}.`, witnesses: [id] });
+  logEvent(state, { type: 'estate', actorId: state.playerId, targetId: id, importance: 2, text: `${fullName(player(state))} rédige son testament en faveur ${de(fullName(c))}.`, witnesses: [id] });
   finish(state, player(state), 30);
   return { ok: true, message: `Testament rédigé : ${fullName(c)} sera ton héritier principal et le premier à pouvoir reprendre ta lignée${c.age < 14 ? ' (une fois majeur)' : ''}.`, minutes: 30 };
 }

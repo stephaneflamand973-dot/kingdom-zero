@@ -41,7 +41,7 @@ export function greeting(state: GameState, npc: Character): string {
   const r = getRelation(state, npc.id, state.playerId);
   const name = npc.firstName;
   if (npc.activity.kind === 'sleep') return `${name} dort profondément.`;
-  if (r.lastInteraction < 0 && r.affinity === 0) return `${name} te dévisage : un étranger au village.`;
+  if (r.lastInteraction < 0 && r.affinity === 0) return `${name} te dévisage : ${state.characters[state.playerId].sex === 'F' ? 'une étrangère' : 'un étranger'} au village.`;
   if (r.affinity >= 40) return `${name} t'accueille avec un large sourire.`;
   if (r.affinity >= 12) return `${name} te salue amicalement.`;
   if (r.affinity > -12) return `${name} t'adresse un signe de tête.`;
@@ -50,13 +50,15 @@ export function greeting(state: GameState, npc: Character): string {
 }
 
 export function moodOf(c: Character): string {
-  if (!c.alive) return 'Décédé';
+  // playtest C110 : accordé au féminin (« Héloïse · Contente », « Affamée »)
+  const e = c.sex === 'F' ? 'e' : '';
+  if (!c.alive) return `Décédé${e}`;
   if (c.sick > 0) return 'Malade';
-  if (c.needs.hunger >= 85) return 'Affamé';
-  if (c.needs.energy <= 15) return 'Épuisé';
-  if (c.unpaidWages > 0) return 'Amer';
+  if (c.needs.hunger >= 85) return `Affamé${e}`;
+  if (c.needs.energy <= 15) return `Épuisé${e}`;
+  if (c.unpaidWages > 0) return e ? 'Amère' : 'Amer';
   if (c.needs.hunger >= 60) return 'A faim';
-  if (c.needs.social <= 20) return 'Seul';
-  if (c.needs.social >= 70 && c.needs.hunger < 40) return 'Content';
-  return 'Serein';
+  if (c.needs.social <= 20) return `Seul${e}`;
+  if (c.needs.social >= 70 && c.needs.hunger < 40) return `Content${e}`;
+  return `Serein${e}`;
 }

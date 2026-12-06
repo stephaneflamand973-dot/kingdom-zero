@@ -51,7 +51,7 @@ export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { st
       <div className="tb-block" title="Charge portée / capacité (poids)"><div><div className="tb-sub">Charge</div><div className="tb-strong">{weightOf(p.inventory)}/{carryCapacity(p)}</div></div></div>
       <div className="tb-block status">
         <div className="tb-sub">État · Réputation</div>
-        <div className="tb-strong">{moodOf(p)} · {reputationLabel(rep.score, rep.known)}</div>
+        <div className="tb-strong">{moodOf(p)} · {reputationLabel(rep.score, rep.known, p.sex)}</div>
       </div>
       <div className="tb-tools">
         <button className="btn ghost icon-btn" onClick={onSound} aria-pressed={soundOn} title={soundOn ? 'Couper le son (S)' : 'Rétablir le son (S)'} aria-label={soundOn ? 'Couper le son' : 'Rétablir le son'}>{soundOn ? '🔊' : '🔇'}</button>

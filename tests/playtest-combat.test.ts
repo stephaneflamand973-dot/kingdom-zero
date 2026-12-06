@@ -62,7 +62,7 @@ describe('Pilote automatique et tournoi (C40)', () => {
 
 describe('Mariage et logement (C52)', () => {
   it('le joueur qui loue une chambre et épouse une personne logée la rend, le dit, et garde un toit pour l’objectif', async () => {
-    const { proposeMarriage, rentProperty, getRelation, kin } = await import('../src/engine');
+    const { proposeMarriage, rentProperty, kin } = await import('../src/engine');
     const { goals } = await import('../src/ui/HelpModal');
     const s = createWorld(1234);
     const p = s.characters[s.playerId];
@@ -73,7 +73,7 @@ describe('Mariage et logement (C52)', () => {
     const n = Object.values(s.characters).find(c => c.alive && !c.isPlayer && !c.spouseId && c.age >= 18 && !kin(s, p, c)
       && s.locations[c.homeId]?.kind !== 'square')!;
     p.locationId = n.locationId;
-    const r = getRelation(s, n.id, p.id); r.romance = 80; r.affinity = 60; r.trust = 50;
+    n.relations[p.id] = { affinity: 60, trust: 50, lastInteraction: s.time, romance: 80 };
     const res = proposeMarriage(s, n.id);
     expect(res.message).toMatch(/accepte/);
     expect(res.message).toMatch(/Tu rends/);
@@ -222,5 +222,75 @@ describe('Accords au féminin (C73)', () => {
     if (r.ok) expect(r.message).toMatch(/Te voilà (apprentie|engagée)/);
     else expect(r.message).not.toMatch(/apprenti |engagé /);
     void jobOffer;
+  });
+});
+
+describe('Accords et élision dans le bilan de la semaine (C107)', () => {
+  it('« Perrine se dit satisfaite du travail d’Aymeric »', async () => {
+    const { signContract, weeklyContractReview, activeContract } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.firstName = 'Aymeric'; p.sex = 'M';
+    const b = Object.values(s.businesses).find(x => x.kind === 'bakery' && x.ownerId && s.locations[x.locationId])!;
+    s.characters[b.ownerId!].sex = 'F';
+    p.locationId = b.locationId;
+    expect(signContract(s, b.id).ok).toBe(true);
+    const c = activeContract(s, p.id)!;
+    c.startDay -= 7; c.hoursThisWeek = 80;
+    weeklyContractReview(s);
+    const ev = s.events.find(e => e.type === 'work_praise' && e.actorId === p.id)!;
+    expect(ev.text).toMatch(/se dit satisfaite du travail d’Aymeric /);
+  });
+});
+
+describe('Larcin chez son propre patron (C108)', () => {
+  it('pris sur le fait : renvoyée, mise dehors, et « t’a vue » au féminin', async () => {
+    const { signContract, steal, activeContract, charactersAt } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.sex = 'F';
+    const b = Object.values(s.businesses).find(x => x.kind === 'bakery' && x.ownerId && s.locations[x.locationId])!;
+    p.locationId = b.locationId;
+    expect(signContract(s, b.id).ok).toBe(true);
+    const owner = s.characters[b.ownerId!];
+    owner.locationId = b.locationId; owner.activity = { kind: 'work', locationId: b.locationId, since: s.time };
+    owner.attributes.perception = 30;
+    for (const c of charactersAt(s, b.locationId, true)) if (c.profession === 'garde') c.locationId = s.settlements[Object.keys(s.settlements)[0]].squareId;
+    b.stock.bread = 50;
+    let r = steal(s, b.id, 'bread');
+    for (let i = 0; i < 30 && r.ok && !/Pris sur le fait/.test(r.message); i++) { p.locationId = b.locationId; r = steal(s, b.id, 'bread'); }
+    expect(r.message).toMatch(/t’?'?a vue|t'ont vue/);
+    expect(r.message).toMatch(/Tu perds ta place/);
+    expect(activeContract(s, p.id)).toBeUndefined();
+    expect(p.locationId).not.toBe(b.locationId);
+  });
+});
+
+describe('Humeur, réputation et accueil au féminin (C110)', () => {
+  it('« Contente · Mal vue », « une étrangère au village »', async () => {
+    const { moodOf, reputationLabel, greeting } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.sex = 'F';
+    p.needs.social = 80; p.needs.hunger = 10;
+    expect(moodOf(p)).toBe('Contente');
+    expect(reputationLabel(-20, 5, 'F')).toBe('Mal vue');
+    expect(reputationLabel(-20, 5)).toBe('Mal vu');
+    const npc = Object.values(s.characters).find(c => c.id !== p.id && c.alive && !c.relations[p.id])!;
+    npc.activity = { kind: 'work', locationId: npc.locationId, since: s.time };
+    expect(greeting(s, npc)).toMatch(/une étrangère au village/);
+  });
+});
+
+describe('Racheter une affaire : inconnue ou suspecte (C112)', () => {
+  it('« une inconnue » pour une joueuse, « se méfie de toi » après un vol', async () => {
+    const { purchaseOffer } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.sex = 'F';
+    const b = Object.values(s.businesses).find(x => x.ownerId && !s.characters[x.ownerId].traits.includes('ambitieux') && !s.characters[x.ownerId].relations[p.id])!;
+    expect(purchaseOffer(s, b, p).reason).toMatch(/avec une inconnue/);
+    s.characters[b.ownerId!].relations[p.id] = { affinity: -15, trust: -20, lastInteraction: s.time };
+    expect(purchaseOffer(s, b, p).reason).toMatch(/se méfie de toi/);
   });
 });

@@ -327,7 +327,7 @@ export function processCaravans(state: GameState): void {
     const profit = revenue - cv.cost;
     logEvent(state, {
       type: 'caravan', actorId: m.id, locationId: dest.squareId, importance: 2,
-      text: `La caravane de ${fullName(m)} arrive à ${dest.name} : ${revenue} d de ventes pour ${cv.cost} d d'achats (${profit >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(profit)} d).`,
+      text: `La caravane ${de(fullName(m))} arrive à ${dest.name} : ${revenue} d de ventes pour ${cv.cost} d d'achats (${profit >= 0 ? 'bénéfice' : 'perte'} de ${Math.abs(profit)} d).`,
       witnesses: residents(state, cv.to).filter(c => c.locationId === dest.squareId).map(c => c.id), data: { revenue, profit },
     });
     // Retour : les invendus, plus ce qui se revendra au pays, planifié comme l'aller (phase 15) dans la place

@@ -10,7 +10,8 @@ const NEUTRAL: Relation = { affinity: 0, trust: 0, lastInteraction: -1 };
 
 /** Opinion de `fromId` envers `toId` (asymétrique). */
 export function getRelation(state: GameState, fromId: string, toId: string): Relation {
-  return state.characters[fromId]?.relations[toId] ?? NEUTRAL;
+  // une copie : écrire dans la relation « neutre » partagée rendait tous les inconnus amoureux (playtest C110)
+  return state.characters[fromId]?.relations[toId] ?? { ...NEUTRAL };
 }
 
 export function modifyRelation(state: GameState, fromId: string, toId: string, dAffinity: number, dTrust: number): Relation {
@@ -161,11 +162,12 @@ export function reputation(state: GameState, targetId: string): { score: number;
   return { score: n ? Math.round(sum / Math.max(n, 10)) : 0, known: n };
 }
 
-export function reputationLabel(score: number, known: number): string {
-  if (known === 0) return 'Inconnu';
-  if (score >= 35) return 'Respecté';
-  if (score >= 12) return 'Apprécié';
+export function reputationLabel(score: number, known: number, sex?: 'M' | 'F'): string {
+  const e = sex === 'F' ? 'e' : '';
+  if (known === 0) return `Inconnu${e}`;
+  if (score >= 35) return `Respecté${e}`;
+  if (score >= 12) return `Apprécié${e}`;
   if (score > -12) return 'Ordinaire';
-  if (score > -35) return 'Mal vu';
-  return 'Méprisé';
+  if (score > -35) return `Mal vu${e}`;
+  return `Méprisé${e}`;
 }

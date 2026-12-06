@@ -1,6 +1,6 @@
 // Criminalité élémentaire : vol à l'étalage, détection par les témoins, amende.
 import { ITEMS } from './data';
-import { P, transferItem, transferMoney } from './economy';
+import { fireEmployee, P, transferItem, transferMoney } from './economy';
 import { logEvent } from './events';
 import { chance } from './rng';
 import { applyBeliefEffect, modifyRelation } from './social';
@@ -10,7 +10,7 @@ import { gainXp } from './skills';
 import { isLawman } from './orgs';
 import { addWanted } from './justice';
 
-export interface TheftOutcome { success: boolean; caught: boolean; event: WorldEvent; fine: number; detectedBy: string[] }
+export interface TheftOutcome { success: boolean; caught: boolean; event: WorldEvent; fine: number; detectedBy: string[]; chased?: boolean; fired?: boolean }
 
 export function detectionChance(observer: Character, thief: Character, b: Business): number {
   let p = 0.08 + observer.attributes.perception * 0.035;
@@ -41,7 +41,7 @@ export function attemptTheft(state: GameState, thief: Character, b: Business, it
   const guard = observers.find(o => isLawman(state, o));
   const ev = logEvent(state, {
     type: 'theft_caught', actorId: thief.id, businessId: b.id, locationId: b.locationId, importance: 3,
-    text: `${fullName(thief)} est surpris en train de voler ${n > 1 ? ITEMS[item].plural : ITEMS[item].one} à ${b.name} par ${detectedBy.map(id => fullName(state.characters[id])).join(', ')}.`,
+    text: `${fullName(thief)} est surpris${thief.sex === 'F' ? 'e' : ''} en train de voler ${n > 1 ? ITEMS[item].plural : ITEMS[item].one} à ${b.name} par ${detectedBy.map(id => fullName(state.characters[id])).join(', ').replace(/, ([^,]*)$/, ' et $1')}.`,
     witnesses: observers.map(o => o.id), data: { item, n },
   });
   for (const id of observers.map(o => o.id)) applyBeliefEffect(state, id, ev);
@@ -64,7 +64,10 @@ export function attemptTheft(state: GameState, thief: Character, b: Business, it
     addWanted(state, thief.id, businessSettlement(state, b).id, 'vol', 20);
     thief.needs.energy = clamp(thief.needs.energy - 10, 0, 100);
   }
-  return { success: false, caught: true, event: ev, fine, detectedBy };
+  // playtest C108 : pris à voler son propre patron, on perd sa place (on volait encore le lendemain, toujours compagnon)
+  let fired = false;
+  if (b.ownerId && b.employees.includes(thief.id)) { fireEmployee(state, b, thief, 'pris la main dans le sac'); fired = true; }
+  return { success: false, caught: true, event: ev, fine, detectedBy, chased: !guard, fired };
 }
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

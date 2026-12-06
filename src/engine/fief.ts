@@ -13,7 +13,7 @@ import { gainXp } from './skills';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, GameState, Organization, Settlement, WorkId } from './types';
-import { businessesIn, fullName, hasWork, residents, settlementIdOf } from './util';
+import { businessesIn, fullName, hasWork, residents, settlementIdOf, de } from './util';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -178,7 +178,7 @@ export function holdAudience(state: GameState): ActionResult {
     } else {
       modifyRelation(state, a.id, b.id, 5, 0); modifyRelation(state, b.id, a.id, 5, 0);
       modifyRelation(state, b.id, p.id, -4, 0);
-      notes.push(`tu tranches la querelle de ${fullName(a)} et ${fullName(b)} ; ${b.firstName} repart mécontent`);
+      notes.push(`tu tranches la querelle ${de(fullName(a))} et ${fullName(b)} ; ${b.firstName} repart mécontent${b.sex === 'F' ? 'e' : ''}`);
     }
   }
   // 2. l'aumône aux plus pauvres

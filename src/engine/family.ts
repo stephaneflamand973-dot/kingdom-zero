@@ -13,7 +13,7 @@ import { compatibility, getRelation, modifyRelation } from './social';
 import { initialAmbition } from './society';
 import { DAYS_PER_YEAR, toDate } from './time';
 import type { AttrId, Character, GameState, ItemId, SkillId, TraitId } from './types';
-import { aliveCharacters, businessesIn, clamp, fullName, hasTrait, newId, npcs, qty, residents, settlementIdOf } from './util';
+import { aliveCharacters, businessesIn, clamp, fullName, hasTrait, newId, npcs, qty, residents, settlementIdOf, de } from './util';
 
 export const ADULT_AGE = 14;
 export const PREGNANCY_DAYS = 70;
@@ -129,7 +129,7 @@ export function wed(state: GameState, a: Character, b: Character): void {
     for (const pr of state.properties) {
       if (pr.tenantId !== mover.id || Object.values(pr.storage).some(v => (v ?? 0) > 0)) continue;
       pr.tenantId = undefined; pr.rentDueDay = undefined;
-      logEvent(state, { type: 'rent', actorId: mover.id, importance: 1, text: `${fullName(mover)} rend ${pr.name} pour s'installer au foyer de ${fullName(host)}.` });
+      logEvent(state, { type: 'rent', actorId: mover.id, importance: 1, text: `${fullName(mover)} rend ${pr.name} pour s'installer au foyer ${de(fullName(host))}.` });
     }
   }
   const sid = settlementIdOf(state, host.homeId);
@@ -140,7 +140,7 @@ export function wed(state: GameState, a: Character, b: Character): void {
   modifyRelation(state, b.id, a.id, 15, 15);
   for (const c of [a, b]) if (!c.isPlayer && c.ambition.kind === 'vie_paisible') c.goal = { kind: 'prosperer' };
   logEvent(state, { type: 'wedding', actorId: a.id, targetId: b.id, importance: 3, locationId: state.settlements[sid].squareId,
-    text: `Noces de ${fullName(a)} et ${fullName(b)} à ${state.settlements[sid].name}${feast ? ` ; ${rich.firstName} offre ${feast} d de festin` : ''}.`,
+    text: `Noces ${de(fullName(a))} et ${fullName(b)} à ${state.settlements[sid].name}${feast ? ` ; ${rich.firstName} offre ${feast} d de festin` : ''}.`,
     witnesses: residents(state, sid).map(c => c.id).concat(a.id, b.id) });
   // Alliance matrimoniale entre deux maisons
   const ha = orgsOf(state, a.id, 'house')[0], hb = orgsOf(state, b.id, 'house')[0];
@@ -338,7 +338,7 @@ export function settleEstate(state: GameState, c: Character): boolean {
     b.ownerId = main.id;
   }
   logEvent(state, { type: 'estate', actorId: main.id, targetId: c.id, importance: 2,
-    text: `Succession de ${fullName(c)} : ${heirs.map(h => fullName(h)).join(', ')} hérite${heirs.length > 1 ? 'nt' : ''}${share ? ` (${share} d chacun)` : ''} ; ${fullName(main)} reprend ses biens.`,
+    text: `Succession ${de(fullName(c))} : ${heirs.map(h => fullName(h)).join(', ')} hérite${heirs.length > 1 ? 'nt' : ''}${share ? ` (${share} d chacun)` : ''} ; ${fullName(main)} reprend ses biens.`,
     witnesses: heirs.map(h => h.id) });
   return true;
 }
@@ -388,7 +388,7 @@ export function continueAs(state: GameState, id: string): { ok: boolean; message
   state.encounter = undefined;
   // les prix connus et les relations restent ceux du nouveau personnage ; il connaît la mort de son prédécesseur
   logEvent(state, { type: 'succession', actorId: id, targetId: prev.id, importance: 3,
-    text: `${fullName(next)} reprend le flambeau de ${fullName(prev)}${descendant ? ` : la ${state.dynasty.generation}e génération commence` : ''}.`, witnesses: [id] });
+    text: `${fullName(next)} reprend le flambeau ${de(fullName(prev))}${descendant ? ` : la ${state.dynasty.generation}e génération commence` : ''}.`, witnesses: [id] });
   return { ok: true, message: `Tu es désormais ${fullName(next)}, ${next.age} ans. ${descendant ? `La lignée continue : génération ${state.dynasty.generation}.` : 'La vie continue.'}`, minutes: 0 };
 }
 

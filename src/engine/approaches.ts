@@ -94,7 +94,7 @@ function perform(state: GameState, p: Character, { kind, npc: n }: Candidate): s
       return say(`${fullName(n)} te bouscule exprès et ricane devant tout le monde. La rancune est tenace.`);
     }
     case 'declare': {
-      const r = getRelation(state, n.id, p.id);
+      const r = n.relations[p.id] ?? (n.relations[p.id] = { affinity: 0, trust: 0, lastInteraction: state.time });
       r.romance = clamp((r.romance ?? 0) + 5, 0, 100);
       return say(`${fullName(n)} rougit et finit par t'avouer : « Je pense souvent à toi… » (attirance ${r.romance})`, 3);
     }

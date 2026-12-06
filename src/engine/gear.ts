@@ -14,7 +14,7 @@ import { refusalText } from './narrative';
 import { modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, GearId, GearSlot, Lifestyle } from './types';
-import { addItem, businessesIn, clamp, fullName, hereSettlement, qty, residents } from './util';
+import { addItem, businessesIn, clamp, fullName, hereSettlement, qty, residents, de } from './util';
 
 export interface GearDef { id: GearId; slot: GearSlot; name: string; attack: number; defense: number; units: number; durability: number; note: string }
 
@@ -120,7 +120,7 @@ export function wearGear(state: GameState, c: Character, struck: boolean, wasHit
     g.wear += 1;
     if (g.wear >= GEAR[g.id].durability) {
       delete c.gear![slot];
-      const text = `${GEAR[g.id].name} de ${fullName(c)} se brise, à bout d'usure.`;
+      const text = `${GEAR[g.id].name} ${de(fullName(c))} se brise, à bout d'usure.`;
       logEvent(state, { type: 'combat', actorId: c.id, importance: 2, text, witnesses: [c.id] });
       out.push(text);
     }
@@ -192,7 +192,7 @@ export function dailyLifestyle(state: GameState): void {
   if ((p.jailedUntil ?? 0) > state.time || state.locations[p.locationId]?.kind === 'road') return;
   if (p.money < cost) {
     p.lifestyle = 'frugal';
-    logEvent(state, { type: 'production', actorId: p.id, importance: 2, text: `La bourse de ${fullName(p)} ne suit plus : retour à un train de vie frugal.`, witnesses: [p.id] });
+    logEvent(state, { type: 'production', actorId: p.id, importance: 2, text: `La bourse ${de(fullName(p))} ne suit plus : retour à un train de vie frugal.`, witnesses: [p.id] });
     return;
   }
   const sid = hereSettlement(state, p).id;

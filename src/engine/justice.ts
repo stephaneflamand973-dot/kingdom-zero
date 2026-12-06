@@ -46,7 +46,7 @@ export function jail(state: GameState, c: Character, settlementId: string, days:
   state.wanted = state.wanted.filter(x => x.characterId !== c.id);
   logEvent(state, {
     type: 'jail', actorId: c.id, locationId: manor.locationId, importance: 2,
-    text: `${fullName(c)} est jeté en prison à ${state.settlements[settlementId].name} pour ${days} jours (${why}) ; amende de ${fine} d.`,
+    text: `${fullName(c)} est jeté${c.sex === 'F' ? 'e' : ''} en prison à ${state.settlements[settlementId].name} pour ${days} jours (${why}) ; amende de ${fine} d.`,
     witnesses: residents(state, settlementId).map(x => x.id),
   });
 }
@@ -72,7 +72,7 @@ export function hourlyJustice(state: GameState): void {
       state.encounter = {
         kind: 'arrest', enemies: law.slice(0, 2).map(x => x.id), hp: Object.fromEntries(law.slice(0, 2).map(x => [x.id, Math.round(x.health)])),
         demand: w.bounty, houseId: w.houseId, remainingMinutes: 0,
-        log: [`${law.map(x => fullName(x)).slice(0, 2).join(' et ')} te barrent la route : « Au nom de ${state.orgs[w.houseId].name}, tu es en état d'arrestation (${w.reason}). »`], round: 0,
+        log: [`${law.map(x => fullName(x)).slice(0, 2).join(' et ')} ${law.length > 1 ? 'te barrent' : 'te barre'} la route : « Au nom de ${state.orgs[w.houseId].name}, tu es en état d'arrestation (${w.reason}). »`], round: 0,
       };
       continue;
     }

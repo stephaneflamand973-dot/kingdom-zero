@@ -14,7 +14,7 @@ import { chronicle, logEvent } from './events';
 import { convoyGuards, freeMembers, lawOnRoad } from './gangs';
 import { addWanted } from './justice';
 import { houseOf, houseOfPlayer, isJailed, joinOrg, leaveOrg, orgsOf, soldiersOf } from './orgs';
-import { roadPath } from './util';
+import { roadPath, de } from './util';
 import { chance } from './rng';
 import { getRelation, modifyRelation } from './social';
 import { DAYS_PER_YEAR, toDate } from './time';
@@ -115,10 +115,10 @@ export function gangRaid(state: GameState): ActionResult {
     mine = Math.floor(cash * 0.3);
     if (mine > 0) transferMoney(state, P.o(g.id), P.c(p.id), mine);
     g.heat += 20;
-    text = `Des brigands attaquent la caravane de ${fullName(m)} sur ${state.locations[road.locationId].name} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
+    text = `Des brigands attaquent la caravane ${de(fullName(m))} sur ${state.locations[road.locationId].name} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
   } else {
     g.heat += 10;
-    text = `La caravane de ${fullName(m)} repousse des brigands sur ${state.locations[road.locationId].name}.`;
+    text = `La caravane ${de(fullName(m))} repousse des brigands sur ${state.locations[road.locationId].name}.`;
   }
   // le marchand reconnaît-il le joueur sous son masque ?
   const known = m.alive && chance(state, (m.relations[p.id] !== undefined ? 0.3 : 0.12) + m.attributes.perception * 0.03);
@@ -308,7 +308,7 @@ function depart(state: GameState, c: Character): void {
 function serviceOf(cap: Character | undefined): string {
   if (!cap) return 'le service de son capitaine';
   if (cap.isPlayer) return 'ton service';
-  return /^[aeiouyhâéèêîôûAEIOUYHÂÉÈÊÎÔÛ]/.test(cap.firstName) ? `le service d’${fullName(cap)}` : `le service de ${fullName(cap)}`;
+  return `le service ${de(fullName(cap))}`;
 }
 
 function release(state: GameState, c: Character, why: string): void {

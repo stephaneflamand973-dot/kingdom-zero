@@ -105,8 +105,8 @@ export function EncounterEnd({ text, onClose }: { text: string; onClose: () => v
   const ref = useModal<HTMLDivElement>(onClose);
   return (
     <div className="modal-back">
-      <div ref={ref} className="modal encounter-end" role="dialog" aria-modal="true" aria-label="Fin du combat">
-        <h2>Fin du combat</h2>
+      <div ref={ref} className="modal encounter-end" role="dialog" aria-modal="true" aria-label="Dénouement">
+        <h2>Dénouement</h2>{/* C109 : on peut s’être rendu ou avoir payé sans combattre */}
         <p className="dialog-result">{text}</p>
         <button className="btn" data-autofocus onClick={onClose}>Continuer</button>
       </div>

@@ -22,7 +22,7 @@ import { gainXp } from './skills';
 import { modifyRelation, socialHour } from './social';
 import { MIN_PER_DAY, toDate, DAYS_PER_YEAR } from './time';
 import type { Character, GameState, Inventory, ItemId } from './types';
-import { addItem, aliveCharacters, allBusinesses, businessesIn, businessSettlement, clamp, epidemicFactor, fullName, hasIncident, hasTrait, hasWork, hereSettlement, homeSettlement, locationsIn, manorOf, newId, npcs, qty, residents, settlementIdOf } from './util';
+import { addItem, aliveCharacters, allBusinesses, businessesIn, businessSettlement, clamp, epidemicFactor, fullName, hasIncident, hasTrait, hasWork, hereSettlement, homeSettlement, locationsIn, manorOf, newId, npcs, qty, residents, settlementIdOf, de } from './util';
 import { merchantsPlanTrips, processCaravans } from './trade';
 import { dailyCart, hourlyTradeRoutes } from './charter';
 import { collectRents } from './property';
@@ -415,7 +415,7 @@ function die(state: GameState, c: Character, cause: string): void {
       owned.ownerId = null;
     }
     logEvent(state, { type: 'inheritance', actorId: heir?.id, businessId: owned.id, importance: 3, causeIds: [death.id],
-      text: heir ? `${fullName(heir)} reprend ${owned.name} après la mort de ${fullName(c)}.` : `${owned.name} passe sous la tutelle de l'intendance.`,
+      text: heir ? `${fullName(heir)} reprend ${owned.name} après la mort ${de(fullName(c))}.` : `${owned.name} passe sous la tutelle de l'intendance.`,
       witnesses: aliveCharacters(state).map(x => x.id) });
   }
   if (!inherited && c.money > 0) transferMoney(state, P.c(c.id), P.b(manor.id), c.money);
@@ -429,7 +429,7 @@ function die(state: GameState, c: Character, cause: string): void {
     if (candidates.length) state.pendingSuccession = { deceasedId: c.id, candidates, cause: death.text };
     else {
       state.gameOver = death.text;
-      for (const id of state.orgOrder) if (state.orgs[id].vacantFor === c.id) { state.orgs[id].vacantFor = undefined; dissolve(state, state.orgs[id], `Fin de la lignée de ${fullName(c)}`); }
+      for (const id of state.orgOrder) if (state.orgs[id].vacantFor === c.id) { state.orgs[id].vacantFor = undefined; dissolve(state, state.orgs[id], `Fin de la lignée ${de(fullName(c))}`); }
     }
   }
 }

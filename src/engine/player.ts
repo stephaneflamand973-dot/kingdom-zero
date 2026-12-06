@@ -614,8 +614,13 @@ export function steal(state: GameState, businessId: string, item: ItemId): Actio
   finish(state, p, 10);
   if (out.success) {
     learnEvent(state, p.id, out.event.id);
-    return ok(`Personne ne t'a vu : tu dérobes ${ITEMS[item].one} à ${b.name}.`, 10, [out.event.id]);
+    return ok(`Personne ne t'a vu${p.sex === 'F' ? 'e' : ''} : tu dérobes ${ITEMS[item].one} à ${b.name}.`, 10, [out.event.id]);
   }
-  const who = out.detectedBy.map(id => state.characters[id].firstName).join(', ');
-  return ok(`Pris sur le fait ! ${who} t'a vu.${out.fine ? ` Le garde t'inflige ${out.fine} d d'amende.` : ' On te chasse sans ménagement (santé -6).'}`, 10, [out.event.id]);
+  const names = out.detectedBy.map(id => state.characters[id].firstName);
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0];
+  const seen = `${names.length > 1 ? "t'ont" : "t'a"} vu${p.sex === 'F' ? 'e' : ''}`;
+  // playtest C108 : « on te chasse » te met vraiment dehors, sur la place (on restait dans la boutique à revoler)
+  if (out.chased) p.locationId = businessSettlement(state, b).squareId;
+  const chased = out.fine ? ` Le garde t'inflige ${out.fine} d d'amende.` : out.chased ? ` On te jette dehors sans ménagement (santé -6) : te voilà sur la place, et recherch${p.sex === 'F' ? 'ée' : 'é'} pour vol.` : " Faute d'argent à saisir, le garde te jette une nuit au cachot.";
+  return ok(`Pris sur le fait ! ${who} ${seen}.${chased}${out.fired ? ` Tu perds ta place à ${b.name}.` : ''}`, 10, [out.event.id]);
 }

@@ -11,7 +11,7 @@ import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, Grade, ItemId, JobContract, SupplyOrder } from './types';
 import { careerReview, GRADE_NAMES, gradeWage, hiringGrade, journeymanSkill } from './career';
 import { gainXp } from './skills';
-import { businessesIn, fullName, newId, player, qty, roadPath, settlementIdOf } from './util';
+import { businessesIn, fullName, newId, player, qty, roadPath, settlementIdOf, de } from './util';
 
 export const CONTRACT_HOURS = 24;
 
@@ -78,7 +78,7 @@ export function signContract(state: GameState, businessId: string): ActionResult
   const ev = logEvent(state, {
     type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, locationId: b.locationId, importance: 2,
     text: o.grade === 'apprenti'
-      ? `${fullName(p)} entre en apprentissage à ${b.name}${owner ? ` auprès de ${fullName(owner)}` : ''} : ${o.wage} d de l'heure.`
+      ? `${fullName(p)} entre en apprentissage à ${b.name}${owner ? ` auprès ${de(fullName(owner))}` : ''} : ${o.wage} d de l'heure.`
       : `${fullName(p)} est ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${GRADE_NAMES[o.grade ?? 'compagnon'].toLowerCase()} à ${b.name} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
     witnesses: owner ? [owner.id] : [],
   });
@@ -132,7 +132,7 @@ export function weeklyContractReview(state: GameState): void {
       if (owner) modifyRelation(state, owner.id, w.id, 2, 5);
       logEvent(state, {
         type: 'work_praise', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 2,
-        text: `${owner ? fullName(owner) : "L'intendance"} se dit satisfait du travail de ${fullName(w)} à ${b.name}.`,
+        text: `${owner ? fullName(owner) : "L'intendance"} se dit satisfait${owner?.sex === 'F' ? 'e' : ''} du travail ${de(fullName(w))} à ${b.name}.`,
         witnesses: owner ? [owner.id] : [],
       });
       // une semaine bien remplie fait progresser dans le métier, puis vient la revue de carrière

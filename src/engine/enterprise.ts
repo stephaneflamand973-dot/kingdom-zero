@@ -32,7 +32,10 @@ export function purchaseOffer(state: GameState, b: Business, buyer: Character): 
   if (r.affinity < 10 || r.trust < 10) return { ok: false, reason: buyer.employerId === b.id || r.affinity > 0 || r.trust > 0
     // « un inconnu » sonnait faux pour sa patronne après des semaines au fournil (playtest C79)
     ? `${owner.firstName} ne cède pas son affaire sans une vraie confiance : gagne d’abord son amitié.`
-    : `${owner.firstName} ne traite pas d’une telle affaire avec un inconnu.`, price, seller: owner.id };
+    // playtest C112 : « un inconnu » aussi pour une joueuse, et pour un voleur qu'il connaît trop bien
+    : r.affinity < 0 || r.trust < 0
+      ? `${owner.firstName} se méfie de toi : pas question de te céder son affaire.`
+      : `${owner.firstName} ne traite pas d’une telle affaire avec ${buyer.sex === 'F' ? 'une inconnue' : 'un inconnu'}.`, price, seller: owner.id };
   return { ok: true, price, seller: owner.id };
 }
 

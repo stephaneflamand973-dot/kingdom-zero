@@ -75,7 +75,7 @@ export function caravanAmbushes(state: GameState): void {
     const r = autoBattle(state, A, D, 6);
     const dead = applyWounds(state, [...A, ...D], 0.15);
     const culprit = recognized(state, m, bandits);
-    const whose = cv.ownerId ? `la charrette ${de(fullName(state.characters[cv.ownerId]))}, menée par ${fullName(m)}${guards.length ? ` et escortée par ${guards.map(g => g.firstName).join(', ')}` : ''},` : `la caravane de ${fullName(m)}`;
+    const whose = cv.ownerId ? `la charrette ${de(fullName(state.characters[cv.ownerId]))}, menée par ${fullName(m)}${guards.length ? ` et escortée par ${guards.map(g => g.firstName).join(', ')}` : ''},` : `la caravane ${de(fullName(m))}`;
     let text: string;
     if (r.winner === 'a') {
       const loot: string[] = [];
@@ -159,7 +159,7 @@ function racket(state: GameState, g: Organization, leader: Character): void {
     transferMoney(state, P.b(b.id), P.o(g.id), demand);
     modifyRelation(state, owner.id, leader.id, -10, -15);
     logEvent(state, { type: 'racket', actorId: leader.id, targetId: owner.id, businessId: b.id, importance: 2,
-      text: `${fullName(leader)} exige ${demand} d de ${fullName(owner)} pour « protéger » ${b.name} ; ${owner.firstName} paie, la peur au ventre.`,
+      text: `${fullName(leader)} exige ${demand} d ${de(fullName(owner))} pour « protéger » ${b.name} ; ${owner.firstName} paie, la peur au ventre.`,
       witnesses: [owner.id, leader.id] });
     return;
   }

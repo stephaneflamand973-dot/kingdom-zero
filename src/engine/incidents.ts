@@ -18,12 +18,12 @@ export const INCIDENT_NAMES: Record<IncidentKind, string> = {
   epidemie: 'Épidémie', incendie: 'Incendie', foire: 'Foire',
 };
 export const INCIDENT_EFFECTS: Record<IncidentKind, string> = {
-  secheresse: 'rendement des fermes −45 %',
-  recolte: 'rendement des fermes +40 %',
+  secheresse: 'rendement des fermes −45\u00a0%',
+  recolte: 'rendement des fermes +40\u00a0%',
   grand_froid: 'un fagot par jour et par foyer, le froid blesse',
   epidemie: 'risque de maladie ×5',
   incendie: 'stocks partis en fumée',
-  foire: 'prix de vente −10 %, affluence à la taverne',
+  foire: 'prix de vente −10\u00a0%, affluence à la taverne',
 };
 
 function witnessesOf(state: GameState, sid: string): string[] {

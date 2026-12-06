@@ -2,8 +2,7 @@
 import { useState } from 'react';
 import {
   activeContract, aliveCharacters, formatDuration, playerTravelRisk, settlementOf, fullName, prosperityLabel, roadPath, settlementIdOf, toDate, travelMinutes,
-  type ActivityKind, type GameState, type Location,
-} from '../engine';
+  type ActivityKind, type GameState, type Location, de } from '../engine';
 import { LocationGlyph } from './icons';
 
 export const ACTIVITY_COLOR: Record<ActivityKind, string> = {
@@ -306,7 +305,7 @@ function RegionMap({ state, onTravel }: { state: GameState; onTravel: (squareId:
           <g key={c.id} transform={`translate(${pos.x} ${pos.y})`}>
             <circle r="9" fill="#c9a24a" stroke="#3b2a18" strokeWidth="2" />
             <path d="M-5 -2 h10 v5 h-10 z" fill="#3b2a18" />
-            <title>{`Caravane de ${fullName(state.characters[c.merchantId])} vers ${S[c.to].name}`}</title>
+            <title>{`Caravane ${de(fullName(state.characters[c.merchantId]))} vers ${S[c.to].name}`}</title>
           </g>
         );
       })}

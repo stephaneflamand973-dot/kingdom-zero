@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────
 import { logEvent } from './events';
 import type { Character, GameState, OrgKind, OrgRole, Organization } from './types';
-import { aliveCharacters, fullName, settlementIdOf } from './util';
+import { aliveCharacters, fullName, settlementIdOf, de } from './util';
 
 export function orgList(state: GameState, kind?: OrgKind): Organization[] {
   return (state.orgOrder ?? []).map(id => state.orgs[id]).filter(o => !o.dissolved && (!kind || o.kind === kind));
@@ -118,7 +118,7 @@ export function onDeathOrgs(state: GameState, c: Character): void {
     delete o.roles[c.id];
     // la maison du joueur attend celui qui reprendra sa lignée (phase 11)
     if (wasLeader && c.isPlayer && o.kind !== 'gang') { o.leaderId = null; o.vacantFor = c.id; continue; }
-    if (wasLeader) succession(state, o, `Mort de ${fullName(c)}`);
+    if (wasLeader) succession(state, o, `Mort ${de(fullName(c))}`);
   }
   state.wanted = (state.wanted ?? []).filter(w => w.characterId !== c.id);
 }

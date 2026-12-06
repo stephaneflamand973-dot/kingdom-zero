@@ -67,7 +67,7 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
       <div className="perso-head">
         <div><h3>{fullName(p)}</h3><div className="muted">{p.age} ans · {professionName(p)} · {moodOf(p)}</div>
           {(p.perks ?? []).length > 0 && <div className="traits">{p.perks!.map(id => { const d = PERKS.find(x => x.id === id); return <span key={id} className="trait" title={d?.description}>{d?.name}</span>; })}</div>}</div>
-        <div className="rep"><div className="tb-sub">Réputation</div><strong>{reputationLabel(rep.score, rep.known)}</strong><div className="muted small">{rep.known > 1 ? `${rep.known} personnes te connaissent` : rep.known === 1 ? '1 personne te connaît' : 'Personne ne te connaît encore'}</div></div>
+        <div className="rep"><div className="tb-sub">Réputation</div><strong>{reputationLabel(rep.score, rep.known, p.sex)}</strong><div className="muted small">{rep.known > 1 ? `${rep.known} personnes te connaissent` : rep.known === 1 ? '1 personne te connaît' : 'Personne ne te connaît encore'}</div></div>
       </div>
       <p className="goal">🎯 {GOALS[p.goal.kind]}{p.title ? ` · ${p.title === 'ecuyer' ? 'Écuyer' : 'Conseiller'}` : ''}</p>
       <div className="equip">

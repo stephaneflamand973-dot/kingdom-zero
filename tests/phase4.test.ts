@@ -127,10 +127,14 @@ describe('Justice', () => {
     g.locationId = 'square'; g.activity = { kind: 'work', locationId: 'square', since: s.time, note: 'Patrouille' };
     hourlyJustice(s);
     expect(s.encounter?.kind).toBe('arrest');
+    if (s.encounter!.enemies.length === 1) expect(s.encounter!.log[0]).toMatch(/ te barre la route/); // C109
     expect(moveTo(s, 'market').ok).toBe(false); // bloqué tant que la rencontre n'est pas réglée
     const t0 = s.time;
+    p.money = 50;
     const r = encounterAction(s, 'surrender');
     expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/amende de 20 d/); // C111 : la reddition chiffre ce qu'elle coûte
+    expect(r.message).toMatch(/Bourse 50 → \d+ d/);
     expect(s.time - t0).toBeGreaterThanOrEqual(3 * MIN_PER_DAY);
     expect(wantedFor(s, 'player')).toBeUndefined();
     expect(p.alive).toBe(true);
