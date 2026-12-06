@@ -3,7 +3,7 @@
 // 2) modifie l'état, 3) consomme du temps simulé (le monde avance).
 // Une action refusée ne consomme pas de temps et ne modifie rien.
 // ─────────────────────────────────────────────────────────────
-import { advanceTime, eatFood, finish, guard, travelEncounter } from './kernel';
+import { advanceTime, eatFood, finish, guard, pickFood, travelEncounter } from './kernel';
 import { ITEMS, MIN_SKILL_FOR_DAYWORK, RECIPES, WORK_SKILL, SKILL_NAMES } from './data';
 import { attemptTheft } from './crime';
 import { outputCap, P, priceForCharacter, recordPrices, trade, tradeRefusal, transferItem, transferMoney } from './economy';
@@ -192,8 +192,7 @@ export function sell(state: GameState, businessId: string, item: ItemId, n: numb
 export function eat(state: GameState, pick?: ItemId): ActionResult {
   const g = guard(state); if (g) return g;
   const p = player(state);
-  const food = pick && qty(p.inventory, pick) > 0 && (pick === 'bread' || pick === 'grain') ? pick
-    : qty(p.inventory, 'bread') > 0 ? 'bread' : qty(p.inventory, 'grain') > 0 ? 'grain' : null;
+  const food = pickFood(state, p, pick);
   if (!food) return no("Tu n'as rien à manger.");
   if (p.needs.hunger < 5) return no("Tu n'as pas faim.");
   eatFood(state, p, food);

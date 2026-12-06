@@ -11,7 +11,7 @@ import { ITEMS } from './data';
 import { P, transferItem, transferMoney } from './economy';
 import { chronicle, logEvent } from './events';
 import { kin } from './family';
-import { ownedBusinesses } from './finance';
+import { ownedBusinesses, recordIOU } from './finance';
 import { talk } from './player';
 import { getRelation, modifyRelation, reputation } from './social';
 import { toDate } from './time';
@@ -278,10 +278,16 @@ export function completeQuest(state: GameState, questId: string): ActionResult {
   let paid = 0;
   if (q.reward > 0) {
     const fromBiz = q.businessId && state.businesses[q.businessId]?.ownerId === giver.id ? state.businesses[q.businessId] : undefined;
-    if (giver.alive && giver.money >= q.reward) { transferMoney(state, P.c(giver.id), P.c(p.id), q.reward); paid = q.reward; }
-    else if (fromBiz && fromBiz.treasury >= q.reward) { transferMoney(state, P.b(fromBiz.id), P.c(p.id), q.reward); paid = q.reward; }
-    else if (giver.alive && giver.money > 0) { paid = giver.money; transferMoney(state, P.c(giver.id), P.c(p.id), paid); }
+    // sa bourse d'abord, puis la caisse de son affaire ; le reste devient une dette reconnue, comme pour les
+    // commandes (playtest C93 : 49 d de grain livrés contre 6 d, et le reste perdu sans trace)
+    if (giver.alive) {
+      const own = Math.min(q.reward, giver.money);
+      if (own > 0 && transferMoney(state, P.c(giver.id), P.c(p.id), own)) paid += own;
+      const till = fromBiz ? Math.min(q.reward - paid, fromBiz.treasury) : 0;
+      if (till > 0 && transferMoney(state, P.b(fromBiz!.id), P.c(p.id), till)) paid += till;
+    }
   }
+  const owed = giver.alive && q.reward > paid ? recordIOU(state, p, giver, q.reward - paid, `pour sa promesse (${QUEST_NAMES[q.kind].toLowerCase()})`) : undefined;
   if (giver.alive) modifyRelation(state, giver.id, p.id, 10, 12);
   const short = q.reward > 0 && paid < q.reward;
   const text = `${fullName(p)} tient parole envers ${fullName(giver)} (${QUEST_NAMES[q.kind].toLowerCase()})${paid ? ` et reçoit ${paid} d` : ''}.`;
@@ -290,7 +296,7 @@ export function completeQuest(state: GameState, questId: string): ActionResult {
   state.questsKept = (state.questsKept ?? 0) + 1;
   if (state.questsKept === 1 || q.kind === 'reconciliation' || q.kind === 'humiliation' || q.kind === 'secours' || q.reward >= 40) chronicle(state, text);
   if (minutes) finish(state, p, minutes);
-  return ok(`Promesse tenue envers ${giver.firstName}.${paid ? ` Tu reçois ${paid} d.` : ''}${short ? ` (${giver.firstName} n’a pas pu payer les ${q.reward} d promis.)` : ''}`, minutes);
+  return ok(`Promesse tenue envers ${giver.firstName}.${paid ? ` Tu reçois ${paid} d.` : ''}${short ? (owed ? ` ${giver.firstName} n’a pas tout : ${giver.sex === 'F' ? 'elle' : 'il'} te doit encore ${owed.remaining} d, à rendre sous deux semaines (Affaires, « On te doit »).` : ` (${giver.firstName} n’a pas pu payer les ${q.reward} d promis.)`) : ''}`, minutes);
 }
 
 function failQuest(state: GameState, q: Quest, why: string): void {

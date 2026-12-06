@@ -83,8 +83,27 @@ export function guard(state: GameState): ActionResult | null {
 }
 
 /** Manger ce qu'on a sur soi (pain d'abord, sinon grain en bouillie). */
+/** Ce que le joueur s'est engagé à livrer : commandes acceptées et requêtes de livraison en cours. */
+export function promisedQty(state: GameState, item: ItemId): number {
+  let n = 0;
+  for (const o of state.orders) if (o.status === 'taken' && o.takerId === state.playerId && o.item === item) n += o.qty - o.delivered;
+  for (const q of state.quests ?? []) if (q.status === 'acceptee' && q.kind === 'livraison' && q.item === item) n += q.count ?? 0;
+  return n;
+}
+
+/** L'aliment à manger : le choix explicite, sinon le premier de FOODS ; le joueur épargne d'abord ce qu'il a promis
+ *  (commande, requête) tant qu'il lui reste autre chose, y compris en pilote automatique (playtest C94). */
+export function pickFood(state: GameState, c: Character, pick?: ItemId): ItemId | undefined {
+  if (pick && FOODS.includes(pick) && qty(c.inventory, pick) > 0) return pick;
+  if (c.id === state.playerId) {
+    const spare = FOODS.find(f => qty(c.inventory, f) > promisedQty(state, f));
+    if (spare) return spare;
+  }
+  return FOODS.find(f => qty(c.inventory, f) > 0);
+}
+
 export function eatFood(state: GameState, c: Character, pick?: ItemId): boolean {
-  const food = pick && FOODS.includes(pick) && qty(c.inventory, pick) > 0 ? pick : FOODS.find(f => qty(c.inventory, f) > 0);
+  const food = pickFood(state, c, pick);
   if (!food) return false;
   addItem(c.inventory, food, -1);
   addItem(state.ledger.consumed, food, 1);

@@ -52,6 +52,32 @@ describe('Requêtes nées de la simulation', () => {
     expect(checkIntegrity(s)).toEqual([]);
   });
 
+  it('un donneur à court paie de sa bourse, puis de sa caisse, et reconnaît devoir le reste (playtest C93)', () => {
+    const s = createWorld(702);
+    const p = s.characters[s.playerId];
+    const bakery = allBusinesses(s).find(b => b.kind === 'bakery' && b.ownerId && s.locations[b.locationId].settlementId === 'valcendre')!;
+    const owner = s.characters[bakery.ownerId!];
+    const woodlot = allBusinesses(s).find(b => b.kind === 'woodlot')!;
+    woodlot.stock.wood = Math.max(qty(woodlot.stock, 'wood'), 3);
+    woodlot.stock.wood -= 3; p.inventory.wood = (p.inventory.wood ?? 0) + 3;
+    const q = addQuest(s, { kind: 'livraison', giverId: owner.id, businessId: bakery.id, item: 'wood', count: 3, reward: 86, deadlineDay: day(s) + 6, text: 'test' });
+    expect(acceptQuest(s, q.id).ok).toBe(true);
+    // sa bourse et sa caisse ont fondu depuis l'offre : 6 d sur lui, 15 d en caisse (on déplace l'argent, sans en créer)
+    const sink = Object.values(s.characters).find(c => !c.isPlayer && c.alive && c.id !== owner.id)!;
+    sink.money += owner.money - 6; owner.money = 6;
+    sink.money += bakery.treasury - 15; bakery.treasury = 15;
+    const money0 = totalMoney(s), pm0 = p.money;
+    p.locationId = bakery.locationId;
+    const r = completeQuest(s, q.id);
+    expect(r.ok).toBe(true);
+    expect(p.money - pm0).toBe(21);
+    expect(r.message).toContain('te doit encore 65 d');
+    const iou = s.loans.find(l => l.lenderId === p.id && l.borrowerId === owner.id && l.status === 'active');
+    expect(iou?.remaining).toBe(65);
+    expect(totalMoney(s)).toBe(money0);
+    expect(checkIntegrity(s)).toEqual([]);
+  });
+
   it('une promesse non tenue à l’échéance abîme la confiance du donneur', () => {
     const s = createWorld(703);
     const giver = Object.values(s.characters).find(c => !c.isPlayer && c.alive && c.age >= 20)!;

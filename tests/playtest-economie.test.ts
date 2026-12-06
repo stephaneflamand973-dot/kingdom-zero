@@ -55,6 +55,22 @@ describe('Manger depuis la besace (C76)', () => {
   });
 });
 
+describe('Ne pas manger ce qu’on a promis (C94)', () => {
+  it('« Manger » épargne ce qui est promis tant qu’il reste autre chose', () => {
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.inventory = { bread: 2, grain: 1 };
+    (s.quests ??= []).push({ id: 'qt', kind: 'livraison', giverId: Object.keys(s.characters).find(id => id !== p.id)!, item: 'bread', count: 2, reward: 20,
+      deadlineDay: 99, text: 'test', status: 'acceptee', offeredDay: 0 });
+    p.needs.hunger = 90;
+    expect(eat(s).message).toMatch(/bouillie/); // les 2 miches sont promises : on mange le grain
+    expect(p.inventory.bread).toBe(2);
+    p.needs.hunger = 90;
+    expect(eat(s).ok).toBe(true); // affamé et plus rien d'autre : on entame la promesse plutôt que de jeûner
+    expect(p.inventory.bread).toBe(1);
+  });
+});
+
 describe('Fête de saison quand la bière offerte est bue (C77)', () => {
   it('on se joint une fois à la fête sans chope, pas deux', () => {
     const s = createWorld(1234);
