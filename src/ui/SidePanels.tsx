@@ -16,6 +16,7 @@ import {
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
 import { OwnerPanel } from './LocationPanel';
+import { Sellswords } from './Sellswords';
 import type { Game } from './useGame';
 
 type Tab = 'perso' | 'famille' | 'inv' | 'affaires' | 'rel' | 'journal' | 'monde' | 'pouvoir' | 'requetes';
@@ -507,7 +508,7 @@ function Garrison({ state, game }: { state: GameState; game: Game }) {
       {guards.length > 0 && <p className="muted small">Gardes de l’intendance à ton service (payés par l’intendance) : {guards.map(c => fullName(c)).join(', ')}.</p>}
       <ul className="rel-list">
         {soldiers.map(c => (
-          <li key={c.id}><div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">santé {Math.round(c.health)} · combat {c.skills.combat}{c.gear?.weapon ? ` · ${GEAR[c.gear.weapon.id].name}` : ''}{c.gear?.armor ? ` · ${GEAR[c.gear.armor.id].name}` : ''}</span>
+          <li key={c.id}><div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">{c.mercenary ? 'mercenaire · ' : ''}santé {Math.round(c.health)} · combat {c.skills.combat}{c.gear?.weapon ? ` · ${GEAR[c.gear.weapon.id].name}` : ''}{c.gear?.armor ? ` · ${GEAR[c.gear.armor.id].name}` : ''}</span>
             <button className="btn sm ghost" disabled={over} onClick={() => act(s => dismissSoldier(s, c.id))}>Renvoyer</button></div></li>
         ))}
       </ul>
@@ -603,7 +604,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
     <div className="pouvoir">
       {myOrgs.length > 0 && <p className="goal">Ton rang : {myOrgs.map(o => `${({ seigneur: 'seigneur', heritier: 'héritier', soldat: 'soldat', vassal: 'vassal', conseiller: 'conseiller', chef: 'chef', membre: 'membre' } as Record<string, string>)[o.roles[p.id]]} de ${o.name}`).join(', ')}</p>}
       <h4>Tes hommes d’armes ({men.length}/{retinueCap(p, state)})</h4>
-      {men.length === 0 && <p className="muted small">{houseOfPlayer(state) ? 'Ton escorte personnelle, payée de ta bourse (les soldats de ta maison se lèvent plus bas, dans « Garnison »). ' : ''}Aucun. Engage un adulte sans emploi qui habite la localité, présent au même endroit que toi (ouvre son dialogue) : {RETINUE_BOUNTY} d de prime, puis {RETINUE_PAY} d par jour. Tes hommes te suivent, se battent à tes côtés et dissuadent les brigands. Un écuyer en mène quatre, un conseiller six.</p>}
+      {men.length === 0 && <p className="muted small">{houseOfPlayer(state) ? 'Ton escorte personnelle, payée de ta bourse (les soldats de ta maison se lèvent plus bas, dans « Garnison »). ' : ''}Aucun. Engage un adulte sans emploi qui habite la localité, présent au même endroit que toi (ouvre son dialogue), ou un mercenaire de passage à l’auberge : {RETINUE_BOUNTY} d de prime pour un habitant, puis {RETINUE_PAY} d par jour. Tes hommes te suivent, se battent à tes côtés et dissuadent les brigands. Un écuyer en mène quatre, un conseiller six.</p>}
       {men.length > 0 && <p className="muted small">Solde : {men.length * RETINUE_PAY} d par jour. Sans solde, ils s’en vont. En embuscade, ceux qui sont près de toi combattent avec toi.</p>}
       <ul className="rel-list">
         {men.map(c => (
@@ -622,7 +623,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
       </>)}
       {recruits.length === 0 && men.length < retinueCap(p, state) && (() => {
         const elsewhere = recruitsInTown(state).filter(c => state.locations[c.locationId]?.kind !== 'road').slice(0, 4);
-        if (elsewhere.length === 0) return <p className="muted small">Personne, dans cette localité, n’est libre de s’engager pour l’instant : les sans-emploi d’ici ont tous un maître, une maison ou une affaire. Essaie ailleurs, ou plus tard.</p>;
+        if (elsewhere.length === 0) return <p className="muted small">Personne, parmi les gens d’ici, n’est libre de s’engager pour l’instant : les sans-emploi ont tous un maître, une maison ou une affaire. Reste l’auberge, où logent des mercenaires de passage.</p>;
         return (<>
           <p className="small">Prêts à s’engager, ailleurs dans la localité :</p>
           <ul className="rel-list">
@@ -633,6 +634,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
           </ul>
         </>);
       })()}
+      {men.length < retinueCap(p, state) && <Sellswords game={game} />}
       {(() => {
         const mine = houseOfPlayer(state);
         if (!mine) return p.title ? (<>

@@ -103,6 +103,8 @@ export interface Character {
   perks?: PerkId[];
   gear?: Partial<Record<GearSlot, { id: GearId; wear: number }>>; // armes et armures (phase 10)
   captainId?: string;      // homme d'armes au service de ce capitaine (phase 11)
+  mercenary?: boolean;     // mercenaire de passage, engagé à l'auberge : il reprend la route une fois congédié
+  departed?: boolean;      // a quitté la région (n'est pas mort)
   cart?: boolean;          // le joueur mène une charrette louée (phase 15) : sa charge augmente
   lifestyle?: Lifestyle;
   lifestyleChosen?: boolean; // le joueur a choisi lui-même son train de vie : le pilote automatique n'y touche plus   // train de vie du joueur (phase 10)        // atouts de départ du joueur (phase 9)
@@ -504,6 +506,7 @@ export interface GameState {
   convoys?: GrainConvoy[];
   /** Promesse du joueur de combattre pour une maison à la prochaine bataille (phase 11). */
   muster?: { houseId: string; day: number };
+  sellswordsHired?: string[]; // mercenaires de passage déjà engagés (clé localité:semaine:rang)
   /** Tournois de saison (phase 12). */
   tourneys?: Tourney[];
   /** Requêtes des habitants (phase 7). */

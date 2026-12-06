@@ -8,7 +8,7 @@
 import { finish, guard, killCharacter } from './kernel';
 import { commandExtra } from './mastery';
 import { applyWounds, autoBattle, fighterOf, type Fighter } from './combat';
-import { ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
+import { FIRST_NAMES_F, FIRST_NAMES_M, ITEM_IDS, ITEMS, LAST_NAMES, SOLDIER_PAY } from './data';
 import { fireEmployee, P, transferMoney } from './economy';
 import { chronicle, logEvent } from './events';
 import { convoyGuards, freeMembers, lawOnRoad } from './gangs';
@@ -17,9 +17,9 @@ import { houseOf, houseOfPlayer, isJailed, joinOrg, leaveOrg, orgsOf, soldiersOf
 import { roadPath } from './util';
 import { chance } from './rng';
 import { getRelation, modifyRelation } from './social';
-import { toDate } from './time';
+import { DAYS_PER_YEAR, toDate } from './time';
 import type { ActionResult, Character, GameState, Organization } from './types';
-import { addItem, clamp, fullName, qty, residents, settlementIdOf } from './util';
+import { addItem, businessesIn, clamp, fullName, newId, qty, residents, settlementIdOf } from './util';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -208,9 +208,110 @@ export function hireManAtArms(state: GameState, npcId: string): ActionResult {
   return ok(`${c.firstName} entre à ton service : ${RETINUE_BOUNTY} d de prime, puis ${RETINUE_PAY} d par jour. ${c.sex === 'F' ? 'Elle' : 'Il'} te suit et se battra à tes côtés.`, 20);
 }
 
+// ── Mercenaires de passage (décision de Stéphane, après le playtest du 5 décembre) ──
+// Avec peu de chômeurs, personne n'était libre de s'engager : chaque auberge héberge désormais un ou deux
+// mercenaires de passage. Ils sont tirés d'un hachage (localité, semaine), pas du générateur du monde :
+// tant que le joueur n'en engage pas, la simulation est identique. Engagés, ils deviennent de vrais
+// personnages ; congédiés, ils reprennent la route avec leur bourse (sortie externe comptabilisée).
+
+export const MERC_BOUNTY = 30;
+
+export interface SellswordOffer {
+  key: string; firstName: string; lastName: string; sex: 'M' | 'F'; age: number;
+  combat: number; force: number; endurance: number; agilite: number;
+}
+
+function hash32(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+/** L'auberge de la localité, où logent les mercenaires de passage. */
+export function sellswordInn(state: GameState, settlementId: string) {
+  return businessesIn(state, settlementId).find(b => b.kind === 'tavern');
+}
+
+/** Les mercenaires de passage logés cette semaine à l'auberge de la localité (et pas encore engagés). */
+export function sellswordsAt(state: GameState, settlementId: string): SellswordOffer[] {
+  if (!sellswordInn(state, settlementId)) return [];
+  const week = Math.floor(toDate(state.time).day / 7);
+  const n = 1 + (hash32(`${settlementId}:${week}`) % 2);
+  const out: SellswordOffer[] = [];
+  for (let i = 0; i < n; i++) {
+    const key = `${settlementId}:${week}:${i}`;
+    if (state.sellswordsHired?.includes(key)) continue;
+    const h = (k: string) => hash32(`${key}:${k}`);
+    const sex: 'M' | 'F' = h('sexe') % 4 === 0 ? 'F' : 'M';
+    const first = sex === 'M' ? FIRST_NAMES_M : FIRST_NAMES_F;
+    out.push({
+      key, sex, firstName: first[h('prénom') % first.length], lastName: LAST_NAMES[h('nom') % LAST_NAMES.length],
+      age: 22 + h('âge') % 19, combat: 25 + h('combat') % 21,
+      force: 5 + h('force') % 4, endurance: 5 + h('endurance') % 4, agilite: 4 + h('agilité') % 4,
+    });
+  }
+  return out;
+}
+
+export function hireSellsword(state: GameState, key: string): ActionResult {
+  const g0 = guard(state); if (g0) return g0;
+  const p = state.characters[state.playerId];
+  const sid = settlementIdOf(state, p.locationId);
+  const inn = sellswordInn(state, sid);
+  const o = sellswordsAt(state, sid).find(x => x.key === key);
+  if (!inn || !o) return no('Ce mercenaire n’est plus là.');
+  if (p.locationId !== inn.locationId) return no(`Les mercenaires de passage logent à ${inn.name} : on les engage là-bas.`);
+  if (retinue(state, p).length >= retinueCap(p, state)) return no(`Tu ne peux pas commander plus de ${retinueCap(p, state)} hommes${p.title || houseOfPlayer(state) ? '' : ' sans titre (un écuyer en mène quatre, un conseiller six)'}.`);
+  if (p.money < MERC_BOUNTY + RETINUE_PAY) return no(`Il te faut ${MERC_BOUNTY} d de prime d’engagement et de quoi payer la première journée (${RETINUE_PAY} d).`);
+  const id = newId(state, 'c');
+  const c: Character = {
+    id, firstName: o.firstName, lastName: o.lastName, age: o.age, sex: o.sex, isPlayer: false, alive: true,
+    profession: 'soldat', homeId: inn.locationId, locationId: p.locationId, money: 0, inventory: {}, health: 95, sick: 0,
+    needs: { hunger: 20, energy: 80, social: 50 },
+    attributes: { force: o.force, endurance: o.endurance, agilite: o.agilite, intelligence: 4, charisme: 4, perception: 5, volonte: 5 },
+    skills: { agriculture: 5, artisanat: 5, commerce: 5, combat: o.combat, diplomatie: 0, discretion: 5, gestion: 0, commandement: 5 },
+    skillXp: {}, traits: ['loyal'], goal: { kind: 'servir' }, relations: {}, knownEvents: [],
+    activity: { kind: 'idle', locationId: p.locationId, since: state.time, note: 'Vient d’être engagé' },
+    unpaidWages: 0, hoursWorkedToday: 0, lastMealTime: state.time, forageProgress: 0,
+    ambition: { kind: 'vie_paisible', since: state.time },
+    birthDay: toDate(state.time).day - o.age * DAYS_PER_YEAR, parentIds: [], childIds: [],
+    captainId: p.id, mercenary: true,
+  };
+  state.characters[id] = c;
+  state.characterOrder.push(id);
+  const week = key.split(':').slice(-2, -1)[0];
+  state.sellswordsHired = [...(state.sellswordsHired ?? []).filter(k => k.split(':').slice(-2, -1)[0] === week), key]; // les semaines passées ne servent plus
+  transferMoney(state, P.c(p.id), P.c(c.id), MERC_BOUNTY);
+  modifyRelation(state, c.id, p.id, 10, 10);
+  const she = o.sex === 'F';
+  logEvent(state, { type: 'hire', actorId: p.id, targetId: c.id, importance: 2, locationId: p.locationId,
+    text: `${fullName(p)} engage ${fullName(c)}, mercenaire de passage, comme homme d'armes (${MERC_BOUNTY} d de prime, ${RETINUE_PAY} d par jour).`, witnesses: [c.id] });
+  finish(state, p, 20);
+  return ok(`Marché conclu avec ${fullName(c)} : ${MERC_BOUNTY} d de prime, puis ${RETINUE_PAY} d par jour. ${she ? 'Elle' : 'Il'} te suit et se battra à tes côtés ; ${she ? 'congédiée' : 'congédié'}, ${she ? 'elle' : 'il'} reprendra la route.`, 20);
+}
+
+/** Un mercenaire congédié quitte la région avec ce qu'il porte (sortie externe, comme l'arrivée d'un migrant). */
+function depart(state: GameState, c: Character): void {
+  state.ledger.externalMoneyOut += c.money;
+  c.money = 0;
+  for (const it of ITEM_IDS) {
+    const n = qty(c.inventory, it);
+    if (n > 0) addItem(state.ledger.removedItems, it, n);
+  }
+  c.inventory = {};
+  c.alive = false;
+  c.departed = true;
+  c.activity = { kind: 'idle', locationId: c.locationId, since: state.time, note: 'A repris la route' };
+}
+
 function release(state: GameState, c: Character, why: string): void {
   const cap = c.captainId ? state.characters[c.captainId] : undefined;
   c.captainId = undefined;
+  if (c.mercenary && c.alive && !c.spouseId && !c.childIds.length) {
+    logEvent(state, { type: 'quit', actorId: c.id, targetId: cap?.id, importance: 2, text: `${fullName(c)} quitte le service de ${cap ? fullName(cap) : 'son capitaine'} (${why}) et reprend la route.`, witnesses: cap ? [cap.id, c.id] : [c.id] });
+    depart(state, c);
+    return;
+  }
   if (c.alive && c.profession === 'soldat' && !state.orgOrder.some(id => state.orgs[id].roles[c.id] === 'soldat')) c.profession = 'sans_emploi';
   if (c.alive) {
     c.goal = { kind: 'trouver_emploi' };

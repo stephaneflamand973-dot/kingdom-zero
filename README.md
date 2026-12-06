@@ -1623,6 +1623,17 @@ Décision de Stéphane : « il faut trouver une solution » au constat de la vin
 
 Vu en jeu et plaisant : une commande colportée de Saint-Aubin à Port-Morin (9 boisseaux achetés 7 d, livrés 12 d : 45 d de bénéfice pour 4 h de route). Vu en jeu, sans changement : le tournoi de Valcendre (inscription dans Actions de 8 h à 13 h, n'importe où dans la localité ; éliminé au premier tour par Arnoul de Clairval, combat 34 ; les coups sont choisis en même temps, on lit l'adversaire à son tempérament). Vérifié en jeu au passage : C70, la liste « Prêts à s'engager, ailleurs dans la localité » avec « Y aller » (Isabeau Merle, aux Chaumières du Ruisseau), puis le message « Personne, dans cette localité, n'est libre » quand elle a trouvé un maître dans la journée. La sauvegarde survit au rechargement de la page. C43 (alliés en combat) reste non vérifié en jeu : la recrue n'était plus libre.
 
+## Mercenaires de passage (décision de Stéphane : option 1)
+
+Constat du 5 décembre : avec 2 à 4 % de chômage, presque personne n'était libre de s'engager comme homme d'armes ; un joueur pouvait chercher des jours sans en trouver un. Stéphane a choisi l'option 1 : des mercenaires à louer dans chaque auberge.
+
+- **Où** : une carte « Mercenaires de passage » dans l'auberge de chaque localité, et la même liste dans l'onglet Pouvoir (avec « Y aller » quand on n'y est pas). Un ou deux par auberge, renouvelés chaque lundi.
+- **Ce qu'ils valent** : combat 25 à 45 et force 5 à 8, plus aguerris que les habitants (combat 0 à 15 à l'arrivée), d'où une prime plus haute : **30 d** (15 d pour un habitant), puis 6 d par jour comme tout homme d'armes.
+- **Congédiés ou sans solde**, ils reprennent la route avec leur bourse : l'argent sort du monde comme celui des migrants y entre, compté dans le grand livre (bilan monétaire et matière à zéro, testé).
+- **Sans effet sur le monde tant qu'on n'en engage pas** : les offres sont tirées d'un hachage (localité, semaine), pas du générateur aléatoire de la simulation ; une partie sans mercenaire est identique à avant (testé). 16 ans de simulation, monde 7 : chômage 4 %, intégrité 0, bilans à zéro.
+
+**Vérifié en jeu** : la carte dans l'auberge de Valcendre (Sibylle Garnier, combat 44 ; Foulques Vasseur, combat 38), un autre mercenaire la semaine suivante (Foulques Lemoine, combat 40), l'engagement (« Marché conclu… congédié, il reprendra la route »), la carte qui dit ensuite « il en passe d'autres chaque lundi », et le mercenaire qui escorte le joueur de Valcendre à Hautepierre et retour. Deux trajets de 7 h sans embuscade : les cartes d'alliés en combat (C43) restent à voir en jeu.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

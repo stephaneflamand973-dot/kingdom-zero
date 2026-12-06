@@ -1,0 +1,69 @@
+// Mercenaires de passage (option choisie par Stéphane après le playtest du 5 décembre) :
+// chaque auberge loge un ou deux mercenaires à engager, même quand aucun habitant n'est libre.
+import { describe, expect, it } from 'vitest';
+import {
+  advanceTime, checkIntegrity, checksum, createWorld, dismissManAtArms, hireSellsword, itemBalance, MERC_BOUNTY, MIN_PER_DAY,
+  moneyBalance, retinue, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
+} from '../src/engine';
+
+function days(s: ReturnType<typeof createWorld>, n: number) {
+  const p = s.characters[s.playerId];
+  for (let i = 0; i < n; i++) { p.needs.hunger = 0; p.needs.energy = 100; p.health = 100; advanceTime(s, MIN_PER_DAY); }
+}
+
+function atInn(seed: number) {
+  const s = createWorld(seed);
+  const p = s.characters[s.playerId];
+  const sid = settlementIdOf(s, p.locationId);
+  const inn = sellswordInn(s, sid)!;
+  p.locationId = inn.locationId;
+  p.money = 200;
+  return { s, p, sid };
+}
+
+describe('Mercenaires de passage', () => {
+  it('chaque auberge en propose un ou deux, sans toucher au tirage du monde', () => {
+    const a = createWorld(77), b = createWorld(77);
+    for (const sid of Object.keys(a.settlements)) {
+      const n = sellswordsAt(a, sid).length;
+      if (sellswordInn(a, sid)) { expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(2); }
+    }
+    advanceTime(a, 10 * MIN_PER_DAY); advanceTime(b, 10 * MIN_PER_DAY);
+    expect(checksum(JSON.stringify(a))).toBe(checksum(JSON.stringify(b)));
+  });
+
+  it('engagé, il suit et se fait payer ; congédié, il reprend la route et les comptes restent justes', () => {
+    const { s, p, sid } = atInn(4242);
+    const m0 = totalMoney(s), i0 = totalItems(s);
+    const offer = sellswordsAt(s, sid)[0];
+    const r = hireSellsword(s, offer.key);
+    expect(r.ok).toBe(true);
+    expect(p.money).toBe(200 - MERC_BOUNTY);
+    const m = retinue(s, p)[0];
+    expect(m.mercenary).toBe(true);
+    expect(m.skills.combat).toBeGreaterThanOrEqual(25);
+    expect(sellswordsAt(s, sid).some(o => o.key === offer.key)).toBe(false);
+    days(s, 5);
+    expect(m.alive).toBe(true);
+    expect(checkIntegrity(s)).toEqual([]);
+    expect(dismissManAtArms(s, m.id).ok).toBe(true);
+    expect(m.departed).toBe(true);
+    expect(m.alive).toBe(false);
+    expect(checkIntegrity(s)).toEqual([]);
+    expect(moneyBalance(m0, s)).toBe(0);
+    expect(itemBalance(i0, s, totalItems(s))).toEqual({});
+    days(s, 3);
+    expect(checkIntegrity(s)).toEqual([]);
+    expect(moneyBalance(m0, s)).toBe(0);
+  });
+
+  it('on ne l’engage qu’à l’auberge, et pas sans la prime', () => {
+    const { s, p, sid } = atInn(4242);
+    const key = sellswordsAt(s, sid)[0].key;
+    p.money = MERC_BOUNTY;
+    expect(hireSellsword(s, key).ok).toBe(false);
+    p.money = 200;
+    p.locationId = s.settlements[sid].squareId;
+    expect(hireSellsword(s, key).message).toMatch(/logent à/);
+  });
+});
