@@ -82,6 +82,19 @@ describe('Mercenaires de passage', () => {
     expect(defaultSleep(s)).toBe('inn');
   });
 
+  it('il ne joute pas dans les tournois de la région pendant qu’il t’escorte (C100)', () => {
+    const { s, p, sid } = atInn(77);
+    expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
+    const m = retinue(s, p)[0];
+    m.skills.combat = 90; m.attributes.force = 10; // le meilleur jouteur du pays : il serait choisi le premier
+    for (let d = 0; d < 20; d++) {
+      p.needs.hunger = 0; p.needs.energy = 100; m.needs.hunger = 0;
+      advanceTime(s, MIN_PER_DAY);
+      for (const t of s.tourneys ?? []) expect(JSON.stringify(t)).not.toContain(m.id);
+    }
+    expect(m.health).toBeGreaterThan(80);
+  });
+
   it('on ne l’engage qu’à l’auberge, et pas sans la prime', () => {
     const { s, p, sid } = atInn(4242);
     const key = sellswordsAt(s, sid)[0].key;

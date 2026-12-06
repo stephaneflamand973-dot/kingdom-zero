@@ -68,6 +68,7 @@ function contenders(state: GameState, n: number): Character[] {
   const lords = new Set(orgList(state, 'house').map(h => h.leaderId)); // les seigneurs président, ils ne joutent pas
   return aliveCharacters(state)
     .filter(c => !c.isPlayer && !lords.has(c.id) && c.age >= 17 && c.age <= 50 && c.health >= 60 && !isJailed(state, c) && !wantedFor(state, c.id)
+      && !c.captainId // un homme d'armes escorte son capitaine : il ne joutait pas ailleurs sans y être, blessé en silence (playtest C100)
       && (c.profession === 'soldat' || c.profession === 'garde' || c.skills.combat >= 25))
     .sort((a, b) => b.skills.combat + b.attributes.force * 3 - (a.skills.combat + a.attributes.force * 3) || (a.id < b.id ? -1 : 1))
     .slice(0, n);
