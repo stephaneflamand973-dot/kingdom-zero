@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { activeIncidents, carryCapacity, formatClock, formatDate, INCIDENT_EFFECTS, INCIDENT_NAMES, moodOf, reputation, reputationLabel, SEASONS, settlementIdOf, settlementOf, toDate, weightOf, type GameState } from '../engine';
 import { Coin, SunMoon } from './icons';
 
@@ -20,6 +21,7 @@ export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { st
   const d = toDate(state.time);
   const rep = reputation(state, p.id);
   const here = settlementIdOf(state, p.locationId);
+  const [openIncident, setOpenIncident] = useState<string | null>(null);
   const incidents = activeIncidents(state, state.settlements[here] ? here : settlementIdOf(state, p.homeId));
   return (
     <header className="topbar">
@@ -34,7 +36,9 @@ export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { st
       </div>
       <div className="tb-block"><div>
         <div className="tb-sub">{settlementOf(state, p.locationId).name}
-          {incidents.slice(0, 2).map(i => <span key={i.id} className={`incident-badge ${i.kind}`} title={`${INCIDENT_NAMES[i.kind]} : ${INCIDENT_EFFECTS[i.kind]}`}><span aria-hidden="true">{INCIDENT_ICON[i.kind]}</span> {INCIDENT_NAMES[i.kind]}</span>)}
+          {incidents.slice(0, 2).map(i => <button type="button" key={i.id} className={`incident-badge ${i.kind}`} aria-expanded={openIncident === i.id} title={`${INCIDENT_NAMES[i.kind]} : ${INCIDENT_EFFECTS[i.kind]}`} onClick={() => setOpenIncident(openIncident === i.id ? null : i.id)}><span aria-hidden="true">{INCIDENT_ICON[i.kind]}</span> {INCIDENT_NAMES[i.kind]}</button>)}
+          {/* playtest C106 : au clic (et au toucher sur mobile), l'effet s'affiche ; le survol seul ne suffisait pas */}
+          {incidents.filter(i => i.id === openIncident).map(i => <span key={i.id} className="incident-pop" role="status" onClick={() => setOpenIncident(null)}>{INCIDENT_NAMES[i.kind]} : {INCIDENT_EFFECTS[i.kind]}{i.toDay > d.day ? ` · encore ${i.toDay - d.day} j` : ''}</span>)}
         </div>
         <div className="tb-strong tb-place" title={state.locations[p.locationId].name}>{state.locations[p.locationId].name}</div>
       </div></div>

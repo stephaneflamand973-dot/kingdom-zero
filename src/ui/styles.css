@@ -402,6 +402,9 @@ kbd { font-family: var(--serif); background: var(--wood-3); border: 1px solid va
 .incident-badge.grand_froid { background: rgba(95,163,201,.18); border-color: #3d6d8e; }
 .incident-badge.secheresse { background: rgba(227,168,59,.18); }
 .incident-badge.recolte, .incident-badge.foire { background: rgba(127,176,105,.16); border-color: #557a45; }
+.incident-badge { cursor: pointer; font-family: inherit; }
+.tb-sub { position: relative; }
+.incident-pop { font-family: var(--serif); position: absolute; left: 0; top: 100%; z-index: 30; margin-top: 4px; padding: 6px 10px; max-width: 260px; white-space: normal; font-size: .8rem; letter-spacing: 0; text-transform: none; background: var(--panel, #241a12); color: var(--parch); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.5); cursor: pointer; }
 .incident-chip { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--gold); background: rgba(201,162,74,.08); border-radius: 0 6px 6px 0; font-size: .9rem; }
 .incident-chip.epidemie, .incident-chip.incendie { border-left-color: var(--crimson); }
 .incident-list { list-style: none; padding: 0; display: grid; gap: 8px; }
