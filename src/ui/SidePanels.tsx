@@ -12,7 +12,7 @@ import {
   charterCaravan, charterQuote, bestLoad, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
   ownQuote, purchaseCost, saleValue, routeRisk, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
   eat, drinkAle,
-  type AttrId, type GameState, type ItemId, type SkillId, type WorldEvent,
+  type AttrId, type Character, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
 import { OwnerPanel } from './LocationPanel';
@@ -586,6 +586,18 @@ function Tourneys({ state, game }: { state: GameState; game: Game }) {
   </>);
 }
 
+// congédier se confirme : un clic de trop faisait perdre la prime (playtest, C90)
+function DismissButton({ game, c }: { game: Game; c: Character }) {
+  const [ask, setAsk] = useState(false);
+  const over = !!game.state.gameOver;
+  if (!ask) return <button className="btn sm ghost" disabled={over} onClick={() => setAsk(true)}>Congédier</button>;
+  return (
+    <span className="ask-line"><span className="small">{c.mercenary ? 'Il reprendra la route, prime perdue. Congédier ?' : 'Congédier ?'}</span>
+      <button className="btn sm danger" onClick={() => { setAsk(false); game.act(s => dismissManAtArms(s, c.id)); }}>Oui</button>
+      <button className="btn sm ghost" autoFocus onClick={() => setAsk(false)}>Non</button></span>
+  );
+}
+
 function Pouvoir({ state, game }: { state: GameState; game: Game }) {
   const p = state.characters[state.playerId];
   const { act } = game;
@@ -608,7 +620,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
       <ul className="rel-list">
         {men.map(c => (
           <li key={c.id}><div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">santé {Math.round(c.health)} · combat {c.skills.combat} · {state.locations[c.locationId]?.name}</span>
-            <button className="btn sm ghost" disabled={over} onClick={() => act(s => dismissManAtArms(s, c.id))}>Congédier</button></div></li>
+            <DismissButton game={game} c={c} /></div></li>
         ))}
       </ul>
       {recruits.length > 0 && men.length < retinueCap(p, state) && (<>
