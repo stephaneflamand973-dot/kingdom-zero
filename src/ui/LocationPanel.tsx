@@ -398,7 +398,7 @@ function FoundingCard({ game }: { game: Game }) {
             <div><b>{names[k]}</b> <span className={`demand ${opportunityLabel(state, k, state.locations[p.locationId].settlementId).level}`} title={opportunityLabel(state, k, state.locations[p.locationId].settlementId).why}>demande {opportunityLabel(state, k, state.locations[p.locationId].settlementId).level}</span>
               <div className="muted small">{opportunityLabel(state, k, state.locations[p.locationId].settlementId).why}</div>
               <div className={capital < recommendedCapital(k) ? 'warn small' : 'muted small'}>Fonds conseillé : {recommendedCapital(k)} d{capital < recommendedCapital(k) ? ' — avec moins, l’affaire risque de ne pas pouvoir embaucher' : ''}</div>
-              <div className="muted small">{foundingCost(p, k)} d de travaux{foundingCost(p, k)! < (FOUNDING_COST[k] ?? 0) ? ' (prix de maître)' : ''} + {capital} d</div></div>
+              <div className="muted small">{foundingCost(p, k)} d de travaux{foundingCost(p, k)! < (FOUNDING_COST[k] ?? 0) ? ' (prix de maître)' : ''} + {capital} d = <b>{(foundingCost(p, k) ?? 0) + capital} d</b>{p.money < (foundingCost(p, k) ?? 0) + capital ? <span className="ko"> · il te manque {(foundingCost(p, k) ?? 0) + capital - p.money} d</span> : ''}</div></div>
             <button className="btn sm" disabled={!!state.gameOver || p.money < (foundingCost(p, k) ?? 0) + capital} onClick={() => act(s => found(s, k, capital))}>Fonder</button>
           </li>
         ))}
