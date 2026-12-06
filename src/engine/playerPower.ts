@@ -630,7 +630,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const before = snapshot(state, p);
   const t0 = state.time, seq0 = state.eventSeq;
   const stewardship: string[] = [];
-  let hoursWorked = 0, tourney = false;
+  let hoursWorked = 0, tourney = false, soldePaid = 0;
   state.autopilotUntil = state.time + days * MIN_PER_DAY;
   const end = state.autopilotUntil;
   stewardship.push(...autoSteward(state, p));
@@ -656,7 +656,10 @@ export function liveDays(state: GameState, days: number): ActionResult {
       const t = upcomingTourney(state, settlementIdOf(state, p.locationId));
       if (t && tourneyOpen(state, t)) { tourney = true; break; }
     }
+    const dayBefore = toDate(state.time).day;
     advanceTime(state, Math.min(60, end - state.time));
+    // la solde part à minuit : la compter pour le bilan, sinon la bourse fond sans explication (playtest C105)
+    if (toDate(state.time).day !== dayBefore) soldePaid += retinue(state, p).length * RETINUE_PAY;
     if (p.activity.kind === 'work') hoursWorked += 1;
     if (state.encounter || state.gameOver || state.pendingSuccession) break;
   }
@@ -665,6 +668,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const after = snapshot(state, p);
   const lines: string[] = [`Bourse ${before.money} → ${after.money} d.`];
   if (hoursWorked) lines.push(`${hoursWorked} h de travail${after.job ? ` (${after.job})` : ''}.`);
+  if (soldePaid) lines.push(`Solde de tes hommes d’armes : ${soldePaid} d.`);
   // le train de vie suit la bourse (playtest C75) : le dire, puisque c'est de l'argent dépensé
   if (after.life !== before.life) lines.push(`Train de vie : ${LIFESTYLES[after.life as Lifestyle].name.toLowerCase()}, à la mesure de ta bourse.`);
   else if (after.job && after.job !== before.job) lines.push(`Nouvelle place : ${after.job}.`);

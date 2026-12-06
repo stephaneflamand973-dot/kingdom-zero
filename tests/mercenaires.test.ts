@@ -2,7 +2,7 @@
 // chaque auberge loge un ou deux mercenaires à engager, même quand aucun habitant n'est libre.
 import { describe, expect, it } from 'vitest';
 import {
-  advanceTime, checkIntegrity, checksum, defaultSleep, createWorld, dismissManAtArms, hireSellsword, itemBalance, MERC_BOUNTY, MIN_PER_DAY,
+  advanceTime, checkIntegrity, checksum, defaultSleep, createWorld, dismissManAtArms, hireSellsword, itemBalance, liveDays, MERC_BOUNTY, MIN_PER_DAY,
   moneyBalance, moveTo, retinue, retinuePayWarning, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
 } from '../src/engine';
 
@@ -102,6 +102,13 @@ describe('Mercenaires de passage', () => {
     const a0 = m.relations[p.id].affinity;
     days(s, 14);
     expect(m.relations[p.id].affinity).toBe(a0);
+  });
+
+  it('« Vivre une semaine » chiffre la solde versée dans son bilan (C105)', () => {
+    const { s, p, sid } = atInn(4242);
+    expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
+    const r = liveDays(s, 7);
+    expect(r.message).toMatch(/Solde de tes hommes d’armes : (36|42) d\./);
   });
 
   it('on ne l’engage qu’à l’auberge, et pas sans la prime', () => {
