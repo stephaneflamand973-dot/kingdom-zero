@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activeIncidents, drinkAle, eat, liveDays, minutesUntilHour, moveTo, settlementIdOf, sleep, sleepOptions, toDate, wait } from '../engine';
+import { activeIncidents, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, settlementIdOf, sleep, toDate, wait } from '../engine';
 import { ActionPanel, nextStop } from './ActionPanel';
 import { sound } from './audio';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -98,8 +98,8 @@ function Game() {
       case 'k': game.quickSave(); break;
       case 'l': game.quickLoad(); break;
       case 'd': {
-        const o = sleepOptions(state).find(x => x.ok);
-        if (o) act(s => sleep(s, o.mode));
+        const mode = defaultSleep(state);
+        if (mode) act(s => sleep(s, mode));
         break;
       }
       default: return;

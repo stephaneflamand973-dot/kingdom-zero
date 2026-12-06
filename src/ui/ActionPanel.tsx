@@ -1,4 +1,4 @@
-import { formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
+import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
@@ -16,7 +16,7 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
   const over = !!state.gameOver;
   const food = qty(p.inventory, 'bread') + qty(p.inventory, 'grain');
   const stop = nextStop(d.hour);
-  const firstSleep = sleepOptions(state).find(o => o.ok)?.mode;
+  const firstSleep = defaultSleep(state);
   const goal = showGuide ? goals(state).find(g => !g.done) : undefined;
   return (
     <section className="panel action-panel" id="actions" aria-label="Récit et actions">

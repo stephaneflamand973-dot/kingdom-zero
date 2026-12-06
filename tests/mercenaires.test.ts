@@ -2,7 +2,7 @@
 // chaque auberge loge un ou deux mercenaires à engager, même quand aucun habitant n'est libre.
 import { describe, expect, it } from 'vitest';
 import {
-  advanceTime, checkIntegrity, checksum, createWorld, dismissManAtArms, hireSellsword, itemBalance, MERC_BOUNTY, MIN_PER_DAY,
+  advanceTime, checkIntegrity, checksum, defaultSleep, createWorld, dismissManAtArms, hireSellsword, itemBalance, MERC_BOUNTY, MIN_PER_DAY,
   moneyBalance, moveTo, retinue, retinuePayWarning, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
 } from '../src/engine';
 
@@ -68,6 +68,18 @@ describe('Mercenaires de passage', () => {
     expect(moveTo(s, dest.id).ok).toBe(true);
     expect(m.locationId).toBe(p.locationId);
     expect(checkIntegrity(s)).toEqual([]);
+  });
+
+  it('à court d’argent, la touche D ne loue pas un lit qui coûterait la solde de la nuit (C99)', () => {
+    const { s, p, sid } = atInn(4242);
+    expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
+    p.lifestyleChosen = true; p.lifestyle = 'frugal';
+    s.characters[Object.keys(s.characters).find(id => id !== p.id && s.characters[id].alive)!].money += p.money - 23; p.money = 23;
+    expect(defaultSleep(s)).toBe('rough'); // 23 − 12 = 11 d < deux nuits de solde (12 d)
+    p.money = 24;
+    expect(defaultSleep(s)).toBe('inn');
+    p.money = 60;
+    expect(defaultSleep(s)).toBe('inn');
   });
 
   it('on ne l’engage qu’à l’auberge, et pas sans la prime', () => {

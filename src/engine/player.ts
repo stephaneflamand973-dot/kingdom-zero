@@ -6,7 +6,8 @@
 import { advanceTime, eatFood, finish, guard, pickFood, travelEncounter } from './kernel';
 import { ITEMS, MIN_SKILL_FOR_DAYWORK, RECIPES, WORK_SKILL, SKILL_NAMES } from './data';
 import { attemptTheft } from './crime';
-import { followsCaptain, retinue } from './warband';
+import { followsCaptain, retinue, RETINUE_PAY } from './warband';
+import { lifestyleCost } from './gear';
 import { outputCap, P, priceForCharacter, recordPrices, trade, tradeRefusal, transferItem, transferMoney } from './economy';
 import { learnEvent, logEvent } from './events';
 import { fem, greeting, refusalText } from './narrative';
@@ -221,6 +222,17 @@ export function drinkAle(state: GameState): ActionResult {
 
 export type SleepMode = 'home' | 'inn' | 'barn' | 'rough';
 export const INN_BED_PRICE = 12;
+
+/** Le couchage de la touche D : le premier possible, sauf un lit payant qui entamerait ce que coûte la nuit
+ *  (train de vie, solde des hommes d'armes, cette nuit et la suivante) : un joueur à 23 d payait 12 d et perdait son mercenaire (playtest C99). */
+export function defaultSleep(state: GameState): SleepMode | undefined {
+  const p = player(state);
+  const opts = sleepOptions(state).filter(o => o.ok);
+  const nightly = lifestyleCost(p) + retinue(state, p).length * RETINUE_PAY;
+  // garder de quoi payer cette nuit et la suivante : sans quoi les hommes partent dès le lendemain soir
+  const pick = opts.find(o => o.mode !== 'inn' || p.money - INN_BED_PRICE >= 2 * nightly);
+  return (pick ?? opts[0])?.mode;
+}
 
 export function sleepOptions(state: GameState): { mode: SleepMode; label: string; ok: boolean; reason?: string }[] {
   const p = player(state);
