@@ -294,3 +294,20 @@ describe('Racheter une affaire : inconnue ou suspecte (C112)', () => {
     expect(purchaseOffer(s, b, p).reason).toMatch(/se méfie de toi/);
   });
 });
+
+describe('Étiquettes de réputation au féminin (C113)', () => {
+  it('« Voleuse » et non « Voleur » pour une joueuse', async () => {
+    const { reputationTags, logEvent } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.sex = 'F';
+    const w = Object.values(s.characters).find(c => !c.isPlayer && c.alive)!;
+    logEvent(s, { type: 'theft_caught', actorId: p.id, importance: 3, text: 'vol', witnesses: [w.id] });
+    expect(reputationTags(s, p.id).map(t => t.tag)).toContain('Voleuse');
+  });
+  it('« Ce que Perrine pense de toi : Rivale »', async () => {
+    const { relationLabel } = await import('../src/engine');
+    expect(relationLabel({ affinity: -40, trust: 0, lastInteraction: 0 }, 'F')).toBe('Rivale');
+    expect(relationLabel({ affinity: -40, trust: 0, lastInteraction: 0 }, 'M')).toBe('Rival');
+  });
+});

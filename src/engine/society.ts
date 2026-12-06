@@ -186,15 +186,15 @@ export function serveFestivalAle(state: GameState, c: Character, tavern: Busines
 
 // ── Réputation par catégories ───────────────────────────────
 
-const TAGS: { tag: string; good: boolean; match: (e: WorldEvent, id: string) => boolean }[] = [
-  { tag: 'Voleur', good: false, match: (e, id) => e.type === 'theft_caught' && e.actorId === id },
-  { tag: 'Mauvais payeur', good: false, match: (e, id) => e.type === 'default' && e.actorId === id },
-  { tag: 'Querelleur', good: false, match: (e, id) => (e.type === 'insult' || e.type === 'argument') && e.actorId === id },
-  { tag: 'Calomnié', good: false, match: (e, id) => e.type === 'slander' && e.targetId === id },
+const TAGS: { tag: string; fem?: string; good: boolean; match: (e: WorldEvent, id: string) => boolean }[] = [
+  { tag: 'Voleur', fem: 'Voleuse', good: false, match: (e, id) => e.type === 'theft_caught' && e.actorId === id },
+  { tag: 'Mauvais payeur', fem: 'Mauvaise payeuse', good: false, match: (e, id) => e.type === 'default' && e.actorId === id },
+  { tag: 'Querelleur', fem: 'Querelleuse', good: false, match: (e, id) => (e.type === 'insult' || e.type === 'argument') && e.actorId === id },
+  { tag: 'Calomnié', fem: 'Calomniée', good: false, match: (e, id) => e.type === 'slander' && e.targetId === id },
   { tag: 'Parole non tenue', good: false, match: (e, id) => e.type === 'order_failed' && e.actorId === id },
-  { tag: 'Généreux', good: true, match: (e, id) => (e.type === 'gift' || e.type === 'help') && e.actorId === id },
-  { tag: 'Bon payeur', good: true, match: (e, id) => e.type === 'loan_repaid' && e.actorId === id },
-  { tag: 'Travailleur', good: true, match: (e, id) => (e.type === 'work_praise' || e.type === 'order_done') && e.actorId === id },
+  { tag: 'Généreux', fem: 'Généreuse', good: true, match: (e, id) => (e.type === 'gift' || e.type === 'help') && e.actorId === id },
+  { tag: 'Bon payeur', fem: 'Bonne payeuse', good: true, match: (e, id) => e.type === 'loan_repaid' && e.actorId === id },
+  { tag: 'Travailleur', fem: 'Travailleuse', good: true, match: (e, id) => (e.type === 'work_praise' || e.type === 'order_done') && e.actorId === id },
 ];
 
 /** Ce que les habitants savent de quelqu'un, par catégorie (nombre de personnes au courant). */
@@ -206,7 +206,8 @@ export function reputationTags(state: GameState, targetId: string): { tag: strin
     for (const c of people) {
       if (c.knownEvents.some(id => { const e = getEvent(state, id); return !!e && t.match(e, targetId); })) known++;
     }
-    if (known) out.push({ tag: t.tag, good: t.good, known });
+    // playtest C113 : « Voleuse · 15 » pour une joueuse
+    if (known) out.push({ tag: state.characters[targetId]?.sex === 'F' && t.fem ? t.fem : t.tag, good: t.good, known });
   }
   return out.sort((a, b) => b.known - a.known);
 }

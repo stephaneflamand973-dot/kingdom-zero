@@ -26,15 +26,17 @@ export function modifyRelation(state: GameState, fromId: string, toId: string, d
   return r;
 }
 
-export function relationLabel(r: Relation): string {
+export function relationLabel(r: Relation, sex?: 'M' | 'F'): string {
+  // accordé à la personne qui juge (playtest C113 : « Perrine pense de toi : Rival »)
+  const e = sex === 'F' ? 'e' : '';
   const a = r.affinity;
-  if (a >= 60) return 'Ami proche';
-  if (a >= 30) return 'Ami';
-  if (a >= 10) return 'Cordial';
+  if (a >= 60) return `Ami${e} proche`;
+  if (a >= 30) return `Ami${e}`;
+  if (a >= 10) return `Cordial${e}`;
   if (a > -10) return 'Neutre';
-  if (a > -30) return 'Méfiant';
-  if (a > -60) return 'Rival';
-  return 'Ennemi';
+  if (a > -30) return `Méfiant${e}`;
+  if (a > -60) return `Rival${e}`;
+  return `Ennemi${e}`;
 }
 
 /** Compatibilité de tempérament entre deux personnes (-1..1). */

@@ -360,7 +360,7 @@ function Rel({ state, onTalk }: { state: GameState; onTalk: (id: string) => void
           <li key={c.id}>
             <div className="rel-row-head">
               <button className="link" onClick={() => c.locationId === p.locationId && onTalk(c.id)} disabled={c.locationId !== p.locationId} title={c.locationId === p.locationId ? 'Parler' : `Se trouve à ${state.locations[c.locationId].name}`}>{fullName(c)}</button>
-              <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r)}</span>
+              <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r, c.sex)}</span>
             </div>
             <div className="mini-bars"><span>Aff. <b className={r.affinity < 0 ? 'ko' : 'ok'}>{r.affinity}</b></span><span>Conf. <b className={r.trust < 0 ? 'ko' : 'ok'}>{r.trust}</b></span><span className="muted">{professionName(c)}</span></div>
           </li>

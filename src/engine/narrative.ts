@@ -34,7 +34,7 @@ export function refusalText(state: GameState, owner: Character, verb = 'commerce
   const base = `${fullName(owner)} refuse de ${verb}.`;
   if (why) return fem(owner, `${base} ${why}.`);
   if (r.trust <= -35) return fem(owner, `${base} Il ne te fait pas confiance (confiance ${r.trust}).`);
-  return fem(owner, `${base} Il ne te supporte pas (${relationLabel(r).toLowerCase()}).`);
+  return fem(owner, `${base} Il ne te supporte pas (${relationLabel(r, owner.sex).toLowerCase()}).`);
 }
 
 export function greeting(state: GameState, npc: Character): string {

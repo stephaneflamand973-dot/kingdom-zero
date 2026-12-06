@@ -52,7 +52,7 @@ export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: strin
                     <div className="person-meta">{professionName(c)} · {c.age} ans · {moodOf(c)}</div>
                     <div className="person-act"><i style={{ background: ACTIVITY_COLOR[c.activity.kind] }} />{c.activity.note}</div>
                   </div>
-                  <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r)}</span>
+                  <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r, c.sex)}</span>
                 </button>
               );
             })}

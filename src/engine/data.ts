@@ -62,6 +62,12 @@ export const TRAIT_NAMES: Record<TraitId, string> = {
   colerique: 'Colérique', sociable: 'Sociable', timide: 'Timide', honnete: 'Honnête',
   malhonnete: 'Malhonnête', ambitieux: 'Ambitieux', rancunier: 'Rancunier', loyal: 'Loyal', bavard: 'Bavard', prudent: 'Prudent',
 };
+/** Les traits au féminin (playtest C113 : « Généreux », « Rancunier » pour une boulangère). */
+export const TRAIT_NAMES_F: Record<TraitId, string> = {
+  travailleur: 'Travailleuse', paresseux: 'Paresseuse', avare: 'Avare', genereux: 'Généreuse',
+  colerique: 'Colérique', sociable: 'Sociable', timide: 'Timide', honnete: 'Honnête',
+  malhonnete: 'Malhonnête', ambitieux: 'Ambitieuse', rancunier: 'Rancunière', loyal: 'Loyale', bavard: 'Bavarde', prudent: 'Prudente',
+};
 export const PROFESSION_NAMES: Record<ProfessionId, string> = {
   fermier: 'Fermier', bucheron: 'Bûcheron', mineur: 'Mineur', boulanger: 'Boulanger',
   aubergiste: 'Aubergiste', forgeron: 'Forgeron', marchand: 'Marchand', garde: 'Garde',

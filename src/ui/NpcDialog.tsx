@@ -4,7 +4,7 @@ import {
   acceptQuest, completeQuest, declineQuest, offerFrom, questActionsWith,
   court, kin, proposeMarriage, houseLedBy, petition, orgsOf, wantedFor, type PetitionKind,
   activeLoans, ambitionLabel, askLoan, businessInTrouble, canTalk, employerOf, fullName, getRelation, greeting, lendMoney, loanTerms,
-  moodOf, ownedBusinesses, professionName, qty, relationLabel, talk, TRAIT_NAMES, type TalkKind,
+  moodOf, ownedBusinesses, professionName, qty, relationLabel, talk, TRAIT_NAMES, TRAIT_NAMES_F, type TalkKind,
 } from '../engine';
 import { Crest } from './icons';
 import { useModal } from './a11y';
@@ -56,14 +56,14 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
           <div>
             <h2>{fullName(n)}</h2>
             <div className="muted">{professionName(n)}{owned.length ? ` · propriétaire de ${owned.map(b => b.name).join(', ')}` : job ? ` · ${job.name}` : ''} · {n.age} ans</div>
-            <div className="traits">{n.traits.map(t => <span key={t} className="trait">{TRAIT_NAMES[t]}</span>)}<span className="trait mood">{moodOf(n)}</span></div>
+            <div className="traits">{n.traits.map(t => <span key={t} className="trait">{(n.sex === 'F' ? TRAIT_NAMES_F : TRAIT_NAMES)[t]}</span>)}<span className="trait mood">{moodOf(n)}</span></div>
           </div>
         </div>
         {/* le résultat prend la place du salut, dans un bandeau collé en haut de la fenêtre : on le voit où qu'on
             soit dans la liste (C38) sans que la fenêtre défile ni que les boutons bougent sous le doigt (playtest C49) */}
         <p className={`greeting${last ? ' said' : ''}`} role="status">{last ?? `« ${greeting(state, n)} »`}</p>
         <div className="rel-box">
-          <div className="rel-title">Ce que {n.firstName} pense de toi : <strong>{relationLabel(r)}</strong></div>
+          <div className="rel-title">Ce que {n.firstName} pense de toi : <strong>{relationLabel(r, n.sex)}</strong></div>
           <Bar v={r.affinity} label="Affinité" />
           <Bar v={r.trust} label="Confiance" />
           {(iOwe > 0 || theyOwe > 0) && <div className="debt-line">{iOwe > 0 && <span>Tu lui dois <b>{iOwe} d</b></span>}{theyOwe > 0 && <span>{n.firstName} te doit <b>{theyOwe} d</b></span>}</div>}
