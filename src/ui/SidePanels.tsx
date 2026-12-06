@@ -139,6 +139,17 @@ function Inv({ game }: { game: Game }) {
   );
 }
 
+// démissionner se confirme aussi depuis Affaires, comme sur la carte de l'atelier (playtest C3, puis C97)
+function QuitButton({ game }: { game: Game }) {
+  const [ask, setAsk] = useState(false);
+  if (!ask) return <button className="btn sm ghost" disabled={!!game.state.gameOver} onClick={() => setAsk(true)}>Démissionner</button>;
+  return (
+    <span className="slot-btns"><span className="small">Quitter ta place ?</span>
+      <button className="btn sm danger" onClick={() => { setAsk(false); game.act(quitJob); }}>Oui</button>
+      <button className="btn sm ghost" autoFocus onClick={() => setAsk(false)}>Non</button></span>
+  );
+}
+
 function Affaires({ game }: { game: Game }) {
   const { state, act } = game;
   const p = state.characters[state.playerId];
@@ -157,7 +168,7 @@ function Affaires({ game }: { game: Game }) {
       {k ? (<>
         <div className="card-line">
           <div><b>{state.businesses[k.businessId].name}</b> · {k.wage} d/h<div className="muted small">{k.hoursThisWeek} h sur {k.hoursPerWeek} h exigées cette semaine · {k.goodWeeks} semaine{k.goodWeeks > 1 ? 's' : ''} satisfaisante{k.goodWeeks > 1 ? 's' : ''}{k.strikes ? ` · ${k.strikes} avertissement` : ''}</div>{k.noticeDay !== undefined && day - k.noticeDay <= 10 && <div className="ko small">Préavis : les réserves débordent, renvoi possible {day - k.noticeDay >= 3 ? 'dès maintenant' : `dans ${k.noticeDay + 3 - day} j`}.</div>}</div>
-          <button className="btn sm ghost" disabled={over} onClick={() => act(quitJob)}>Démissionner</button>
+          <QuitButton game={game} />
         </div>
         <Carriere game={game} />
       </>) : <p className="muted small">Aucune place. Entre en apprentissage dans un atelier (aucune expérience exigée), ou travaille à la journée puis demande une place à un patron qui te connaît.</p>}

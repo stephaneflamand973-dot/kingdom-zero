@@ -353,6 +353,7 @@ h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color:
 @media (max-width: 760px) {
   .encounter .fighters { grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
   .encounter .fighter:first-child { grid-column: 1 / -1; }
+  .encounter .fighter:nth-child(2):last-child { grid-column: 1 / -1; } /* duel : l'adversaire seul prend toute la largeur (C98) */
   .encounter .fighter { gap: 6px; padding: 4px 6px; }
   .encounter .fighter svg { width: 26px; height: 26px; }
   .encounter .combat-log { height: 84px; }
