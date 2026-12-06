@@ -252,7 +252,7 @@ export function encounterAction(state: GameState, choice0: EncounterChoice): Act
         for (const f of foes) modifyRelation(state, f.id, p.id, -30, -30);
         state.encounter = undefined;
         logEvent(state, { type: 'arrest', actorId: p.id, importance: 3, locationId: p.locationId, text: `${fullName(p)} se débat et met les gardes en déroute.`, witnesses: e.enemies.slice() });
-        return ok(`Tu mets les gardes en déroute et prends la fuite. ${log.join(' ')} Tu es plus recherché que jamais.`, 0);
+        return ok(`Tu mets les gardes en déroute et prends la fuite. ${log.join(' ')} Tu es plus recherché${p.sex === 'F' ? 'e' : ''} que jamais.`, 0);
       }
       return checkPlayerDown(state, log.join(' '), true);
     }

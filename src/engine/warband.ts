@@ -78,7 +78,7 @@ export function gangRaid(state: GameState): ActionResult {
   const g = gangOf(state, p);
   if (!g) return no('Tu n’appartiens à aucune bande.');
   if (settlementIdOf(state, p.locationId) !== g.seatId) return no(`La bande opère depuis ${state.settlements[g.seatId]?.name ?? 'son repaire'} : rejoins-la là-bas.`);
-  if (p.needs.energy < 25) return no('Tu es trop épuisé pour une nuit à l’affût.');
+  if (p.needs.energy < 25) return no(`Tu es trop épuisé${p.sex === 'F' ? 'e' : ''} pour une nuit à l’affût.`);
   const mates = freeMembers(state, g).slice(0, 2);
   if (!mates.length) return no('Aucun compagnon n’est libre pour t’accompagner.');
   const HOURS = 6;
@@ -463,7 +463,7 @@ export function challengeGangLeader(state: GameState): ActionResult {
   }
   modifyRelation(state, chief.id, p.id, -15, -15);
   for (const id of g.members) if (id !== p.id && id !== chief.id) modifyRelation(state, id, p.id, -4, -4);
-  return ok(`${chief.firstName} a le dessus. Tu restes dans la bande, humilié. Santé : ${Math.round(p.health)}.`, 30);
+  return ok(`${chief.firstName} a le dessus. Tu restes dans la bande, humilié${p.sex === 'F' ? 'e' : ''}. Santé : ${Math.round(p.health)}.`, 30);
 }
 
 export const HOUSE_FOUNDING = 400;

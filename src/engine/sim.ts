@@ -276,7 +276,7 @@ export function dayTick(state: GameState): void {
     if (chance(state, p)) {
       c.sick = randInt(state, 18, 60);
       logEvent(state, { type: 'sickness', actorId: c.id, importance: c.isPlayer ? 3 : 2, locationId: c.locationId,
-        text: c.isPlayer ? 'Tu te réveilles fiévreux : tu es tombé malade.' : `${fullName(c)} est tombé malade.`,
+        text: c.isPlayer ? `Tu te réveilles fiévreu${c.sex === 'F' ? 'se' : 'x'} : tu es tombé${c.sex === 'F' ? 'e' : ''} malade.` : `${fullName(c)} est tombé${c.sex === 'F' ? 'e' : ''} malade.`,
         witnesses: [] });
     }
     // Grand âge

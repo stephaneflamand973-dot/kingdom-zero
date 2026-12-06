@@ -30,7 +30,7 @@ const CHOICES: Record<'bandits' | 'arrest' | 'duel', Choice[]> = {
   ],
   duel: [
     ...STANCE_CHOICES.map(x => ({ ...x, danger: false })),
-    { c: 'surrender', label: 'Céder l’assaut', hint: 'tu es éliminé', danger: true },
+    { c: 'surrender', label: 'Céder l’assaut', hint: 'tu perds l’assaut', danger: true },
   ],
 };
 

@@ -311,3 +311,18 @@ describe('Étiquettes de réputation au féminin (C113)', () => {
     expect(relationLabel({ affinity: -40, trust: 0, lastInteraction: 0 }, 'M')).toBe('Rival');
   });
 });
+
+describe('Messages au joueur accordés (C114)', () => {
+  it('« Tu es trop fatiguée », « trop épuisée »', async () => {
+    const { train, forage } = await import('../src/engine');
+    const s = createWorld(1234);
+    const p = s.characters[s.playerId];
+    p.sex = 'F'; p.needs.energy = 5;
+    expect(train(s).message).toMatch(/trop fatiguée/);
+    const wood = Object.values(s.locations).find(l => l.kind === 'woodlot')!;
+    p.locationId = wood.id;
+    expect(forage(s, 2).message).toMatch(/trop épuisée/);
+    p.sex = 'M'; p.locationId = s.settlements[Object.keys(s.settlements)[0]].squareId;
+    expect(train(s).message).toMatch(/trop fatigué pour/);
+  });
+});

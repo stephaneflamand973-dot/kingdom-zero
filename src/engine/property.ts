@@ -9,7 +9,7 @@ import { modifyRelation } from './social';
 import { toDate } from './time';
 import { carryCapacity, weightOf } from './trade';
 import type { ActionResult, Character, GameState, ItemId, Property } from './types';
-import { addItem, fullName, player, qty, settlementOf } from './util';
+import { addItem, de, fullName, player, qty, settlementOf } from './util';
 
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
 
@@ -130,7 +130,7 @@ export function collectRents(state: GameState): void {
     if (owner) modifyRelation(state, owner.id, t.id, -8, -15);
     logEvent(state, {
       type: 'eviction', actorId: owner?.id, targetId: t.id, locationId: pr.locationId, importance: 2,
-      text: `${fullName(t)} est expulsé de ${pr.name} faute d'avoir payé son loyer ; le contenu de son coffre est saisi.`,
+      text: `${fullName(t)} est expulsé${t.sex === 'F' ? 'e' : ''} ${de(pr.name)} faute d'avoir payé son loyer ; le contenu de son coffre est saisi.`,
       witnesses: owner ? [owner.id] : [],
     });
   }

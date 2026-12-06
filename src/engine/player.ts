@@ -79,19 +79,19 @@ export function canWork(state: GameState, b: Business, p: Character): WorkCheck 
   if (k && k.businessId === b.id) {
     if (!isOpen(b, d.hour)) return { ok: false, reason: `${b.name} est fermé (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage: k.wage, maxHours };
     if (maxHours <= 0) return { ok: false, reason: p.hoursWorkedToday >= 10 ? "Tu as assez travaillé aujourd'hui." : 'La journée de travail touche à sa fin.', wage: k.wage, maxHours };
-    if (p.needs.energy < 15) return { ok: false, reason: 'Tu es trop épuisé pour travailler.', wage: k.wage, maxHours };
+    if (p.needs.energy < 15) return { ok: false, reason: `Tu es trop épuisé${p.sex === 'F' ? 'e' : ''} pour travailler.`, wage: k.wage, maxHours };
     return { ok: true, wage: k.wage, maxHours };
   }
   if (b.ownerId === p.id) {
     // Travailler dans sa propre affaire : sans salaire, mais le travail produit
     if (!isOpen(b, d.hour)) return { ok: false, reason: `${b.name} est fermé (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage: 0, maxHours };
-    if (maxHours <= 0 || p.needs.energy < 15) return { ok: false, reason: p.needs.energy < 15 ? 'Tu es trop épuisé pour travailler.' : "Assez travaillé pour aujourd'hui.", wage: 0, maxHours };
+    if (maxHours <= 0 || p.needs.energy < 15) return { ok: false, reason: p.needs.energy < 15 ? `Tu es trop épuisé${p.sex === 'F' ? 'e' : ''} pour travailler.` : "Assez travaillé pour aujourd'hui.", wage: 0, maxHours };
     if (b.kind === 'market') return { ok: false, reason: 'Un comptoir ne demande pas de main-d’œuvre.', wage: 0, maxHours };
     return { ok: true, wage: 0, maxHours };
   }
   if (!isOpen(b, d.hour)) return { ok: false, reason: `${b.name} est fermé (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage, maxHours };
   if (maxHours <= 0) return { ok: false, reason: p.hoursWorkedToday >= 10 ? "Tu as assez travaillé aujourd'hui." : 'La journée de travail touche à sa fin.', wage, maxHours };
-  if (p.needs.energy < 15) return { ok: false, reason: 'Tu es trop épuisé pour travailler.', wage, maxHours };
+  if (p.needs.energy < 15) return { ok: false, reason: `Tu es trop épuisé${p.sex === 'F' ? 'e' : ''} pour travailler.`, wage, maxHours };
   if (b.kind === 'market') return { ok: false, reason: `${owner ? fullName(owner) : 'Le marchand'} ne prend pas de commis.`, wage, maxHours };
   const skill = WORK_SKILL[b.kind];
   if (p.skills[skill] < MIN_SKILL_FOR_DAYWORK[b.kind]) {
@@ -322,7 +322,7 @@ export function train(state: GameState, skill: SkillId = 'combat'): ActionResult
   if (!def.kinds.includes(state.locations[p.locationId].kind)) {
     return no(skill === 'combat' ? "On s'entraîne aux armes sur la place centrale." : `${SKILL_NAMES[skill]} : cela s'exerce ${def.kinds.map(k => KIND_PLACE[k] ?? k).join(' ou ')}.`);
   }
-  if (p.needs.energy < 20) return no('Tu es trop fatigué pour t’entraîner.');
+  if (p.needs.energy < 20) return no(`Tu es trop fatigué${p.sex === 'F' ? 'e' : ''} pour t’entraîner.`);
   if (p.skills[skill] >= 100) return no(`Tu as atteint la maîtrise complète en ${SKILL_NAMES[skill]} (100).`);
   const before = p.skills[skill];
   p.activity = { kind: 'train', locationId: p.locationId, since: state.time, note: def.note };
@@ -339,7 +339,7 @@ export function forage(state: GameState, hours: number, item: 'wood' | 'grain' =
   if (state.locations[p.locationId].kind !== 'woodlot') return no(item === 'wood' ? 'Le bois mort se ramasse au Bois de la Combe.' : 'Racines et baies se cherchent en forêt.');
   const d = toDate(state.time);
   if (d.hour < 6 || d.hour >= 20) return no('Il fait trop sombre pour ramasser du bois.');
-  if (p.needs.energy < 15) return no('Tu es trop épuisé.');
+  if (p.needs.energy < 15) return no(`Tu es trop épuisé${p.sex === 'F' ? 'e' : ''}.`);
   const h = Math.max(1, Math.min(Math.floor(hours), 20 - d.hour));
   const before = qty(p.inventory, item);
   p.activity = { kind: 'forage', locationId: p.locationId, since: state.time, note: item === 'wood' ? 'Ramasse du bois mort' : 'Cherche racines et baies', item };
