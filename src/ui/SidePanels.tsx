@@ -425,7 +425,13 @@ function Spark({ values }: { values: number[] }) {
 
 function Monde({ state }: { state: GameState }) {
   const p = state.characters[state.playerId];
-  const [view, setView] = useState<'habitants' | 'economie' | 'prix'>('habitants');
+  // la sous-vue survit au rechargement, comme l'onglet (playtest C116) ; sans effet si le stockage est refusé
+  type WorldView = 'habitants' | 'economie' | 'prix';
+  const [view, setViewRaw] = useState<WorldView>(() => {
+    try { const v = localStorage.getItem('kz-monde'); if (v === 'habitants' || v === 'economie' || v === 'prix') return v; } catch { /* stockage indisponible */ }
+    return 'habitants';
+  });
+  const setView = (v: WorldView) => { setViewRaw(v); try { localStorage.setItem('kz-monde', v); } catch { /* ignoré */ } };
   const [sid, setSid] = useState<string>(state.settlements[settlementIdOf(state, p.locationId)] ? settlementIdOf(state, p.locationId) : state.settlementOrder[0]);
   const st = state.settlements[sid];
   const pop = residents(state, sid);
