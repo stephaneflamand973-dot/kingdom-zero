@@ -345,3 +345,12 @@ describe('Le lit le plus proche quand on ne peut dormir que dehors (C115)', () =
     expect(nearbyBed(s)).toBeUndefined();
   });
 });
+
+describe('Noms de lieux sur deux lignes sur téléphone (C117)', () => {
+  it('coupe au blanc le plus proche du milieu, laisse les noms courts', async () => {
+    const { splitLabel } = await import('../src/ui/VillageMap');
+    expect(splitLabel('Fournil de Perrine')).toEqual(['Fournil de', 'Perrine']);
+    expect(splitLabel('Rue des Tisserands')).toEqual(['Rue des', 'Tisserands']);
+    expect(splitLabel('Saulaie')).toEqual(['Saulaie']);
+  });
+});

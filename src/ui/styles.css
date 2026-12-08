@@ -118,6 +118,7 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .loc.here .loc-disc { fill: #fff3d6; }
 .loc.here .loc-ring { stroke: #a8322d; stroke-width: 3; }
 .loc-glyph { color: #4a3420; }
+.loc-label.label-two { display: none; }
 .loc-label { font-family: var(--display); font-size: 15px; font-weight: 700; fill: #3b2a18; paint-order: stroke; stroke: #f0e2c0; stroke-width: 4px; }
 .player-pin { animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translate(0px, -34px); } }
@@ -572,6 +573,8 @@ details[open] > summary.sub::before { content: '▾'; }
    les noms tombaient à 5 px. On grossit l'essentiel et on retire ce qui ne se lirait pas. */
 @media (max-width: 760px) {
   .village-map .loc-label { font-size: 19px; stroke-width: 5px; }
+  .village-map .loc-label.label-one { display: none; }
+  .village-map .loc-label.label-two { display: inline; }
   .village-map.region .loc-label { font-size: 30px; }
   .village-map .settle-sub { font-size: 22px; transform: translateY(10px); }
   .village-map .house-sub, .village-map .road-label { display: none; }

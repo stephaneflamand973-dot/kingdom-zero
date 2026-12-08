@@ -208,10 +208,16 @@ function LocalMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (
           </g>;
         })()}
         {/* les noms par-dessus disques et pion : l'épingle de la Place cachait la fin de « Sanglier Gris » (playtest C54) */}
-        {locs.map(loc => (
-          <text key={`n-${loc.id}`} x={loc.x} y={loc.y + 48} textAnchor="middle" className="loc-label" aria-hidden="true"
-            onClick={() => (p.locationId === loc.id ? onSelect(loc.id) : onTravel(loc.id))}>{loc.name}</text>
-        ))}
+        {locs.map(loc => {
+          const go = () => (p.locationId === loc.id ? onSelect(loc.id) : onTravel(loc.id));
+          const lines = splitLabel(loc.name);
+          return <g key={`n-${loc.id}`}>
+            <text x={loc.x} y={loc.y + 48} textAnchor="middle" className="loc-label label-one" aria-hidden="true" onClick={go}>{loc.name}</text>
+            {/* sur téléphone, les noms grossis (C25) se chevauchaient (« Fournil de Perrine » / « Rue des Tisserands ») : deux lignes (playtest C117) */}
+            <text x={loc.x} y={loc.y + 46} textAnchor="middle" className="loc-label label-two" aria-hidden="true" onClick={go}>
+              {lines.map((l, i) => <tspan key={i} x={loc.x} dy={i ? '1.05em' : 0}>{l}</tspan>)}</text>
+          </g>;
+        })}
         <g transform="translate(940 580)" opacity="0.7">
           <circle r="26" fill="none" stroke="#6b5434" strokeWidth="1.5" />
           <path d="M0 -24 L5 0 L0 24 L-5 0 Z" fill="#6b5434" /><path d="M-24 0 L0 -5 L24 0 L0 5 Z" fill="#8a6d45" />
@@ -342,4 +348,13 @@ function RegionMap({ state, onTravel }: { state: GameState; onTravel: (squareId:
       <text x="30" y="40" className="map-title">La région</text>
     </svg>
   );
+}
+
+/** « Fournil de Perrine » → « Fournil » / « de Perrine » : coupe un nom long au blanc le plus proche du milieu. */
+export function splitLabel(name: string): string[] {
+  if (name.length <= 12 || !name.includes(' ')) return [name];
+  const mid = name.length / 2;
+  let best = -1;
+  for (let i = 0; i < name.length; i++) if (name[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return [name.slice(0, best), name.slice(best + 1)];
 }
