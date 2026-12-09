@@ -579,6 +579,8 @@ details[open] > summary.sub::before { content: '▾'; }
   .village-map .settle-sub { font-size: 22px; transform: translateY(10px); }
   .village-map .house-sub, .village-map .road-label { display: none; }
   .village-map .map-title { font-size: 44px; }
+  /* le sélecteur flottait sur la carte et cachait la Maison de l'Intendant : il passe au-dessus (playtest C118) */
+  .map-switch { position: static; width: max-content; margin: 0 0 6px auto; }
 }
 
 /* Playtest C24 : sur téléphone, trois notifications couvraient 40 % de l'écran après « Vivre une saison ».
