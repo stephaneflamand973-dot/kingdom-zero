@@ -4,7 +4,7 @@ import {
   garrison, garrisonCap, soldierRecruits, raiseSoldier, dismissSoldier, SOLDIER_PAY,
   houseOfPlayer, HOUSE_FOUNDING, foundHouse, houseTreasury, warTargets, declareWar, challengeGangLeader, activeWar,
   gangOf, retinue, retinueCap, recruitsHere, recruitsInTown, hireManAtArms, dismissManAtArms, gangRaid, leaveGang, RETINUE_BOUNTY, RETINUE_PAY,
-  designateHeir, heirOptions, tryForChild, PERKS, fighterOf, GEAR, LIFESTYLES, lifestyleOf, lifestyleCost, AUTO_LIFE, setLifestyle, type Lifestyle,
+  designateHeir, heirOptions, tryForChild, PERKS, perkText, fighterOf, GEAR, LIFESTYLES, lifestyleOf, lifestyleCost, AUTO_LIFE, setLifestyle, type Lifestyle,
   acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
   activeIncidents, moveTo, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
@@ -66,7 +66,7 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
     <div className="perso">
       <div className="perso-head">
         <div><h3>{fullName(p)}</h3><div className="muted">{p.age} ans · {professionName(p)} · {moodOf(p)}</div>
-          {(p.perks ?? []).length > 0 && <div className="traits">{p.perks!.map(id => { const d = PERKS.find(x => x.id === id); return <span key={id} className="trait" title={d?.description}>{d?.name}</span>; })}</div>}</div>
+          {(p.perks ?? []).length > 0 && <div className="traits">{p.perks!.map(id => { const d = PERKS.find(x => x.id === id); const t = d && perkText(d, p.sex); return <span key={id} className="trait" title={t?.description}>{t?.name}</span>; })}</div>}</div>
         <div className="rep"><div className="tb-sub">Réputation</div><strong>{reputationLabel(rep.score, rep.known, p.sex)}</strong><div className="muted small">{rep.known > 1 ? `${rep.known} personnes te connaissent` : rep.known === 1 ? '1 personne te connaît' : 'Personne ne te connaît encore'}</div></div>
       </div>
       <p className="goal">🎯 {GOALS[p.goal.kind]}{p.title ? ` · ${p.title === 'ecuyer' ? 'Écuyer' : 'Conseiller'}` : ''}</p>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PERKS, type PerkId } from '../engine';
+import { PERKS, perkText, type PerkId } from '../engine';
 import { useModal } from './a11y';
 import type { Game } from './useGame';
 
@@ -48,10 +48,11 @@ export function CharacterCreation({ game, canCancel, onLoad }: { game: Game; can
         <ul className="perk-list">
           {PERKS.map(pk => {
             const on = perks.includes(pk.id);
+            const t = perkText(pk, sex);
             return (
               <li key={pk.id}>
                 <button className={`perk ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggle(pk.id)}>
-                  <b>{pk.name}</b><span>{pk.description}</span>
+                  <b>{t.name}</b><span>{t.description}</span>
                 </button>
               </li>
             );

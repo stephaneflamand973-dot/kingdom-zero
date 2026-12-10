@@ -354,3 +354,18 @@ describe('Noms de lieux sur deux lignes sur téléphone (C117)', () => {
     expect(splitLabel('Saulaie')).toEqual(['Saulaie']);
   });
 });
+
+describe('C119 : atouts de départ accordés au sexe du personnage', () => {
+  it('une femme lit « Fille d’artisan », « Née sous une bonne étoile », « à elle »', async () => {
+    const { PERKS, perkText } = await import('../src/engine');
+    const f = PERKS.map(p => perkText(p, 'F'));
+    const all = f.map(x => x.name + ' ' + x.description).join(' | ');
+    expect(all).toContain('Fille d’artisan');
+    expect(all).toContain('Née sous une bonne étoile');
+    expect(all).toContain('s’attachent à elle');
+    expect(all).toContain('une bonne journalière');
+    expect(all).not.toMatch(/Fils d’|Né sous|à lui|un bon journalier/);
+    const m = PERKS.map(p => perkText(p, 'M'));
+    expect(m.map(x => x.name)).toEqual(PERKS.map(p => p.name));
+  });
+});
