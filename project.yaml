@@ -50,3 +50,11 @@ commands:
   test: "npm test"
   run: "npm run dev"
   smoke: "npm run build"
+
+performance:
+  # Kingdom Zero : budget en ms de calcul par JOUR SIMULÉ (pas par image affichée).
+  # Mesuré par une simulation de 16 ans (temps moyen par jour, jeu de règles complet).
+  # Au-delà, on envisage la simulation allégée des localités lointaines (feuille de route, phase 15).
+  # Clé propre au projet : aucun outil du studio ne la lit ; frame_budget_ms reste volontairement vide
+  # (le jeu n'a pas de boucle d'images : le temps avance à chaque action).
+  sim_day_budget_ms: 40
