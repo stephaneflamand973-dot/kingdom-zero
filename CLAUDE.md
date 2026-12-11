@@ -19,6 +19,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 
 - Le jeu, son lancement, ses commandes et son architecture sont décrits dans `README.md` : il fait foi pour le code existant (`src/engine/` moteur pur, `src/` interface React).
 - Le studio (agents, skills, hooks, règles de `.claude/`) vient de Claude Code Game Studios v1.3.0 (MIT, voir `.claude/LICENSE-claude-code-game-studios`). Projet existant : à la première session interactive, lancer `/adopt` puis `/setup-engine web`.
+- **Tâches planifiées de Stéphane** (« Kingdom Zero – Cycle de développement » et « Kingdom Zero – Playtest de nuit ») : elles tournent sans personne pour répondre, avec l'autorisation explicite de Stéphane (05/12/2026, confirmée le 11/12/2026). Pour elles, leur propre prompt remplace le « Collaboration Protocol » ci-dessous (demande d'accord avant d'écrire, pas de commit sans instruction). Elles gardent leurs propres limites : tests et build verts avant tout commit, aucun secret, aucune sauvegarde de joueur supprimée, aucun autre dépôt touché. Les sessions interactives suivent le protocole normalement.
 - Playtests : skill de compte `playtest-humain` (jouer comme un humain, corriger peu, rejouer) ; `/playtest-report` du studio sert au rapport.
 
 ## Project Structure
