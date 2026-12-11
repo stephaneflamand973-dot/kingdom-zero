@@ -10,8 +10,8 @@
 
 ## Engine & Language
 
-- **Engine**: [TO BE CONFIGURED — run /setup-engine]
-- **Language**: [TO BE CONFIGURED]
+- **Engine**: Web (Vite 5.4.11; React 18)
+- **Language**: TypeScript
 - **Rendering**: [TO BE CONFIGURED]
 - **Physics**: [TO BE CONFIGURED]
 
@@ -29,12 +29,12 @@
 
 ## Naming Conventions
 
-- **Classes**: [TO BE CONFIGURED]
-- **Variables**: [TO BE CONFIGURED]
-- **Signals/Events**: [TO BE CONFIGURED]
-- **Files**: [TO BE CONFIGURED]
+- **Classes**: PascalCase (types, interfaces, React components)
+- **Variables**: camelCase
+- **Signals/Events**: on<Event> handlers
+- **Files**: camelCase.ts in src/engine (e.g. playerPower.ts); PascalCase.tsx for React components in src/ui
 - **Scenes/Prefabs**: [TO BE CONFIGURED]
-- **Constants**: [TO BE CONFIGURED]
+- **Constants**: SCREAMING_SNAKE (e.g. MAX_TOASTS)
 
 ## Performance Budgets
 
@@ -45,7 +45,7 @@
 
 ## Testing
 
-- **Framework**: [TO BE CONFIGURED]
+- **Framework**: Vitest
 - **Minimum Coverage**: [TO BE CONFIGURED]
 - **Required Tests**: Balance formulas, gameplay systems, networking (if applicable)
 

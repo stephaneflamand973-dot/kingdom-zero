@@ -5,11 +5,11 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 
 ## Technology Stack
 
-- **Engine**: Web (Vite 5 + React 18), à enregistrer avec `/setup-engine web` à la première session interactive
+- **Engine**: Web (Vite 5.4.11; React 18)
 - **Language**: TypeScript strict
 - **Version Control**: Git with trunk-based development
-- **Build System**: `npm run build` (tsc --noEmit + vite build) ; tests `npm test` (vitest, `tests/**/*.test.ts`)
-- **Asset Pipeline**: polices embarquées via `@fontsource`, aucun service externe
+- **Build System**: Vite — `npm run build` (the project's own scripts; no single-file build) ; tests `npm test` (Vitest, `tests/**/*.test.ts`)
+- **Asset Pipeline**: the project's own, as it is (fonts via `@fontsource`, no external service)
 
 > **Note**: Engine-specialist agents exist for Godot, Unity, and Unreal with
 > dedicated sub-specialists. Use the set matching your engine.
@@ -18,7 +18,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 ## Kingdom Zero — à lire avant tout
 
 - Le jeu, son lancement, ses commandes et son architecture sont décrits dans `README.md` : il fait foi pour le code existant (`src/engine/` moteur pur, `src/` interface React).
-- Le studio (agents, skills, hooks, règles de `.claude/`) vient de Claude Code Game Studios v1.3.0 (MIT, voir `.claude/LICENSE-claude-code-game-studios`). Projet existant : à la première session interactive, lancer `/adopt` puis `/setup-engine web`.
+- Le studio (agents, skills, hooks, règles de `.claude/`) vient de Claude Code Game Studios v1.3.0 (MIT, voir `.claude/LICENSE-claude-code-game-studios`). `/adopt` et `/setup-engine web` faits le 11/12/2026 (plan : `docs/adoption-plan-2026-12-11.md`).
 - **Tâches planifiées de Stéphane** (« Kingdom Zero – Cycle de développement » et « Kingdom Zero – Playtest de nuit ») : elles tournent sans personne pour répondre, avec l'autorisation explicite de Stéphane (05/12/2026, confirmée le 11/12/2026). Pour elles, leur propre prompt remplace le « Collaboration Protocol » ci-dessous (demande d'accord avant d'écrire, pas de commit sans instruction). Elles gardent leurs propres limites : tests et build verts avant tout commit, aucun secret, aucune sauvegarde de joueur supprimée, aucun autre dépôt touché. Les sessions interactives suivent le protocole normalement.
 - Playtests : skill de compte `playtest-humain` (jouer comme un humain, corriger peu, rejouer) ; `/playtest-report` du studio sert au rapport.
 
@@ -33,6 +33,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
      step and /project-settings (engine.name) write
      @docs/engine-reference/<engine>/VERSION.md here for the chosen engine. Skills
      that need the pinned version read that file on demand either way. -->
+@docs/engine-reference/web/VERSION.md
 
 
 ## Technical Preferences
