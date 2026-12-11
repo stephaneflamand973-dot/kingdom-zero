@@ -369,3 +369,13 @@ describe('C119 : atouts de départ accordés au sexe du personnage', () => {
     expect(m.map(x => x.name)).toEqual(PERKS.map(p => p.name));
   });
 });
+
+describe('C120 : le récit de « Vivre une semaine » ne se répète plus', () => {
+  it('dit « 7 jours s’écoulent. » et non « passent au fil des jours »', async () => {
+    const { liveDays } = await import('../src/engine');
+    const s = createWorld(99);
+    const r = liveDays(s, 7);
+    expect(r.message).not.toContain('au fil des jours');
+    expect(r.message).toMatch(/^\d+ (jours|h)[^.]* s’écoulen?t\./);
+  });
+});
