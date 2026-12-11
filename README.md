@@ -1,7 +1,7 @@
-# KINGDOM ZERO — Phase 11 (v0.11.0)
+# KINGDOM ZERO — Phase 15 (en cours)
 
 Simulation de vie médiévale / RPG sandbox systémique. Le **pays de Valcendre** vit sans le joueur :
-trois localités reliées par des routes, environ 48 habitants qui travaillent, achètent, mangent, se lient
+six localités reliées par des routes, environ 90 habitants qui travaillent, achètent, mangent, se lient
 d’amitié, se disputent, s’endettent, déménagent, montent des caravanes, perdent leur emploi, volent,
 tombent malades, meurent et sont remplacés par des migrants. Le joueur arrive **sans un denier**.
 
@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 221 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 283 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1711,7 +1711,8 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
 ## État réel du développement
 
 ### Implémenté et testé
-- Village de 11 lieux, 8 établissements (ferme, bois, mine, fournil, auberge, forge, halle, intendance), 19 PNJ.
+- Six localités (64 lieux, dont 11 à Valcendre), 44 établissements (fermes, bois, mines, fournils, auberges, forges,
+  halles, intendances…), 87 habitants au départ, quatre maisons nobles, une guilde et une bande.
 - Calendrier complet, cycle jour/nuit affiché sur la carte, saisons influant sur les récoltes et le froid.
 - Besoins (faim, énergie, vie sociale), santé, maladie, mort de faim/froid/vieillesse.
 - Économie : production, intrants, pénuries tracées, prix dynamiques, salaires, dette salariale,
@@ -1734,8 +1735,10 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
 - Les PNJ peuvent fonder une affaire, mais les conditions (épargne, pénurie locale) sont rarement réunies :
   aucune fondation spontanée sur les simulations de référence.
 - Niveaux de détail : la centaine d'habitants des six localités sont tous simulés finement à l'heure, pour
-  environ 20 ms par jour simulé dans le jeu compilé. Une simulation allégée des localités lointaines n'est pas
-  nécessaire à cette taille.
+  environ 20 ms par jour simulé dans le jeu compilé (mesure de la huitième étape de la phase 15). Les simulations
+  de 16 ans lancées hors du navigateur (`tsx`) donnent 26 à 38 ms par jour (cycles des 9 au 11 décembre), sous le
+  budget de 40 ms par jour simulé (`performance.sim_day_budget_ms` dans `project.yaml`). Une simulation allégée
+  des localités lointaines n'est pas nécessaire tant que ce budget tient.
 
 ### Prévu (phases suivantes)
 Suite de la phase 15 (à définir au prochain cycle) ; intégration optionnelle d'un modèle de langage pour les dialogues (le
