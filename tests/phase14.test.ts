@@ -43,8 +43,9 @@ describe('Le savoir-faire du propriétaire', () => {
   it('un maître fait plus d’argent qu’un novice, à salaire égal', () => {
     const cash = (lvl: number) => {
       let t = 0;
-      // l'écart varie beaucoup d'un monde à l'autre (×0,7 à ×2,6) : on mesure sur neuf mondes
-      for (const seed of [4400, 4401, 4402, 4403, 4404, 4405, 4406, 4407, 4408]) {
+      // l'écart varie beaucoup d'un monde à l'autre (×0,7 à ×2,6) : on mesure sur dix-huit mondes (neuf ne
+      // suffisaient pas : un seul convoi de grain pillé près du fournil faisait passer leur moyenne de ×1,22 à ×1,08)
+      for (let seed = 4400; seed < 4418; seed++) {
         const s = createWorld(seed);
         const { b } = bakeryOf(s, lvl);
         s.observer = true; b.wage = 4;
@@ -56,8 +57,8 @@ describe('Le savoir-faire du propriétaire', () => {
       }
       return t;
     };
-    expect(cash(100)).toBeGreaterThan(cash(10) * 1.1); // mesuré : ×1,15 sur ces neuf mondes (×1,30 avant que les marchands ne tiennent)
-  }, 180000);
+    expect(cash(100)).toBeGreaterThan(cash(10) * 1.1); // mesuré : ×1,19 sur ces dix-huit mondes (story 001 ; ×1,30 avant que les marchands ne tiennent)
+  }, 360000);
 });
 
 describe('Salaires', () => {

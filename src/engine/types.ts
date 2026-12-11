@@ -203,7 +203,13 @@ export interface Quest {
   status: 'offerte' | 'acceptee' | 'reussie' | 'echouee' | 'expiree' | 'refusee' | 'annulee';
 }
 export interface ChronicleEntry { time: number; generation: number; text: string }
-export interface GrainConvoy { id: string; from: string; to: string; marketId: string; cargo: Inventory; departTime: number; arriveTime: number; urgent: boolean }
+export interface GrainConvoy {
+  id: string; from: string; to: string; marketId: string; cargo: Inventory; departTime: number; arriveTime: number; urgent: boolean;
+  /** Déjà attaqué par des brigands pendant ce trajet (story 001, convois de grain). */
+  ambushed?: boolean;
+  /** Escorte du convoi : gardes qui font la route avec lui (le joueur, story 002). */
+  escortIds?: string[];
+}
 export interface Incident { id: string; kind: IncidentKind; settlementId: string; fromDay: number; toDay: number; businessId?: string }
 
 export interface WorldEvent {

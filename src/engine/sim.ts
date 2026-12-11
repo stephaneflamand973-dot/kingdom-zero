@@ -29,7 +29,7 @@ import { collectRents } from './property';
 import { weeklyTerritories } from './territory';
 import { onDeathOrgs, orgsOf } from './orgs';
 import { feedPrisoners, hourlyJustice } from './justice';
-import { caravanAmbushes, weeklyGangs } from './gangs';
+import { caravanAmbushes, grainConvoyAmbushes, weeklyGangs } from './gangs';
 import { monthlyIntrigues, weeklyGovernance } from './nobility';
 import { birthdays, dailyFamily, dailyServants, feedChildren, settleEstate, successionCandidates, weeklyCourtship } from './family';
 import { npcBorrowing, ownedBusinesses, processLoans } from './finance';
@@ -158,6 +158,7 @@ export function hourTick(state: GameState): void {
   hourlyTourneys(state); // tournois de saison (phase 12)
   // Phase 3 : caravanes en route et départs des marchands ; phase 4 : brigands et justice
   caravanAmbushes(state);
+  grainConvoyAmbushes(state); // convois de grain (story 001)
   processCaravans(state);
   hourlyTradeRoutes(state); // tournées de charrettes du joueur (phase 15)
   processConvoys(state);

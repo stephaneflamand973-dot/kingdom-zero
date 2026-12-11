@@ -13,8 +13,8 @@ import { houseOf, isJailed, joinOrg, orgList } from './orgs';
 import { chance, rand } from './rng';
 import { modifyRelation, getRelation } from './social';
 import { toDate } from './time';
-import type { Caravan, Character, GameState, Organization, Road } from './types';
-import { addItem, businessesIn, charactersAt, de, fullName, hasTrait, qty, residents } from './util';
+import type { Caravan, Character, GameState, GrainConvoy, Organization, Road } from './types';
+import { addItem, businessesIn, charactersAt, de, fullName, hasTrait, qty, residents, roadPath } from './util';
 
 /** Membres libres d'une bande (ni en prison, ni en voyage, en état de se battre). */
 export function freeMembers(state: GameState, g: Organization): Character[] {
@@ -105,6 +105,85 @@ export function caravanAmbushes(state: GameState): void {
     const house = houseOf(state, cv.to);
     if (house) { if (!house.patrolRoads.includes(road.locationId)) house.patrolRoads.push(road.locationId); house.heat += 15; }
     void ev; // l'événement reste dans la chronique (témoins : marchand, soldiers, bandits)
+  }
+}
+
+// ── Convois de grain (story 001) ─────────────────────────────
+/** Part du risque d'embuscade d'une route qui vise un convoi de grain (moins riche qu'une caravane marchande). */
+export const GRAIN_CONVOY_RISK_FACTOR = 0.5;
+/** Part de la cargaison qu'emportent des brigands victorieux. */
+export const GRAIN_CONVOY_LOOT_SHARE = 0.5;
+/** Chaque garde de l'escorte réduit le risque de cette part, jusqu'au plancher ci-dessous. */
+export const GRAIN_CONVOY_GUARD_DETERRENCE = 0.2;
+export const GRAIN_CONVOY_MIN_RISK_SHARE = 0.35;
+
+/** Route sur laquelle se trouve un convoi de grain à cette heure (il suit le plus court chemin). */
+export function convoyRoad(state: GameState, cv: GrainConvoy): Road | undefined {
+  const path = roadPath(state, cv.from, cv.to);
+  if (!path || !path.roads.length) return undefined;
+  let left = (state.time - cv.departTime) / 60;
+  for (const r of path.roads) { if (left < r.hours) return r; left -= r.hours; }
+  return path.roads[path.roads.length - 1];
+}
+
+/** Escorte valide d'un convoi de grain : vivante, libre, en état de se battre et sur la même route. */
+export function grainConvoyGuards(state: GameState, cv: GrainConvoy, road: Road): Character[] {
+  return (cv.escortIds ?? []).map(id => state.characters[id])
+    .filter(e => e?.alive && !isJailed(state, e) && e.health > 25 && e.locationId === road.locationId);
+}
+
+/**
+ * Chaque heure, un convoi de grain en route peut tomber dans une embuscade, comme une caravane : même risque
+ * de route (réduit), même bande, même combat contre l'escorte et les patrouilles. Le grain emporté passe de la
+ * cargaison au butin de la bande (rien n'est créé ni perdu). La localité qui l'attendait l'apprend, et un
+ * convoi d'urgence pillé peut repartir aussitôt.
+ */
+export function grainConvoyAmbushes(state: GameState): void {
+  for (const cv of state.convoys ?? []) {
+    if (cv.ambushed || cv.arriveTime <= state.time) continue;
+    const road = convoyRoad(state, cv);
+    if (!road) continue;
+    const guards = grainConvoyGuards(state, cv, road);
+    const risk = ambushRisk(state, road) * GRAIN_CONVOY_RISK_FACTOR * Math.max(GRAIN_CONVOY_MIN_RISK_SHARE, 1 - GRAIN_CONVOY_GUARD_DETERRENCE * guards.length);
+    if (!chance(state, risk)) continue;
+    const gang = gangsOnRoad(state, road).find(g => freeMembers(state, g).length >= 2);
+    if (!gang) continue;
+    cv.ambushed = true;
+    const bandits = freeMembers(state, gang).slice(0, 3);
+    const defenders = [...guards, ...lawOnRoad(state, road)];
+    let won = true, dead: string[] = [];
+    if (defenders.length) {
+      for (const b of bandits) { b.locationId = road.locationId; b.activity = { kind: 'ambush', locationId: road.locationId, since: state.time, note: 'Guette sur la route' }; }
+      const A = bandits.map(fighterOf), D = defenders.map(fighterOf);
+      won = autoBattle(state, A, D, 6).winner === 'a';
+      dead = applyWounds(state, [...A, ...D], 0.15);
+    }
+    const dest = state.settlements[cv.to], origin = state.settlements[cv.from];
+    const escort = guards.length ? `, escorté par ${guards.map(g => fullName(g)).join(', ')},` : '';
+    let text: string;
+    if (won) {
+      const loot: string[] = [];
+      for (const it of ITEM_IDS) {
+        const n = Math.floor(qty(cv.cargo, it) * GRAIN_CONVOY_LOOT_SHARE);
+        if (n > 0) { addItem(cv.cargo, it, -n); addItem(gang.stash, it, n); loot.push(n > 1 ? `${n} ${ITEMS[it].plural}` : ITEMS[it].one); }
+      }
+      gang.heat += 20;
+      text = `Des brigands pillent le convoi de grain parti de ${origin.name} pour ${dest.name}${escort} sur ${state.locations[road.locationId].name} : ils emportent ${loot.join(', ') || 'presque rien'}.`;
+      // un convoi d'urgence pillé ne bloque pas le suivant : la localité affamée peut en refaire partir un
+      if (cv.urgent) dest.convoyDay = undefined;
+    } else {
+      gang.heat += 10;
+      text = `Le convoi de grain parti de ${origin.name} pour ${dest.name}${escort} repousse des brigands sur ${state.locations[road.locationId].name}.`;
+    }
+    logEvent(state, {
+      type: 'ambush', locationId: road.locationId, importance: cv.urgent ? 3 : 2,
+      text, witnesses: [...defenders.map(d => d.id), ...bandits.map(b => b.id), ...residents(state, cv.to).map(c => c.id)], data: { gang: gang.id },
+    });
+    for (const id of dead) killCharacter(state, state.characters[id], 'dans une embuscade');
+    for (const b of bandits) if (b.alive && b.activity.kind === 'ambush') { b.locationId = b.homeId; b.activity = { kind: 'idle', locationId: b.homeId, since: state.time, note: 'Rentre discrètement' }; }
+    // le seigneur de la localité privée de grain fait patrouiller la route
+    const house = houseOf(state, cv.to);
+    if (house) { if (!house.patrolRoads.includes(road.locationId)) house.patrolRoads.push(road.locationId); house.heat += 15; }
   }
 }
 

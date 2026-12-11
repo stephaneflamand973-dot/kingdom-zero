@@ -1,12 +1,12 @@
 # Story 001: Les brigands peuvent piller les convois de grain
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-11
 
 ## Context
 
@@ -28,13 +28,13 @@
 
 *From `design/game-brief.md` (Challenge : « un bon équilibre » entre la survie et les choix ; Keep : le monde qui vit sans le joueur), scoped to this story:*
 
-- [ ] Un convoi de grain en route (`state.convoys`) peut être attaqué par une bande de brigands présente sur sa route, avec le même calcul de risque que les caravanes (`ambushRisk`, `src/engine/gangs.ts`).
-- [ ] Le grain pillé passe de la cargaison au butin de la bande : la somme de grain du monde reste exacte (contrôle d'intégrité à 0).
-- [ ] Un convoi peut partir avec des gardes ; des gardes en nombre réduisent le risque ou repoussent l'attaque, comme pour les caravanes (`convoyGuards`).
-- [ ] Un pillage est un fait du journal, avec témoins, et la localité qui attendait le grain le sait (nouvelles, rumeurs).
-- [ ] Un convoi d'urgence pillé laisse la localité en manque, et un nouveau convoi peut repartir ; sur 3 simulations de 16 ans (graines différentes), aucun mort de faim, argent et objets exacts.
-- [ ] Le temps moyen par jour simulé reste sous le budget de `performance.sim_day_budget_ms` (40 ms) sur ces simulations.
-- [ ] Une sauvegarde d'avant ce changement se charge sans erreur, ses convois en route compris.
+- [x] Un convoi de grain en route (`state.convoys`) peut être attaqué par une bande de brigands présente sur sa route, avec le même calcul de risque que les caravanes (`ambushRisk`, `src/engine/gangs.ts`).
+- [x] Le grain pillé passe de la cargaison au butin de la bande : la somme de grain du monde reste exacte (contrôle d'intégrité à 0).
+- [x] Un convoi peut partir avec des gardes ; des gardes en nombre réduisent le risque ou repoussent l'attaque, comme pour les caravanes (`convoyGuards`).
+- [x] Un pillage est un fait du journal, avec témoins, et la localité qui attendait le grain le sait (nouvelles, rumeurs).
+- [x] Un convoi d'urgence pillé laisse la localité en manque, et un nouveau convoi peut repartir ; sur 3 simulations de 16 ans (graines différentes), aucun mort de faim, argent et objets exacts.
+- [x] Le temps moyen par jour simulé reste sous le budget de `performance.sim_day_budget_ms` (40 ms) sur ces simulations.
+- [x] Une sauvegarde d'avant ce changement se charge sans erreur, ses convois en route compris.
 
 ---
 
@@ -55,11 +55,17 @@
 
 ## Files
 
-- src/engine/incidents.ts
-- src/engine/gangs.ts
-- src/engine/types.ts
-- src/engine/save.ts (migration, si le format des convois change)
-- tests/convois-pillage.test.ts
+- src/engine/gangs.ts (`grainConvoyAmbushes`, `convoyRoad`, `grainConvoyGuards`, constantes `GRAIN_CONVOY_*`)
+- src/engine/sim.ts (appel horaire)
+- src/engine/types.ts (`GrainConvoy.ambushed`, `GrainConvoy.escortIds`, facultatifs : aucune migration)
+- src/engine/playerPower.ts (`autoSteward` : la solde de l'escorte du joueur passe avant la réserve de son affaire ; régression révélée par `tests/phase13.test.ts`)
+- tests/convois-pillage.test.ts (6 tests)
+- tests/phase14.test.ts (mesure sur 18 mondes au lieu de 9)
+- README.md
+
+Vérification (2026-12-11) : `npx tsc --noEmit -p .`, `npm test` (289 sur 289) ; 3 simulations de 16 ans (graines 42, 7, 11) : 9 pillages sur 45 convois, 0 mort de faim, argent et objets exacts, intégrité 0, 25,5 à 26,9 ms par jour simulé ; sauvegarde faite avec le code d'avant (convoi en route) rechargée puis jouée 30 jours sans erreur ; navigateur mobile 390×844 et ordinateur : partie, « Vivre une saison », rechargement, aucune erreur console.
+
+Remarque sur le critère 3 : le mécanisme d'escorte est en place et testé (`escortIds`), mais aujourd'hui seuls les patrouilles et, à la story 002, le joueur défendent les convois ; aucun PNJ n'est engagé comme garde.
 
 ---
 
@@ -74,7 +80,7 @@
 **Story Type**: Logic
 **Required evidence**: Test: waived at qa.level minimal (advisory). Prévu quand même : `tests/convois-pillage.test.ts`, et le bilan des simulations de 16 ans dans le README.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/convois-pillage.test.ts` (6 tests, vus en échec sans le changement)
 
 ---
 

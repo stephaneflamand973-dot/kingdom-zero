@@ -561,6 +561,16 @@ export function autoSteward(state: GameState, p: Character): string[] {
       if (p.money >= low) break;
     }
   }
+  // 1 bis. la solde de cette nuit avant tout : si la bourse ne la couvre pas, on prend le manque sur la caisse des
+  //    affaires, réserve comprise ; sinon les hommes d'armes partaient alors que l'affaire avait de quoi les payer
+  //    (story 001 : révélé par le scénario « seigneur au pilote » de phase13)
+  //    (la journée coûte aussi : on garde deux nuits de solde et de quoi manger)
+  const keep = escort > 0 ? escort * 2 + 20 : 0;
+  for (const b of ownedBusinesses(state, p).sort((x, y) => y.treasury - x.treasury || (x.id < y.id ? -1 : 1))) {
+    const n = Math.min(keep - p.money, b.treasury);
+    if (n <= 0) break;
+    if (transferMoney(state, P.b(b.id), P.c(p.id), n)) { ownerFlow(state, b, n, true); done.push(`${n} d pris sur ${b.name} pour la solde de tes hommes`); }
+  }
   // 2. la maison : de quoi solder la garnison un mois — d'abord sur la bourse, puis sur les bénéfices des affaires
   const h = orgList(state, 'house').find(o => o.leaderId === p.id);
   if (h) {

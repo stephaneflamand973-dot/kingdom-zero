@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 283 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 289 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1213,6 +1213,35 @@ Mesures sur 6 mondes, 4 ans de simulation, avant et après :
 L'effet est modeste et varie d'un monde à l'autre : le solde des voyages baisse dans le monde 99 et
 augmente dans les autres. Sur 16 ans et 6 mondes, il n'y a eu aucune mort de faim, et le chômage est de 2 à 6 %.
 
+## Phase 15 — les convois de grain pillés (story 001, convois de grain à escorter)
+
+Première des trois stories de `production/epics/kingdom-zero/` (fonctionnalité 8 du brief, `design/game-brief.md`).
+
+- **Les brigands guettent aussi le grain.** Un convoi de grain en route suit le plus court chemin ; à chaque heure, la
+  bande qui tient la route peut l'attaquer, avec le même calcul de risque que pour les caravanes, réduit de moitié
+  (un convoi de grain rapporte moins). Sans défenseur, les brigands emportent la moitié de la cargaison ; avec une
+  escorte ou une patrouille sur la route, un combat se livre, et des défenseurs victorieux sauvent tout le grain.
+  Un convoi n'est attaqué qu'une fois par trajet.
+- **Rien n'est créé ni perdu** : le grain pillé passe de la cargaison au butin de la bande (`gangs.ts`,
+  `grainConvoyAmbushes`).
+- **La localité qui attendait le grain l'apprend** (tous ses habitants sont témoins du fait), son seigneur fait
+  patrouiller la route, et un convoi d'urgence pillé peut repartir sans attendre le délai habituel de trois jours.
+- **L'escorte** : chaque garde d'un convoi réduit le risque d'un cinquième (jusqu'aux deux tiers). Le joueur pourra
+  s'engager comme escorte à la story 002.
+- **Mesure** (3 simulations de 16 ans, graines 42, 7 et 11) : 9 convois pillés sur 45, 97 rations perdues sur 698,
+  un convoi sauvé par une patrouille ; aucune mort de faim, argent et objets exacts, intégrité 0, 25,5 à 26,9 ms
+  par jour simulé (budget : 40 ms). Une sauvegarde faite avant ce changement, avec un convoi en route, se charge et
+  la partie continue.
+- **Le pilote paie d'abord la solde de tes hommes d'armes.** Le scénario « seigneur au pilote automatique » montrait
+  qu'un hasard défavorable suffisait à vider la bourse du joueur : ses hommes partaient faute de solde alors que son
+  affaire avait encore de l'argent (2 mondes sur 10). Chaque matin, l'intendant garde maintenant dans ta bourse deux
+  nuits de solde et de quoi manger, quitte à entamer la réserve de ta caisse ; sur ces 10 mondes, plus personne ne part.
+- **Test plus solide** : « un maître fait plus d'argent qu'un novice » se mesure sur 18 mondes au lieu de 9 (×1,19) ;
+  sur 9 mondes, un seul convoi pillé près du fournil faisait passer la moyenne de ×1,22 à ×1,08.
+- Tests : `tests/convois-pillage.test.ts` (6 tests, qui échouent tous sans le changement).
+- Constat ouvert, vu pendant l'enquête : « donne une miche de pain à Perrine Fournier, affamé » (l'accord au féminin
+  manque dans ce message d'entraide).
+
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
 
 On a joué les premières heures d'une partie comme un joueur, à la souris et au clavier, à 1 280 × 720, en
@@ -1747,8 +1776,8 @@ moteur restera l'autorité sur les faits).
 ### Limites connues
 - L’argent tend encore à se concentrer chez les épargnants ; dividendes, domesticité et dons aux hospices le
   font recirculer, sans investissement à proprement parler. Les salaires glissent vers le plancher.
-- Les vivres de disette (racines, baies) sont comptés comme du grain ; les convois de grain ne peuvent pas
-  être attaqués par les brigands.
+- Les vivres de disette (racines, baies) sont comptés comme du grain. Les convois de grain peuvent être pillés
+  (story 001), mais aucun PNJ ne les escorte encore : seules les patrouilles les défendent.
 - Le son est volontairement simple (synthèse) ; la vérification mesure qu'un signal est produit, pas sa
   qualité à l'oreille.
 - Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). On compte 4 à 12
