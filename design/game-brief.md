@@ -2,7 +2,7 @@
 status: reverse-documented
 source: ./ (src/engine, src/ui, README.md)
 date: 2026-12-11
-verified-by: non vérifié (Stéphane : « gère comme tu le souhaites », 11/12/2026)
+verified-by: Stéphane (intentions, 11/12/2026) ; le reste reste déduit du code
 ---
 
 # Game Brief: Kingdom Zero
@@ -16,6 +16,15 @@ verified-by: non vérifié (Stéphane : « gère comme tu le souhaites », 11/12
 ## In your words
 Sources, non recopiées : `README.md` (en-tête, « État réel du développement », « Limites connues »), et le prompt des cycles planifiés de Stéphane (« tester puis développer le jeu en continu » ; phase 15 « Un royaume plus vaste » puis caravanes affrétées par le joueur).
 
+Réponses de Stéphane, le 11/12/2026, mot pour mot :
+1. (pas de victoire, voulu ?) « Oui c'est bon c'est voulu »
+2. (difficulté : survie ou choix ?) « Un bon équilibre entre les deux »
+3. (à garder) « Le monde qui vis sans moi, le pilote vivre une semaine etc, la possibilité d'évoluer »
+4. (dialogues par IA) « Elle reste permise »
+5. (pour qui) « Un joueur sur mobile qui aime faire évoluer son joueur dans un monde médiéval un peu du style de kingdom come mais en mode jeu de simulation »
+6. (références) « Bitlife pour l'interface simple d'utilisation, kingdom come pour l'histoire et l'évolution du personnage »
+7. (prochaine fonctionnalité) « A toi de sélectionner ou réfléchir à ce qui améliorerait réellement le jeu »
+
 **Pitch:** Arriver sans un denier dans un royaume médiéval qui vit sans toi, et s'y faire une place, puis une lignée, par le travail, le commerce, l'épée ou la cour. *(inferred (strong))*
 
 **Genre:** simulation de vie médiévale / RPG bac à sable systémique (README, l. 3) *(inferred (strong))*
@@ -26,18 +35,18 @@ Sources, non recopiées : `README.md` (en-tête, « État réel du développemen
 
 **Hooks:** un monde entièrement simulé (une centaine d'habitants à l'heure près, économie fermée où chaque denier et chaque objet est compté), un pilote automatique qui vit à ta place et s'arrête à l'imprévu, et une lignée qui continue après ta mort. *(inferred (strong))*
 
-**Intent:** soft or no failure — from the code (la mort passe la main à un héritier, `src/engine/sim.ts:428-432`) *(inferred (strong))*
+**Intent:** no goal to reach · soft or no failure — you said (bac à sable sans victoire ; la mort passe la main à un héritier, `src/engine/sim.ts:428-432`)
 
 ## Look and references
 - Look: parchemin et encre chaude, serif à petites capitales ; carte 2D vue de dessus d'une localité (11 lieux reliés, rivière, champs) et carte de la région ; icônes au trait dans des médaillons ; récit textuel à droite, onglets en dessous ; fond sombre `#120d09`. *(inferred (strong))*
-- References: — *(rien que le jeu copie ouvertement)*
+- References: BitLife (une interface simple d'utilisation) ; Kingdom Come: Deliverance (l'histoire et l'évolution du personnage), mais en jeu de simulation
 - View: 2D · Camera: fixe, vue de dessus, sans zoom.
 
 ## First minute
 Création du personnage (prénom, sexe, âge, atouts de départ cumulables), puis arrivée à 6 h sur la Place du Puits de Valcendre, 0 d en poche, faim 35. Un objectif guide : « Gagner ses premiers deniers — va à la ferme ou au bois » (`src/ui/HelpModal.tsx:23`). On clique un lieu, on y travaille à l'heure ; le premier salaire arrive avant midi. *(inferred (strong))*
 
 ## Challenge
-Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). Puis les salaires qui baissent, le chômage, la maladie, les brigands sur les routes, la justice si l'on vole, les guerres des maisons nobles. Une mort sans héritier termine la partie (`state.gameOver`). *(inferred (strong))* `INTENT UNKNOWN` — courbe de difficulté voulue.
+Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). Puis les salaires qui baissent, le chômage, la maladie, les brigands sur les routes, la justice si l'on vole, les guerres des maisons nobles. Une mort sans héritier termine la partie (`state.gameOver`). *(inferred (strong))* Difficulté voulue : « un bon équilibre » entre la survie et le poids des choix. Aujourd'hui la survie est presque garantie (hospice, aumône) : le côté survie est en dessous de la cible.
 
 ## Core loop
 - Travailler, commercer ou rendre service → deniers, compétences, relations, réputation.
@@ -45,7 +54,7 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - Le monde réagit (prix, rumeurs, pénuries, requêtes) → nouvelles occasions, nouveaux risques. *(inferred (strong))*
 
 ## Goal & fail state
-- Pas de victoire : une session paraît complète quand un objectif de la liste guidée est atteint (premier salaire → emploi → maître → toit → foyer…), `src/ui/HelpModal.tsx:22-33`. *(inferred (strong))*
+- Pas de victoire, c'est voulu (you said) : une session paraît complète quand un objectif de la liste guidée est atteint (premier salaire → emploi → maître → toit → foyer…), `src/ui/HelpModal.tsx:22-33`. *(inferred (strong))*
 - Fin : mort du personnage sans héritier possible (`src/engine/sim.ts:431`) ; avec héritier, la lignée continue (`src/engine/family.ts:375-392`).
 
 ## Features
@@ -56,29 +65,33 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Conflits : combat au tour par tour, brigands, justice, hommes d'armes, tournois (`combat.ts`, `gangs.ts`, `justice.ts`, `warband.ts`, `tourney.ts`)
 - [x] Pouvoir : maisons nobles, impôts, révoltes, guerres, fief du joueur (`nobility.ts`, `fief.ts`)
 - [x] Pilote automatique « Vivre une semaine / une saison » (`playerPower.ts:631`) ; sauvegardes locales, export, en ligne (`save.ts`, `ui/cloud.ts`)
+- [ ] Convois de grain à escorter : les brigands peuvent piller les convois de grain, et le joueur peut s'engager pour les escorter *(provisional)*
 
 ## Your systems
 —
 
 ## Keep
--
+- le monde qui vit sans le joueur *(you said)*
+- le pilote « Vivre une semaine » (et « Vivre une saison ») *(you said)*
+- la possibilité d'évoluer : métier, grades, affaires, fief, lignée *(you said)*
 
 ## Avoid
 -
 
 ## Out of scope
-- Modèle de langage pour les dialogues : seulement « optionnel » au README (Prévu), le moteur reste l'autorité sur les faits.
+- Rien d'exclu pour l'instant. Un modèle de langage pour les dialogues reste permis *(you said)* : le moteur resterait l'autorité sur les faits (README).
 
 ## Build order
 1. Le jeu tel qu'il est (tout `[x]`) — en continu : playtests et corrections (C1–C120).
-2. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
+2. Convois de grain à escorter (Features 8) : `production/epics/kingdom-zero/` *(provisional)*
+3. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
 
 ---
 **Kill condition:** —
 
-**Who it's for / what they feel:** —
+**Who it's for / what they feel:** un joueur sur mobile qui aime faire évoluer son personnage dans un monde médiéval, un peu dans l'esprit de Kingdom Come, mais en jeu de simulation.
 
-**Games you love / don't:** —
+**Games you love / don't:** love BitLife (l'interface simple d'utilisation) ; love Kingdom Come: Deliverance (l'histoire et l'évolution du personnage).
 
 ## Read from the game
 - Lu : `index.html`, `src/main.tsx` (via `.claude/scripts/game-read.sh .`) ; `README.md` l. 1-80 et 1711-1760 ; `src/ui/App.tsx:84-106` ; `src/ui/HelpModal.tsx:14-33` ; `src/ui/SidePanels.tsx:24-37` ; `src/engine/sim.ts:420-436` ; `src/engine/family.ts:375-392` ; `src/engine/perks.ts` ; `src/engine/playerPower.ts:631-693`.
@@ -86,4 +99,4 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - Non lu, par nom : le reste des 11 465 lignes de `src/engine/` et de `src/ui/` (les fonctionnalités citent leur fichier, pas une ligne vérifiée) ; aucune capture `evidence/baseline/` (le jeu n'est pas dans `prototypes/`).
 - `count` : `Math.random 0`, `Date.now 0`, `performance.now 0` (dans `index.html` et `main.tsx` seulement). Le moteur a son propre PRNG déterministe (`src/engine/rng.ts`, README).
 - Valeurs de réglage relevées : lit à l'auberge `INN_BED_PRICE` = 12 d ; saison = 28 jours ; budget de simulation visé : 40 ms par jour simulé (prompt des cycles ; mesuré entre 26 et 38 ms sur les simulations de 16 ans des 9-11/12).
-- `INTENT UNKNOWN` : pourquoi pas de victoire ; la difficulté voulue ; Keep, Avoid, Kill condition, public visé.
+- Intentions confirmées par Stéphane le 11/12/2026 (voir « In your words »). Reste `INTENT UNKNOWN` : la condition d'abandon (Kill condition), sans objet pour un jeu déjà en développement continu.
