@@ -216,7 +216,7 @@ function ContractRow({ game, b }: { game: Game; b: Business }) {
       ) : b.kind !== 'market' && b.ownerId !== p.id && ( /* pas de « place » à demander dans sa propre affaire (playtest C45) */
         <div className="work-row">
           <div className="work-info"><strong>{offer.grade === 'apprenti' ? 'Apprentissage' : `Place de ${GRADE_NAMES[offer.grade ?? 'compagnon'].toLowerCase()}`}</strong><span>{offer.ok
-            ? offer.grade === 'apprenti' ? `${offer.wage} d/h seulement, mais on t’apprend le métier (${offer.hours} h par semaine au minimum)` : `${offer.wage} d/h garantis, ${offer.hours} h par semaine au minimum`
+            ? offer.grade === 'apprenti' ? `${offer.wage} d/h seulement, mais on t’apprend le métier (${offer.hours} h par semaine au minimum)` : `${offer.wage} d/h garantis, ${offer.hours} h par semaine au minimum${offer.byReputation ? ' · on t’engage sur ta réputation' : ''}`
             : offer.reason}</span></div>
           <button className="btn sm" disabled={!offer.ok || over} onClick={() => act(s => applyForJob(s, b.id))}>{offer.grade === 'apprenti' ? 'Entrer en apprentissage' : 'Demander'}</button>
         </div>

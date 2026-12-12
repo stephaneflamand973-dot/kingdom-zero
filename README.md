@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 307 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 315 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1318,7 +1318,7 @@ Profil *social* (méthodique, va vers les gens), joueuse « Beau parleur ».
 
 | ID | Type | Gravité | Ce qui arrive au joueur | Statut |
 |---|---|---|---|---|
-| C121 | Équilibrage | 2 | Au pilote, on rencontre très peu de monde : 2 connaissances après 9 jours de travail (et « Beau parleur »), 1 seule après 28 jours dans une simulation. La réputation reste « Inconnue » ou « Ordinaire » partout, ce qui viderait de son sens la réputation par localité. Bavarder, lui, marche bien (Perrine passe « Cordiale » en deux échanges). | décidé par Stéphane le 12/12 : le pilote passera des soirées à l'auberge (story 006) |
+| C121 | Équilibrage | 2 | Au pilote, on rencontre très peu de monde : 2 connaissances après 9 jours de travail (et « Beau parleur »), 1 seule après 28 jours dans une simulation. La réputation reste « Inconnue » ou « Ordinaire » partout, ce qui viderait de son sens la réputation par localité. Bavarder, lui, marche bien (Perrine passe « Cordiale » en deux échanges). | corrigé (story 006) : 17 à 20 connaissances après un mois de pilote |
 | C122 | Confusion | 4 | Choisir « Femme » à la création laisse le prénom par défaut « Aymeric » ; le récit dit « Une nouvelle vie commence… pour Aymeric de Nulle-Part ». | ouvert |
 
 Points forts : textes de création au féminin dès qu'on choisit « Femme » ; partie gardée après rechargement ;
@@ -1333,6 +1333,26 @@ aucune erreur dans la console.
   à Saint-Aubin-sur-Loue ») ; en route, celle de la localité du domicile.
 - Vérifié : 390 × 844 et 1280 × 800 sans défilement horizontal ni erreur de console ; captures
   `production/qa/evidence/reputation-{barre,fiche}-{390x844,1280x800}.png`.
+
+## Réputation par localité — elle ouvre ou ferme des portes (story 006)
+
+- **Le nom précède le joueur** : un habitant qui le rencontre pour la première fois part de la moitié de sa
+  réputation dans sa localité (`REP_FIRST_IMPRESSION`, `ensureRelation`, `src/engine/social.ts`), en bien comme
+  en mal. Entre PNJ, rien ne change : on part toujours de zéro.
+- **Embauche** : un patron qui ne connaît pas encore le joueur l'engage comme compagnon s'il est « Apprécié » ou
+  mieux dans la localité (« Tu es respectée à Valcendre : Gautier t'engage sur ta réputation. ») et le refuse s'il
+  y est « Mal vu » ou pire (« À Valcendre, tu es mal vue : … ne veut pas t'engager sur ta réputation. »). L'offre
+  le dit avant de signer (« on t'engage sur ta réputation »).
+- **Au pilote, on se fait connaître** : une soirée sur trois (`PILOT_TAVERN_EVERY_DAYS`, `src/engine/npc.ts`) le
+  joueur passe à l'auberge, et à l'auberge il bavarde avec ses voisins de table selon la règle de l'action
+  « Bavarder » (avant, il y restait muet). Mesuré sur 28 jours, graines 42, 7, 11, 3 et 5 : de 2–15 à 17–20
+  connaissances ; la réputation reste « Ordinaire » (score 4 à 5). Bourse finale inchangée sur 5 graines sur 6 ;
+  la sixième diverge (forge en faillite, renvoi au jour 15 : 452 → 250 d).
+- Vérifié : `tests/reputation-portes.test.ts` (8 tests, dont 6 vus échouer sans la story) ; 3 simulations de
+  16 ans (graines 42, 7, 11) : aucune mort de faim, argent et objets exacts, intégrité 0, 33,6 à 36,4 ms par jour ;
+  une partie écrite par le code d'avant la story se charge et continue 7 jours au pilote (intégrité 0) ; captures
+  `production/qa/evidence/reputation-embauche-{,signee-}{390x844,1280x800}.png`, sans défilement horizontal ni
+  erreur de console.
 
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
 

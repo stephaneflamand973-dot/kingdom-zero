@@ -4,9 +4,30 @@
 import { getEvent, learnEvent, logEvent } from './events';
 import { chance, rand, shuffled } from './rng';
 import type { Character, GameState, Relation, WorldEvent } from './types';
-import { clamp, fullName, hasTrait, residents } from './util';
+import { clamp, fullName, hasTrait, residents, settlementIdOf } from './util';
 
 const NEUTRAL: Relation = { affinity: 0, trust: 0, lastInteraction: -1 };
+
+/** Paliers « Apprécié » et « Mal vu » de la réputation (story 006 : ils ouvrent ou ferment l'embauche). */
+export const REP_GOOD = 12;
+export const REP_BAD = -12;
+/** Part de la réputation locale du joueur dont part un habitant qui le rencontre pour la première fois (story 006). */
+export const REP_FIRST_IMPRESSION = 0.5;
+
+/**
+ * Relation de `fromId` envers `toId`, créée si elle n'existe pas. Le nom précède le joueur (story 006) :
+ * un habitant qui le rencontre part d'une part de sa réputation dans sa localité ; entre PNJ, on part de zéro.
+ */
+export function ensureRelation(state: GameState, fromId: string, toId: string, since = -1): Relation {
+  const c = state.characters[fromId];
+  const had = c.relations[toId];
+  if (had) return had;
+  let start = 0;
+  if (toId === state.playerId && fromId !== toId && !c.isPlayer && c.homeId) {
+    start = Math.round(REP_FIRST_IMPRESSION * localReputation(state, toId, settlementIdOf(state, c.homeId)).score);
+  }
+  return (c.relations[toId] = { affinity: start, trust: start, lastInteraction: since });
+}
 
 /** Opinion de `fromId` envers `toId` (asymétrique). */
 export function getRelation(state: GameState, fromId: string, toId: string): Relation {
@@ -17,7 +38,7 @@ export function getRelation(state: GameState, fromId: string, toId: string): Rel
 export function modifyRelation(state: GameState, fromId: string, toId: string, dAffinity: number, dTrust: number): Relation {
   const c = state.characters[fromId];
   if (!c || fromId === toId) return NEUTRAL;
-  const r = c.relations[toId] ?? (c.relations[toId] = { affinity: 0, trust: 0, lastInteraction: -1 });
+  const r = ensureRelation(state, fromId, toId);
   // phase 9 : un beau parleur gagne les cœurs plus vite
   if (dAffinity > 0 && state.characters[toId]?.perks?.includes('beau_parleur')) dAffinity *= 1.5;
   r.affinity = Math.round(clamp(r.affinity + dAffinity, -100, 100));
@@ -103,7 +124,8 @@ export function socialHour(state: GameState, group: Character[], onPair?: (a: Ch
   const order = shuffled(state, group);
   for (let i = 0; i + 1 < order.length; i += 2) {
     const a = order[i], b = order[i + 1];
-    if (a.isPlayer || b.isPlayer) continue; // le joueur agit par ses propres actions
+    // le joueur agit par ses propres actions ; au pilote automatique, il bavarde comme il le ferait (story 006, C121)
+    if (a.isPlayer || b.isPlayer) { if (state.autopilotUntil && state.autopilotUntil > state.time) pilotChat(state, a.isPlayer ? a : b, a.isPlayer ? b : a); continue; }
     const comp = compatibility(a, b);
     const roll = rand(state) * 2 - 1;
     const delta = Math.round(3 * comp + 2 * roll + 1 + bonus);
@@ -146,6 +168,23 @@ export function socialHour(state: GameState, group: Character[], onPair?: (a: Ch
       });
     }
   }
+}
+
+/**
+ * Le joueur au pilote automatique bavarde avec un voisin de table : la même règle que l'action « Bavarder »
+ * (charisme, diplomatie, tempérament, et moins d'effet si l'on s'est parlé dans les six heures), sans prendre de temps.
+ */
+export function pilotChat(state: GameState, p: Character, n: Character): void {
+  if (!p.alive || !n.alive || n.activity.kind === 'sleep') return;
+  const rel = getRelation(state, n.id, p.id);
+  const recent = rel.lastInteraction >= 0 && state.time - rel.lastInteraction < 6 * 60;
+  let delta = (p.attributes.charisme - 5) * 0.8 + p.skills.diplomatie / 20 + (rand(state) * 5 - 1.5);
+  if (hasTrait(n, 'sociable')) delta += 2;
+  if (hasTrait(n, 'timide')) delta -= 1;
+  if (recent) delta *= 0.4;
+  const d = Math.round(delta);
+  modifyRelation(state, n.id, p.id, d, d > 0 ? 1 : 0);
+  p.needs.social = clamp(p.needs.social + 12, 0, 100);
 }
 
 /** Réputation locale : moyenne des opinions de ceux qui connaissent la personne. */
@@ -193,8 +232,8 @@ export function reputationLabel(score: number, known: number, sex?: 'M' | 'F'): 
   const e = sex === 'F' ? 'e' : '';
   if (known === 0) return `Inconnu${e}`;
   if (score >= 35) return `Respecté${e}`;
-  if (score >= 12) return `Apprécié${e}`;
-  if (score > -12) return 'Ordinaire';
+  if (score >= REP_GOOD) return `Apprécié${e}`;
+  if (score > REP_BAD) return 'Ordinaire';
   if (score > -35) return `Mal vu${e}`;
   return `Méprisé${e}`;
 }

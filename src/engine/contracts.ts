@@ -6,7 +6,7 @@ import { askPrice, fireEmployee, P, reserveFor, trade, transferItem, transferMon
 import { recordIOU } from './finance';
 import { chronicle, getEvent, logEvent } from './events';
 import { refusalText } from './narrative';
-import { getRelation, modifyRelation } from './social';
+import { getRelation, localReputation, modifyRelation, reputationLabel, REP_BAD, REP_GOOD } from './social';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, Grade, ItemId, JobContract, SupplyOrder } from './types';
 import { careerReview, GRADE_NAMES, gradeWage, hiringGrade, journeymanSkill } from './career';
@@ -24,7 +24,7 @@ export function contractWage(_state: GameState, b: Business, p: Character): numb
   return Math.max(2, Math.round(b.wage * (0.85 + skill / 100)));
 }
 
-export interface Offer { ok: boolean; reason?: string; wage: number; hours: number; grade?: Grade }
+export interface Offer { ok: boolean; reason?: string; wage: number; hours: number; grade?: Grade; /** story 006 : la réputation du lieu a ouvert la porte */ byReputation?: string }
 
 /** Le propriétaire offrirait-il une place au joueur ? */
 export function jobOffer(state: GameState, b: Business, p: Character): Offer {
@@ -42,10 +42,19 @@ export function jobOffer(state: GameState, b: Business, p: Character): Offer {
   if (owner && owner.alive) {
     const r = getRelation(state, owner.id, p.id);
     const thief = owner.knownEvents.some(id => { const e = getEvent(state, id); return e?.type === 'theft_caught' && e.actorId === p.id; });
-    if (thief || r.trust < 0 || r.affinity < 0) return no(refusalText(state, owner, apprentice ? 'te prendre en apprentissage' : "t'engager"));
+    if (thief) return no(refusalText(state, owner, apprentice ? 'te prendre en apprentissage' : "t'engager"));
+    // story 006 : un patron qui ne connaît pas encore le joueur s'en remet à ce qu'on dit de lui dans la localité
+    const stranger = !owner.relations[p.id] || (r.trust < 8 && r.affinity < 8);
+    const sid = settlementIdOf(state, b.locationId);
+    const rep = p.isPlayer && stranger ? localReputation(state, p.id, sid) : undefined;
+    const town = state.settlements[sid].name;
+    const said = rep ? reputationLabel(rep.score, rep.known, p.sex).toLowerCase() : '';
+    if (rep && rep.known && rep.score <= REP_BAD) return no(`À ${town}, tu es ${said} : ${owner.firstName} ne veut pas ${apprentice ? 'te prendre en apprentissage' : "t'engager"} sur ta réputation.`);
+    if (r.trust < 0 || r.affinity < 0) return no(refusalText(state, owner, apprentice ? 'te prendre en apprentissage' : "t'engager"));
+    const vouched = !!rep && rep.score >= REP_GOOD;
     // un maître prend un apprenti sans le connaître ; un compagnon doit d'abord avoir fait ses preuves
     // l'atout « Fils d'artisan » ouvre directement une place de compagnon, comme il le promet (playtest du 05/12, C1)
-    if (!apprentice && r.trust < 8 && r.affinity < 8 && !p.perks?.includes('fils_d_artisan')) return no(`${owner.firstName} ne te connaît pas assez : travaille d’abord quelques journées pour ${owner.sex === 'F' ? 'elle' : 'lui'}.`);
+    if (!apprentice && r.trust < 8 && r.affinity < 8 && !vouched && !p.perks?.includes('fils_d_artisan')) return no(`${owner.firstName} ne te connaît pas assez : travaille d’abord quelques journées pour ${owner.sex === 'F' ? 'elle' : 'lui'}.`);
   }
   if (apprentice && !owner?.alive) return no('Il n’y a pas de maître ici pour te former.');
   // un apprenti s'ajoute au personnel (une place d'apprentissage par atelier)
@@ -53,7 +62,13 @@ export function jobOffer(state: GameState, b: Business, p: Character): Offer {
   if (apprentice ? apprenticesHere >= 1 || b.employees.length >= b.maxWorkers + 1 : b.employees.length >= b.maxWorkers) return no(apprentice ? `${b.name} a déjà son apprenti.` : `${b.name} a déjà tout son personnel.`);
   if (b.treasury < (apprentice ? 40 : reserveFor(b))) return no(`${b.name} n’a pas les moyens d’embaucher.`);
   const grade: Grade = apprentice ? 'apprenti' : hiringGrade(b, p);
-  return { ok: true, wage: gradeWage(b, p, grade), hours: CONTRACT_HOURS, grade };
+  // la réputation n'est dite que lorsqu'elle a fait la différence (un compagnon inconnu du patron)
+  const byOwner = owner?.alive && !apprentice && !p.perks?.includes('fils_d_artisan') ? owner : undefined;
+  const r = byOwner ? getRelation(state, byOwner.id, p.id) : undefined;
+  const byReputation = byOwner && r && r.trust < 8 && r.affinity < 8
+    ? `Tu es ${reputationLabel(localReputation(state, p.id, settlementIdOf(state, b.locationId)).score, 1, p.sex).toLowerCase()} à ${state.settlements[settlementIdOf(state, b.locationId)].name} : ${byOwner.firstName} t'engage sur ta réputation.`
+    : undefined;
+  return { ok: true, wage: gradeWage(b, p, grade), hours: CONTRACT_HOURS, grade, byReputation };
 }
 
 export function signContract(state: GameState, businessId: string): ActionResult {
@@ -86,7 +101,7 @@ export function signContract(state: GameState, businessId: string): ActionResult
     chronicle(state, ev.text);
     return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} à ${b.name} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras compagnon.`, minutes: 0, eventIds: [ev.id] };
   }
-  return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} à ${b.name} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
+  return { ok: true, message: `${o.byReputation ? `${o.byReputation} ` : ''}Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} à ${b.name} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
 }
 
 export function endContract(_state: GameState, c: JobContract, reason: string): void {

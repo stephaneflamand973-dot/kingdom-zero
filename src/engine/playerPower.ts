@@ -16,7 +16,7 @@ import { activeWar } from './nobility';
 import { houseOf, joinOrg, orgList, orgsOf } from './orgs';
 import { canWork, dayWageOffer, work } from './player';
 import { chance, rand } from './rng';
-import { compatibility, getRelation, modifyRelation } from './social';
+import { compatibility, ensureRelation, getRelation, modifyRelation } from './social';
 import { kin, PREGNANCY_DAYS, wed } from './family';
 import { MIN_PER_DAY, formatDuration } from './time';
 import type { ActionResult, Character, GameState, Lifestyle, Organization } from './types';
@@ -488,7 +488,7 @@ export function court(state: GameState, npcId: string): ActionResult {
     return ok(`${n.firstName} trouve tes avances déplacées : vous vous connaissez à peine. (affinité −3)`, 15);
   }
   const gain = Math.max(0, Math.round(4 + (p.attributes.charisme - 5) * 1.5 + p.skills.diplomatie / 15 + compatibility(p, n) * 6 + (r.affinity - 25) / 8 + rand(state) * 4 - 2));
-  const rel = n.relations[p.id] ?? (n.relations[p.id] = { affinity: 0, trust: 0, lastInteraction: state.time });
+  const rel = ensureRelation(state, n.id, p.id, state.time);
   rel.romance = Math.min(100, (rel.romance ?? 0) + gain);
   modifyRelation(state, n.id, p.id, 2, 1);
   p.needs.social = clamp(p.needs.social + 10, 0, 100);
