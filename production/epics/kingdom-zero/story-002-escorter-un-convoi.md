@@ -1,12 +1,12 @@
 # Story 002: Le joueur s'engage comme escorte d'un convoi
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -28,12 +28,12 @@
 
 *From `design/game-brief.md` (Keep : « la possibilité d'évoluer » ; Core loop : travailler ou rendre service → deniers, compétences, réputation), scoped to this story:*
 
-- [ ] Quand un convoi de grain va partir de la localité où se trouve le joueur, celui-ci peut s'engager comme escorte : la solde et la destination sont annoncées avant d'accepter.
-- [ ] Engagé, le joueur fait la route avec le convoi (même durée de trajet) et arrive à destination avec lui.
-- [ ] S'il y a une embuscade, elle se joue avec le combat existant (fenêtre d'embuscade et alliés), et le joueur compte parmi les gardes.
-- [ ] Convoi sauvé : la solde est payée par la caisse qui affrète le convoi (argent exact), le combat progresse, la réputation monte dans la localité secourue. Convoi perdu ou abandonné : pas de solde, et le récit le dit.
-- [ ] « Vivre une semaine » et « Vivre une saison » n'engagent jamais le joueur à sa place ; une escorte en cours arrête le pilote, comme les autres imprévus.
-- [ ] Une partie sauvegardée pendant l'escorte se recharge au même point.
+- [x] Quand un convoi de grain ou une caravane marchande va partir de la localité où se trouve le joueur, celui-ci peut s'engager comme escorte : la solde et la destination sont annoncées avant d'accepter. *(Caravanes ajoutées par Stéphane le 12/12/2026 : les convois de grain seuls partent 2 à 4 fois en deux ans dans tout le royaume.)*
+- [x] Engagé, le joueur fait la route avec le convoi (même durée de trajet) et arrive à destination avec lui.
+- [x] S'il y a une embuscade, elle se joue avec le combat existant (fenêtre d'embuscade et alliés), et le joueur compte parmi les gardes.
+- [x] Convoi sauvé : la solde est payée par la caisse qui affrète le convoi (argent exact), le combat progresse, la réputation monte dans la localité secourue. Convoi perdu ou abandonné : pas de solde, et le récit le dit.
+- [x] « Vivre une semaine » et « Vivre une saison » n'engagent jamais le joueur à sa place ; une escorte en cours arrête le pilote, comme les autres imprévus.
+- [x] Une partie sauvegardée pendant l'escorte se recharge au même point.
 
 ---
 
@@ -53,9 +53,12 @@
 
 ## Files
 
-- src/engine/incidents.ts
-- src/engine/playerPower.ts
-- src/engine/player.ts
+- src/engine/escort.ts (nouveau : offres, escorte, solde, perte du convoi)
+- src/engine/playerPower.ts (fin de rencontre : sort du convoi et solde)
+- src/engine/gangs.ts (les embuscades PNJ laissent au joueur le convoi qu'il escorte)
+- src/engine/types.ts (`EscortRef`, `Encounter.convoy`)
+- src/engine/index.ts
+- src/ui/ActionPanel.tsx (bouton « Escorter… », version minimale ; la présentation est la story 003)
 - tests/convois-escorte.test.ts
 
 ---
@@ -71,7 +74,9 @@
 **Story Type**: Integration
 **Required evidence**: Test: waived at qa.level minimal (advisory). Prévu quand même : `tests/convois-escorte.test.ts` et un essai en jeu.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — `tests/convois-escorte.test.ts` (10 tests) ; 299/299 au total ; 3 simulations de 16 ans
+(0 mort de faim, argent et objets exacts, 29,2 ms par jour) ; vieille sauvegarde chargée ; essai dans le navigateur,
+mobile et ordinateur, sur une partie mise en scène (convoi au départ de Saint-Aubin) : `production/qa/evidence/story-002-*.png`.
 
 ---
 

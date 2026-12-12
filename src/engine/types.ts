@@ -349,6 +349,18 @@ export interface Tourney {
   playerIn?: boolean;
 }
 
+/** Le convoi que le joueur escorte pendant une rencontre (story 002). */
+export interface EscortRef {
+  kind: 'grain' | 'caravan';
+  id: string;
+  /** Solde promise à l'arrivée, et la caisse (établissement) qui la verse. */
+  pay: number;
+  payerId: string;
+  /** Localité de destination. */
+  to: string;
+  label: string;
+}
+
 export interface Encounter {
   kind: 'bandits' | 'arrest' | 'duel';
   /** Duel de tournoi : points de vie au début de l'assaut (premier qui en perd 25 a perdu). */
@@ -362,6 +374,9 @@ export interface Encounter {
   destination?: string;
   remainingMinutes: number;
   roadId?: string;
+  /** Escorte en cours (story 002) : le convoi défendu, et s'il a été sauvé. */
+  convoy?: EscortRef;
+  convoySaved?: boolean;
   log: string[];
   round: number;
 }

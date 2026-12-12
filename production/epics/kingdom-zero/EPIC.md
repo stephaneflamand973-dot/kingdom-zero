@@ -14,5 +14,5 @@
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | Les brigands peuvent piller les convois de grain | Logic | Complete | N/A (minimal — no ADRs) |
-| 002 | Le joueur s'engage comme escorte d'un convoi | Integration | Ready | N/A (minimal — no ADRs) |
+| 002 | Le joueur s'engage comme escorte d'un convoi | Integration | Complete | N/A (minimal — no ADRs) |
 | 003 | L'offre d'escorte et le sort des convois, sur mobile | UI | Ready | N/A (minimal — no ADRs) |

@@ -27,6 +27,7 @@ import { businessesIn, charactersAt, clamp, fullName, hereSettlement, player, qt
 import { toDate } from './time';
 import { LIFESTYLES, wearGear } from './gear';
 import { alliesAtHand, escortFactor, garrison, retinue, RETINUE_PAY } from './warband';
+import { convoyRepelled, loseEscortedConvoy, settleEscort } from './escort';
 import { holdAudience } from './fief';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
@@ -108,19 +109,35 @@ function endEncounter(state: GameState, continueJourney: boolean): number {
   }
   state.encounter = undefined;
   const p = player(state);
+  // escorte (story 002) : le sort du convoi se décide avant la fin du trajet (il pourrait arriver et disparaître)
+  if (e.convoy) {
+    if (e.convoySaved) convoyRepelled(state, e.convoy);
+    else escortNote = loseEscortedConvoy(state, e.convoy, state.orgs[e.orgId!], e.roadId);
+  }
   if (continueJourney && e.destination && p.alive) {
     p.activity = { kind: 'travel', locationId: p.locationId, since: state.time, note: 'Reprend la route' };
     p.locationId = e.destination;
     finish(state, p, e.remainingMinutes);
     recordPrices(state, settlementIdOf(state, e.destination));
+    if (e.convoy && e.convoySaved) escortNote = settleEscort(state, e.convoy, true);
     return e.remainingMinutes;
   }
   return 0;
 }
 
+/** Phrase sur le sort du convoi escorté, ajoutée au récit de la rencontre qui s'achève (story 002). */
+let escortNote = '';
+
 export type EncounterChoice = 'fight' | 'strike' | 'guard' | 'feint' | 'flee' | 'pay' | 'parley' | 'surrender';
 
 export function encounterAction(state: GameState, choice0: EncounterChoice): ActionResult {
+  escortNote = '';
+  const r = encounterTurn(state, choice0);
+  if (escortNote) { r.message = `${r.message} ${escortNote}`; escortNote = ''; }
+  return r;
+}
+
+function encounterTurn(state: GameState, choice0: EncounterChoice): ActionResult {
   if (state.gameOver) return no('La partie est terminée.');
   const e = state.encounter;
   if (!e) return no('Aucune rencontre en cours.');
@@ -152,6 +169,7 @@ export function encounterAction(state: GameState, choice0: EncounterChoice): Act
         let goods = '';
         if (cash < e.demand) goods = takeHalfGoods(state, p, gang);
         logEvent(state, { type: 'ambush', targetId: p.id, locationId: e.roadId, importance: 2, text: `Des brigands rançonnent ${fullName(p)} sur la route (${cash} d${goods ? `, ${goods}` : ''}).`, witnesses: [p.id] });
+        e.convoySaved = true; // la rançon payée, ils laissent passer le convoi
         const m = endEncounter(state, true);
         return ok(`Tu paies ${cash} d${goods ? ` et abandonnes ${goods}` : ''}. Les brigands s'écartent et tu reprends ta route.`, m);
       }
@@ -165,6 +183,7 @@ export function encounterAction(state: GameState, choice0: EncounterChoice): Act
       case 'parley': {
         const friend = e.enemies.map(id => state.characters[id]).find(c => getRelation(state, c.id, p.id).affinity >= 20);
         if (friend) {
+          e.convoySaved = true;
           const m = endEncounter(state, true);
           return ok(`${friend.firstName} te reconnaît sous son masque et fait signe aux autres de te laisser passer. (Tu sais désormais qu'il est des leurs.)`, m);
         }
@@ -283,6 +302,7 @@ function checkPlayerDown(state: GameState, text: string, arrest = false): Action
   }
   if (rand(state) < 0.3) {
     killCharacter(state, p, 'sous les coups de brigands');
+    if (e.convoy) escortNote = loseEscortedConvoy(state, e.convoy, state.orgs[e.orgId!], e.roadId);
     state.encounter = undefined;
     return ok(`${text} Tu t'effondres sur la route…`, 0);
   }
@@ -321,6 +341,7 @@ function banditsRouted(state: GameState, foes: Fighter[], log: string[]): Action
     text: `${fullName(p)} met en fuite des brigands sur ${state.locations[e.roadId!].name}.`, witnesses: [p.id, ...e.enemies] });
   const gang = state.orgs[e.orgId!];
   gang.heat += 20;
+  e.convoySaved = true;
   const m = endEncounter(state, true);
   return ok(`${log.join(' ')} Les brigands s'enfuient ! ${notes.join(' ; ')}${bounty ? `. Primes perçues.` : '.'}`, m);
 }

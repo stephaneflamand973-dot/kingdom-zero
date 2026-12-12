@@ -1,4 +1,4 @@
-import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, nearbyBed, moveTo, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES } from '../engine';
+import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, nearbyBed, moveTo, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES, escortOffers, escortOfferText, escortConvoy, formatDuration } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
@@ -48,6 +48,11 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
           })()}
           {(() => { const t = upcomingTourney(state, settlementIdOf(state, p.locationId)); return t && tourneyOpen(state, t) ? <button className="btn" disabled={over || p.money < TOURNEY_FEE} onClick={() => act(enterTourney)} title={`Tournoi : ${t.purse} d au vainqueur, plus les droits`}>⚔ Entrer en lice ({TOURNEY_FEE} d)</button> : null; })()}
           {orgsOf(state, p.id, 'house').some(h => h.roles[p.id] === 'soldat') && (loc.kind === 'square' || loc.kind === 'road') && <button className="btn" disabled={over} onClick={() => act(s => patrol(s, 4))} title="4 h · service de la garnison">🛡 Patrouiller (4 h)</button>}
+          {/* un convoi part d'ici : s'engager comme escorte, solde et destination annoncées (story 002) */}
+          {escortOffers(state).slice(0, 2).map(o => (
+            <button key={o.id} className="btn" disabled={over} onClick={() => act(s => escortConvoy(s, o.id))} title={escortOfferText(o)}>
+              🛡 Escorter {o.kind === 'grain' ? 'le grain' : 'la caravane'} vers {o.toName} <small>{o.pay} d · {formatDuration(o.minutes)}</small></button>
+          ))}
           {loc.kind === 'woodlot' && <button className="btn" disabled={over} onClick={() => act(s => forage(s, 3))} title="3 h · Agriculture">🪵 Ramasser du bois (3 h)</button>}
           {loc.kind === 'woodlot' && <button className="btn" disabled={over} onClick={() => act(s => forage(s, 3, 'grain'))} title="3 h · racines, baies et glands : maigre pitance, surtout l’hiver">🌰 Cueillir (3 h)</button>}
         </div>

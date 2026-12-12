@@ -59,7 +59,8 @@ export function convoyGuards(state: GameState, cv: Caravan): Character[] {
 /** Pendant le trajet d'une caravane, une heure de route peut tourner à l'embuscade. */
 export function caravanAmbushes(state: GameState): void {
   for (const cv of state.caravans) {
-    if (cv.status !== 'en_route' || cv.ambushed) continue;
+    // une caravane que le joueur escorte se défend avec lui, au tour par tour (story 002)
+    if (cv.status !== 'en_route' || cv.ambushed || cv.escortIds?.includes(state.playerId)) continue;
     const m = state.characters[cv.merchantId];
     const road = state.roads.find(r => r.locationId === m.locationId);
     const guards = convoyGuards(state, cv);
@@ -140,7 +141,7 @@ export function grainConvoyGuards(state: GameState, cv: GrainConvoy, road: Road)
  */
 export function grainConvoyAmbushes(state: GameState): void {
   for (const cv of state.convoys ?? []) {
-    if (cv.ambushed || cv.arriveTime <= state.time) continue;
+    if (cv.ambushed || cv.arriveTime <= state.time || cv.escortIds?.includes(state.playerId)) continue;
     const road = convoyRoad(state, cv);
     if (!road) continue;
     const guards = grainConvoyGuards(state, cv, road);

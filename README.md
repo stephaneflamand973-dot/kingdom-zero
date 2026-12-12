@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 289 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 299 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1242,6 +1242,37 @@ Première des trois stories de `production/epics/kingdom-zero/` (fonctionnalité
 - Constat ouvert, vu pendant l'enquête : « donne une miche de pain à Perrine Fournier, affamé » (l'accord au féminin
   manque dans ce message d'entraide).
 
+## Phase 15 — escorter un convoi (story 002, convois de grain à escorter)
+
+Deuxième des trois stories de `production/epics/kingdom-zero/`.
+
+- **S'engager comme escorte.** Quand un convoi de grain ou une caravane marchande part de la localité où tu te
+  trouves (depuis moins de 2 h, et s'il reste au moins 1 h de route), un bouton « 🛡 Escorter… vers X » apparaît
+  dans les actions, avec la solde et la durée ; l'infobulle donne la cargaison. Les caravanes ont été ajoutées par
+  Stéphane : les convois de grain seuls partent 2 à 4 fois en deux ans dans tout le royaume.
+- **La route avec le convoi** : même trajet, même heure d'arrivée. Le risque d'embuscade est celui du convoi
+  (moitié moindre pour le grain), réduit par ses gardes : toi et tes hommes d'armes. Pendant ce temps, les
+  embuscades des PNJ laissent ce convoi de côté (`escort.ts`, `escortConvoy`).
+- **L'embuscade se joue au tour par tour**, avec le combat existant et tes hommes d'armes. Brigands mis en fuite,
+  rançon payée ou brigand ami qui te reconnaît : le convoi passe. Fuir, se rendre ou tomber : le convoi est perdu,
+  les brigands emportent la moitié de la cargaison (et la moitié de la bourse du marchand pour une caravane),
+  et le récit dit « Le convoi est perdu… Pas de solde. »
+- **Convoi sauvé** : la halle qui affrète le convoi verse la solde (au plus ce que contient sa caisse), le combat
+  progresse, et chaque habitant de la localité secourue t'en sait gré (+4 d'affinité et de confiance).
+- **Solde** : 1,5 d par heure de route, au moins 6 d (de 6 à 18 d, 9 d en moyenne). Sur 120 jours (graine 42), une
+  offre est visible pendant 51 à 83 heures selon la localité, soit environ une fenêtre de 2 h tous les deux jours.
+- **Le pilote ne s'engage jamais**, et une escorte en cours (l'embuscade) l'arrête comme les autres imprévus.
+  Une partie sauvegardée pendant l'embuscade se recharge au même point.
+- **Mesure** : 3 simulations de 16 ans (graines 42, 7 et 11), mêmes résultats que la story 001 (le pilote n'escorte
+  pas) : aucune mort de faim, argent et objets exacts, intégrité 0 ; 29,2 ms par jour simulé (graine 42, seule sur
+  la machine ; budget : 40 ms). Une sauvegarde d'avant la story, avec une embuscade de voyage en cours, se charge,
+  se termine et tourne 30 jours sans écart.
+- Tests : `tests/convois-escorte.test.ts` (10 tests ; celui qui protège le convoi des embuscades PNJ échoue sans le
+  changement). Captures : `production/qa/evidence/story-002-*.png` (mobile 390 × 844 et ordinateur : offre, arrivée,
+  embuscade, issue).
+- Constat ouvert, vu en jouant la scène : un débutant seul contre trois brigands tombe presque toujours ; l'offre
+  ne dit rien du danger de la route.
+
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
 
 On a joué les premières heures d'une partie comme un joueur, à la souris et au clavier, à 1 280 × 720, en
@@ -1777,7 +1808,7 @@ moteur restera l'autorité sur les faits).
 - L’argent tend encore à se concentrer chez les épargnants ; dividendes, domesticité et dons aux hospices le
   font recirculer, sans investissement à proprement parler. Les salaires glissent vers le plancher.
 - Les vivres de disette (racines, baies) sont comptés comme du grain. Les convois de grain peuvent être pillés
-  (story 001), mais aucun PNJ ne les escorte encore : seules les patrouilles les défendent.
+  (story 001) ; le joueur peut les escorter (story 002), mais aucun PNJ ne s'engage de lui-même comme escorte.
 - Le son est volontairement simple (synthèse) ; la vérification mesure qu'un signal est produit, pas sa
   qualité à l'oreille.
 - Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). On compte 4 à 12
