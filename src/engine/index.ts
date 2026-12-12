@@ -40,3 +40,4 @@ export * from './mastery';
 export { chooseTavern } from './npc';
 export * from './charter';
 export * from './escort';
+export * from './story';

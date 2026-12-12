@@ -518,6 +518,8 @@ export interface GameState {
   dynasty: { name: string; generation: number; heads: { id: string; from: number; to?: number }[]; designatedHeir?: string; lastTryDay?: number };
   /** Le personnage joueur vient de mourir : choix du successeur en attente. */
   pendingSuccession?: { deceasedId: string; candidates: string[]; cause: string };
+  /** L'histoire personnelle du joueur (fonctionnalité 10, stories 007 à 009). */
+  story?: PlayerStory;
   /** Pilote automatique : l'IA conduit le joueur jusqu'à cette minute. */
   autopilotUntil?: number;
   /** Dernier jour où les anniversaires ont été fêtés (évite un double vieillissement). */
@@ -543,6 +545,20 @@ export interface GameState {
   lastApproach?: number;
   /** Mode observateur (tests/simulations) : le joueur n'a ni besoins ni présence. */
   observer?: boolean;
+}
+
+/** Le passé du personnage, dévoilé en chapitres (story 007). */
+export interface PlayerStory {
+  heroId: string;            // le personnage dont c'est l'histoire (un héritier ne la rouvre pas)
+  houseId: string;           // la maison noble de son passé
+  next: number;              // prochain chapitre à ouvrir (0..4)
+  open?: number;             // chapitre ouvert, en attente d'un choix
+  openedAt?: number;
+  lastDay: number;           // jour du dernier choix
+  elderId?: string;
+  envoyId?: string;
+  flags: string[];
+  choices: { chapter: number; title: string; option: string; label: string; text: string; day: number; generation: number }[];
 }
 
 export interface ActionResult {

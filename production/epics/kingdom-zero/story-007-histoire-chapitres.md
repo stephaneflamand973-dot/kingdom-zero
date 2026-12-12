@@ -1,12 +1,12 @@
 # Story 007: L'histoire de « de Nulle-Part » : chapitres, déclencheurs et choix
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -28,12 +28,12 @@
 
 *From `design/game-brief.md` (References : Kingdom Come, « l'histoire et l'évolution du personnage » ; Keep : « la possibilité d'évoluer »), scoped to this story:*
 
-- [ ] Le passé du personnage se dévoile en quatre chapitres, chacun ouvert une seule fois et dans l'ordre, par une étape de vie qui existe déjà : un premier salaire ; une place sous contrat ; un toit à soi (loué ou acheté) ; un foyer (mariage) ou le grade de maître. Un chapitre attend au moins deux jours après le précédent.
-- [ ] Chaque chapitre met en scène des personnes et des lieux réels de la partie (un ancien de la localité, un homme d'une maison noble existante, le seigneur de cette maison), et propose deux ou trois choix.
-- [ ] Chaque choix a des effets réels et comptés : relations, réputation locale, argent pris sur une caisse existante (rien n'est créé ni détruit), et la suite du récit tient compte des choix précédents.
-- [ ] Le personnage est accordé au sexe dans tous les textes.
-- [ ] Rien ne s'ouvre pour un PNJ ni en mode observateur ; l'état de l'histoire se sauvegarde, et une partie d'avant la story se charge (son histoire commence au chapitre 1).
-- [ ] Tests unitaires : déclenchement et ordre, un seul chapitre ouvert à la fois, effets de chaque choix, économie fermée (argent et objets exacts).
+- [x] Le passé du personnage se dévoile en quatre chapitres, chacun ouvert une seule fois et dans l'ordre, par une étape de vie qui existe déjà : un premier salaire ; une place sous contrat ; un toit à soi (loué ou acheté) ; un foyer (mariage) ou le grade de maître. Un chapitre attend au moins deux jours après le précédent.
+- [x] Chaque chapitre met en scène des personnes et des lieux réels de la partie (un ancien de la localité, un homme d'une maison noble existante, le seigneur de cette maison), et propose deux ou trois choix.
+- [x] Chaque choix a des effets réels et comptés : relations, réputation locale, argent pris sur une caisse existante (rien n'est créé ni détruit), et la suite du récit tient compte des choix précédents.
+- [x] Le personnage est accordé au sexe dans tous les textes.
+- [x] Rien ne s'ouvre pour un PNJ ni en mode observateur ; l'état de l'histoire se sauvegarde, et une partie d'avant la story se charge (son histoire commence au chapitre 1).
+- [x] Tests unitaires : déclenchement et ordre, un seul chapitre ouvert à la fois, effets de chaque choix, économie fermée (argent et objets exacts).
 
 ---
 
@@ -58,6 +58,7 @@
 - src/engine/types.ts
 - src/engine/index.ts
 - tests/histoire.test.ts
+- src/engine/sim.ts
 
 ---
 
@@ -72,7 +73,7 @@
 **Story Type**: Logic
 **Required evidence**: Test: `tests/histoire.test.ts` — doit passer.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — `tests/histoire.test.ts` (8 tests)
 
 ---
 

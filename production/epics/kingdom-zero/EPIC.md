@@ -19,7 +19,7 @@
 | 004 | La réputation se compte par localité | Logic | Complete | N/A (minimal — no ADRs) |
 | 005 | La réputation de chaque localité, sur la fiche et en haut de l'écran | UI | Complete | N/A (minimal — no ADRs) |
 | 006 | Une réputation locale ouvre ou ferme des portes | Integration | Complete | N/A (minimal — no ADRs) |
-| 007 | L'histoire de « de Nulle-Part » : chapitres, déclencheurs et choix | Logic | Ready | N/A (minimal — no ADRs) |
+| 007 | L'histoire de « de Nulle-Part » : chapitres, déclencheurs et choix | Logic | Complete | N/A (minimal — no ADRs) |
 | 008 | Le chapitre s'ouvre en fenêtre, et « Ton histoire » se relit | UI | Ready | N/A (minimal — no ADRs) |
 | 009 | L'histoire, le pilote automatique et la lignée | Integration | Ready | N/A (minimal — no ADRs) |
 | 010 | Des habitants s'engagent comme escortes | Logic | Ready | N/A (minimal — no ADRs) |

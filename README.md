@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 318 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 326 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1333,6 +1333,28 @@ aucune erreur dans la console.
   à Saint-Aubin-sur-Loue ») ; en route, celle de la localité du domicile.
 - Vérifié : 390 × 844 et 1280 × 800 sans défilement horizontal ni erreur de console ; captures
   `production/qa/evidence/reputation-{barre,fiche}-{390x844,1280x800}.png`.
+
+## Une histoire personnelle : le passé de « de Nulle-Part » (stories 007 à 009, fonctionnalité 10 du brief)
+
+- **Quatre chapitres**, ouverts une fois chacun et dans l'ordre, à des étapes de vie qui existent déjà
+  (`src/engine/story.ts`) :
+
+| Chapitre | S'ouvre quand… | Choix |
+|---|---|---|
+| Le médaillon | premiers deniers (20 d, une place ou une journée de travail) | demander à l'ancien ce qu'il sait ; cacher le médaillon ; le vendre au marché (30 d, payés par sa caisse) |
+| L'homme qui pose des questions | une place sous contrat | aller à sa rencontre ; le laisser chercher ; payer un gamin pour le suivre (5 d) |
+| La lettre de l'hospice | un toit à soi (loué, acheté, ou le foyer du conjoint) | répondre et demander à être reçu ; brûler la lettre ; envoyer 10 d à l'hospice |
+| Le sang de Nulle-Part | un foyer (mariage) ou la maîtrise d'un métier | être reconnu par la maison ; garder son nom ; réclamer sa part d'héritage (jusqu'à 80 d, pris sur le trésor de la maison) |
+
+- Le récit met en scène des personnes réelles de la partie : l'habitant le plus âgé de la localité, un
+  homme de la maison noble du passé (la plus ancienne maison dont le siège n'est pas la localité du joueur),
+  puis son seigneur. Chaque choix a des effets comptés (relations, opinion d'une localité, argent pris sur une
+  caisse existante) et la suite du récit s'en souvient (le médaillon vendu, la lettre lue ou brûlée).
+- Au moins deux jours entre deux chapitres ; un chapitre ne s'ouvre qu'entre 7 h et 21 h, jamais sur la route,
+  en prison, pendant le sommeil, une rencontre ou une succession, ni en mode observateur. Le hasard n'y joue
+  aucun rôle : le monde simulé reste le même.
+- Vérifié (story 007) : `tests/histoire.test.ts` (8 tests : ordre et délai, effets, économie fermée, accord au
+  féminin, sauvegarde, partie sans histoire).
 
 ## Réputation par localité — elle ouvre ou ferme des portes (story 006)
 

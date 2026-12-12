@@ -11,6 +11,7 @@ import { dailyLifestyle, weeklyArming } from './gear';
 import { learningRate } from './career';
 import { cleanupQuests, dailyChronicle, dailyQuests } from './quests';
 import { npcApproaches } from './approaches';
+import { storyTick } from './story';
 import { weeklyPatronage } from './family';
 import { dailyIncidents, grainConvoy, hospice, processConvoys, weeklyPublicWorks, weeklyStewardship } from './incidents';
 import { RECIPES, WORK_ENERGY_COST, WORK_SKILL, WORK_ATTR, FIRST_NAMES_F, FIRST_NAMES_M, LAST_NAMES } from './data';
@@ -180,6 +181,7 @@ export function hourTick(state: GameState): void {
   const me = state.characters[state.playerId];
   if (state.autopilotUntil && state.autopilotUntil > state.time && me.alive && !state.encounter) npcDecide(state, me, d.hour, d.weekday, true);
   npcApproaches(state); // phase 6 : un PNJ peut aborder le joueur de lui-même
+  storyTick(state);     // story 007 : un chapitre de l'histoire du joueur peut s'ouvrir
   hospice(state);       // phase 6 : personne ne meurt de faim quand la localité a de quoi manger
 
   // 8. Vie sociale : regroupement par lieu
