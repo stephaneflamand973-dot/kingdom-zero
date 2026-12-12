@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 301 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 302 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1239,8 +1239,9 @@ Première des trois stories de `production/epics/kingdom-zero/` (fonctionnalité
 - **Test plus solide** : « un maître fait plus d'argent qu'un novice » se mesure sur 18 mondes au lieu de 9 (×1,19) ;
   sur 9 mondes, un seul convoi pillé près du fournil faisait passer la moyenne de ×1,22 à ×1,08.
 - Tests : `tests/convois-pillage.test.ts` (6 tests, qui échouent tous sans le changement).
-- Constat ouvert, vu pendant l'enquête : « donne une miche de pain à Perrine Fournier, affamé » (l'accord au féminin
-  manque dans ce message d'entraide).
+- Constat vu pendant l'enquête : « donne une miche de pain à Perrine Fournier, affamé ». Corrigé le 12/12 : le message
+  d'entraide et l'activité « Affamée et sans le sou » s'accordent au féminin (`npc.ts`, `tests/accords-entraide.test.ts`,
+  qui échouait avant la correction).
 
 ## Phase 15 — escorter un convoi (story 002, convois de grain à escorter)
 
@@ -1313,7 +1314,8 @@ Points forts relevés : l'objectif guide bien les premiers pas (manger, puis app
 gardée après un rechargement, et la console n'a affiché aucune erreur.
 
 Reste ouvert : la réputation affichée passe de « Apprécié » à « Ordinaire » juste après avoir trinqué, ce
-qui déroute. Ce n'est pas corrigé.
+qui déroute. Ce n'est pas corrigé. *(Réglé depuis : sous dix connaissances, les autres comptent comme neutres ;
+voir le commentaire de `reputation`, `src/engine/social.ts`.)*
 
 ## Playtest du 5 décembre, deuxième boucle — le joueur pressé
 

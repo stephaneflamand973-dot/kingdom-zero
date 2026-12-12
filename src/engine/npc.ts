@@ -344,7 +344,8 @@ function seekHelp(state: GameState, c: Character, hour: number): void {
     }
   }
   if (c.needs.hunger >= 70 && gatherFood(state, c, hour)) return;
-  setActivity(state, c, 'idle', c.homeId, hour < 20 ? 'Affamé et sans le sou' : 'Affamé, tente de dormir');
+  const e = c.sex === 'F' ? 'e' : '';
+  setActivity(state, c, 'idle', c.homeId, hour < 20 ? `Affamé${e} et sans le sou` : `Affamé${e}, tente de dormir`);
 }
 
 function giveHelpEvent(state: GameState, giver: Character, receiver: Character, what: string): void {
@@ -352,7 +353,7 @@ function giveHelpEvent(state: GameState, giver: Character, receiver: Character, 
   modifyRelation(state, giver.id, receiver.id, 2, 0);
   logEvent(state, {
     type: 'help', actorId: giver.id, targetId: receiver.id, locationId: giver.locationId, importance: 1,
-    text: `${fullName(giver)} donne ${what} à ${fullName(receiver)}, affamé.`,
+    text: `${fullName(giver)} donne ${what} à ${fullName(receiver)}, affamé${receiver.sex === 'F' ? 'e' : ''}.`, // accord (constat de la story 001)
     witnesses: charactersAt(state, giver.locationId).map(x => x.id),
   });
 }
