@@ -12,6 +12,7 @@ import { learningRate } from './career';
 import { cleanupQuests, dailyChronicle, dailyQuests } from './quests';
 import { npcApproaches } from './approaches';
 import { storyTick } from './story';
+import { moveNpcEscorts } from './escort';
 import { weeklyPatronage } from './family';
 import { dailyIncidents, grainConvoy, hospice, processConvoys, weeklyPublicWorks, weeklyStewardship } from './incidents';
 import { RECIPES, WORK_ENERGY_COST, WORK_SKILL, WORK_ATTR, FIRST_NAMES_F, FIRST_NAMES_M, LAST_NAMES } from './data';
@@ -159,6 +160,7 @@ export function hourTick(state: GameState): void {
   hourlyTourneys(state); // tournois de saison (phase 12)
   // Phase 3 : caravanes en route et départs des marchands ; phase 4 : brigands et justice
   caravanAmbushes(state);
+  moveNpcEscorts(state);      // l'escorte des habitants suit son convoi de route en route (story 010)
   grainConvoyAmbushes(state); // convois de grain (story 001)
   processCaravans(state);
   hourlyTradeRoutes(state); // tournées de charrettes du joueur (phase 15)

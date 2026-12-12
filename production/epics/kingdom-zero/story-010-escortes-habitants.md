@@ -1,12 +1,12 @@
 # Story 010: Des habitants s'engagent comme escortes
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -28,11 +28,11 @@
 
 *From `design/game-brief.md` (Keep : « le monde qui vit sans le joueur » ; Challenge : « un bon équilibre »), scoped to this story:*
 
-- [ ] Quand un convoi de grain ou une caravane marchande part d'une localité, un ou deux habitants aptes au combat et sans travail ce jour-là (garde ou soldat hors service, journalier sans place) peuvent s'engager comme escorte, si celui qui paie (le marché pour le grain, le marchand pour sa caravane) en a les moyens.
-- [ ] L'escorte est payée au départ, d'une caisse à une bourse (rien n'est créé ni détruit), selon la même solde que celle offerte au joueur (`ESCORT_PAY_PER_HOUR`, `ESCORT_PAY_MIN`).
-- [ ] L'escorte voyage vraiment avec le convoi : elle est sur la route du convoi à chaque heure du trajet, se bat en cas d'embuscade (elle réduit déjà le risque, `GRAIN_CONVOY_GUARD_DETERRENCE`), puis rentre chez elle.
-- [ ] Un convoi que le joueur escorte peut aussi avoir des escortes PNJ ; le joueur voit leurs noms dans l'offre et dans le récit de l'embuscade.
-- [ ] Tests unitaires : engagement, paiement exact, présence sur la route, retour au foyer, et aucune escorte si le payeur n'a pas de quoi.
+- [x] Quand un convoi de grain ou une caravane marchande part d'une localité, un ou deux habitants aptes au combat et sans travail ce jour-là (garde ou soldat hors service, journalier sans place) peuvent s'engager comme escorte, si celui qui paie (le marché pour le grain, le marchand pour sa caravane) en a les moyens.
+- [x] L'escorte est payée au départ, d'une caisse à une bourse (rien n'est créé ni détruit), selon la même solde que celle offerte au joueur (`ESCORT_PAY_PER_HOUR`, `ESCORT_PAY_MIN`).
+- [x] L'escorte voyage vraiment avec le convoi : elle est sur la route du convoi à chaque heure du trajet, se bat en cas d'embuscade (elle réduit déjà le risque, `GRAIN_CONVOY_GUARD_DETERRENCE`), puis rentre chez elle.
+- [x] Un convoi que le joueur escorte peut aussi avoir des escortes PNJ ; le joueur voit leurs noms dans l'offre et dans le récit de l'embuscade.
+- [x] Tests unitaires : engagement, paiement exact, présence sur la route, retour au foyer, et aucune escorte si le payeur n'a pas de quoi.
 
 ---
 
@@ -54,8 +54,10 @@
 - src/engine/escort.ts
 - src/engine/incidents.ts
 - src/engine/trade.ts
-- src/engine/gangs.ts
+- src/engine/sim.ts
+- src/engine/playerPower.ts
 - tests/escortes-habitants.test.ts
+- tests/playtest-intendant.test.ts (fixture : argent de fondation garanti, le monde diverge)
 
 ---
 
@@ -70,7 +72,7 @@
 **Story Type**: Logic
 **Required evidence**: Test: `tests/escortes-habitants.test.ts` — doit passer.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Créé — 5 tests, passent (suite complète : 334/334)
 
 ---
 

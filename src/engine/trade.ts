@@ -4,6 +4,7 @@
 // connus de la destination (relevés hebdomadaires : l'information a du retard).
 // La cargaison existe physiquement pendant le trajet et figure dans le bilan matière.
 // ─────────────────────────────────────────────────────────────
+import { hireNpcEscorts } from './escort';
 import { CARAVAN_CAPACITY, ITEMS, ITEM_IDS, TRANSPORT_COST, WEIGHT } from './data';
 import { askPrice, bidPrice, outputCap, P, reserveFor, trade, transferMoney, type Party } from './economy';
 import { settleDelivery } from './contracts';
@@ -241,6 +242,7 @@ export function depart(state: GameState, m: Character, from: string, to: string,
   }
   const desc = ITEM_IDS.filter(it => qty(cargo, it)).map(it => `${qty(cargo, it)} ${ITEMS[it].plural}`).join(', ');
   if (owner) return cv; // le joueur reçoit son propre récit (charter.ts)
+  hireNpcEscorts(state, cv, 'caravan'); // story 010 : des habitants de la localité de départ peuvent l'escorter
   logEvent(state, {
     type: 'caravan', actorId: m.id, locationId: state.settlements[from].squareId, importance: returning ? 1 : 2,
     text: returning

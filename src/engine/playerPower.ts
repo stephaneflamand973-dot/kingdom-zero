@@ -27,7 +27,7 @@ import { businessesIn, charactersAt, clamp, fullName, hereSettlement, player, qt
 import { toDate } from './time';
 import { LIFESTYLES, wearGear } from './gear';
 import { alliesAtHand, escortFactor, garrison, retinue, RETINUE_PAY } from './warband';
-import { convoyRepelled, loseEscortedConvoy, settleEscort } from './escort';
+import { convoyRepelled, encounterEscorts, loseEscortedConvoy, settleEscort } from './escort';
 import { holdAudience } from './fief';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
@@ -206,12 +206,14 @@ function encounterTurn(state: GameState, choice0: EncounterChoice): ActionResult
       }
       case 'fight': {
         // les hommes d'armes présents frappent avec le joueur et encaissent avec lui (phase 11)
-        const allies = alliesAtHand(state).filter(a => a.locationId === p.locationId);
+        // story 010 : les habitants qui escortent le même convoi se battent aussi
+        const hired = encounterEscorts(state);
+        const allies = [...alliesAtHand(state).filter(a => a.locationId === p.locationId), ...hired];
         const lead = commandBonus(p); // tes hommes se battent mieux sous un chef aguerri (phase 14)
         const af = allies.map(a => { const f = fighterOf(a); f.attack += lead.attack; f.defense += lead.defense; return f; });
         exchange(state, [pf, ...af], foes, log); settle();
         allies.forEach((a, i) => e.log.push(...wearGear(state, a, true, af[i].hp < a.health)));
-        for (const id of applyWounds(state, af, 0.15)) killCharacter(state, state.characters[id], 'en défendant son capitaine');
+        for (const id of applyWounds(state, af, 0.15)) killCharacter(state, state.characters[id], hired.some(h => h.id === id) ? 'en escortant un convoi' : 'en défendant son capitaine');
         e.log.push(...log);
         const left = foes.reduce((s, f) => s + f.hp, 0);
         if (left <= startHp(state) * 0.5 || foes.every(f => f.hp === 0)) return banditsRouted(state, foes, log);

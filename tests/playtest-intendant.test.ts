@@ -10,6 +10,8 @@ describe('Intendant du joueur', () => {
     const until = s.time + 42 * 24 * 60;
     while (s.time < until) liveDays(s, Math.max(1, Math.round((until - s.time) / (24 * 60))));
     p.locationId = s.settlements[settlementIdOf(s, p.homeId || p.locationId)].squareId;
+    // le test vise l'intendant, pas l'épargne : de quoi fonder la boulangerie quoi qu'ait gagné le pilote (story 010)
+    if (p.money < 460) { s.ledger.externalMoneyIn += 460 - p.money; p.money = 460; }
     expect(found(s, 'bakery', 250).ok).toBe(true);
     const m0 = totalMoney(s);
     const b = ownedBusinesses(s, p).find(x => x.kind === 'bakery')!;

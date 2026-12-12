@@ -7,13 +7,14 @@ import { advanceTime, finish, guard } from './kernel';
 import { ITEM_IDS, ITEMS } from './data';
 import { P, recordPrices, transferMoney } from './economy';
 import { logEvent } from './events';
-import { ambushRisk, freeMembers, gangsOnRoad, GRAIN_CONVOY_GUARD_DETERRENCE, GRAIN_CONVOY_LOOT_SHARE, GRAIN_CONVOY_MIN_RISK_SHARE, GRAIN_CONVOY_RISK_FACTOR } from './gangs';
+import { ambushRisk, convoyRoad, freeMembers, gangsOnRoad, GRAIN_CONVOY_GUARD_DETERRENCE, GRAIN_CONVOY_LOOT_SHARE, GRAIN_CONVOY_MIN_RISK_SHARE, GRAIN_CONVOY_RISK_FACTOR } from './gangs';
 import { gainXp } from './skills';
 import { modifyRelation } from './social';
 import { rand } from './rng';
 import { marketOf } from './trade';
 import { formatDuration } from './time';
-import type { ActionResult, Caravan, EscortRef, GameState, GrainConvoy, Organization, Road } from './types';
+import type { ActionResult, Caravan, Character, EscortRef, GameState, GrainConvoy, Organization, Road } from './types';
+import { isJailed, orgsOf } from './orgs';
 import { addItem, de, fullName, player, qty, residents, roadPath, settlementIdOf } from './util';
 import { alliesAtHand } from './warband';
 
@@ -51,6 +52,8 @@ export interface EscortOffer {
   /** Probabilité d'embuscade sur le reste du trajet, avec le joueur et ses hommes comme gardes. */
   risk: number;
   danger: 'sûre' | 'peu sûre' | 'dangereuse';
+  /** Les habitants qui escortent déjà ce convoi (story 010). */
+  escorts?: string[];
 }
 
 function riskFactor(kind: 'grain' | 'caravan'): number {
@@ -110,7 +113,12 @@ export function escortOffers(state: GameState): EscortOffer[] {
     c.from === sid && !c.ambushed && state.time - c.departTime <= ESCORT_OFFER_WINDOW_MIN && c.arriveTime - state.time >= ESCORT_MIN_LEG_MIN;
   const out: EscortOffer[] = [];
   const guards = 1 + alliesAtHand(state).length;
-  const risky = (cv: { from: string; to: string; departTime: number }, kind: 'grain' | 'caravan') => { const risk = tripRisk(state, cv, kind, guards); return { risk, danger: dangerOf(risk) }; };
+  // les habitants déjà engagés comptent parmi les gardes, et le joueur voit leurs noms (story 010)
+  const risky = (cv: GrainConvoy | Caravan, kind: 'grain' | 'caravan') => {
+    const npc = npcEscortsOf(state, cv);
+    const risk = tripRisk(state, cv, kind, guards + npc.length);
+    return { risk, danger: dangerOf(risk), escorts: npc.map(c => fullName(c)) };
+  };
   for (const cv of state.convoys ?? []) {
     if (!fresh(cv)) continue;
     const market = state.businesses[cv.marketId];
@@ -141,7 +149,8 @@ export function escortOfferText(o: EscortOffer): string {
   const who = o.label.charAt(0).toUpperCase() + o.label.slice(1);
   // espaces insécables : « 8 d », « 5 h » et « peu sûre » ne se coupent pas en fin de ligne sur téléphone
   const nb = (t: string) => t.replace(/ /g, '\u00a0');
-  return `${who} part pour ${o.toName}\u00a0: ${nb(`${o.pay} d`)} de solde, ${nb(formatDuration(o.minutes))} de route, route ${nb(o.danger)}.`;
+  const with_ = o.escorts?.length ? ` Déjà escorté par ${o.escorts.join(' et ')}.` : '';
+  return `${who} part pour ${o.toName}\u00a0: ${nb(`${o.pay} d`)} de solde, ${nb(formatDuration(o.minutes))} de route, route ${nb(o.danger)}.${with_}`;
 }
 
 /**
@@ -158,7 +167,8 @@ export function escortConvoy(state: GameState, id: string): ActionResult {
   cv.escortIds = [...(cv.escortIds ?? []), p.id];
   const ref: EscortRef = { kind: offer.kind, id: offer.id, pay: offer.pay, payerId: offer.payerId, to: offer.to, label: offer.label };
   const destSquare = state.settlements[offer.to].squareId;
-  const guards = 1 + allies.length;
+  const npc = npcEscortsOf(state, cv);
+  const guards = 1 + allies.length + npc.length;
   p.activity = { kind: 'travel', locationId: p.locationId, since: state.time, until: cv.arriveTime, targetId: destSquare, note: `Escorte ${offer.label}` };
   for (const { road, start, hoursLeft } of legsLeft(state, cv)) {
     const risk = escortRoadRisk(state, road, offer.kind, guards);
@@ -171,12 +181,14 @@ export function escortConvoy(state: GameState, id: string): ActionResult {
       p.locationId = road.locationId;
       for (const b of bandits) { b.locationId = road.locationId; b.activity = { kind: 'ambush', locationId: road.locationId, since: state.time, note: 'Guette sur la route' }; }
       for (const a of allies) { a.locationId = road.locationId; a.activity = { kind: 'patrol', locationId: road.locationId, since: state.time, note: `Escorte ${fullName(p)}` }; }
+      for (const c of npc) { c.locationId = road.locationId; c.activity.locationId = road.locationId; }
+      const side = npc.length ? ` ${npc.map(c => c.firstName).join(' et ')} ${npc.length > 1 ? 'tirent' : 'tire'} l’épée à tes côtés.` : '';
       const demand = Math.max(10, Math.floor(p.money * 0.6));
       state.encounter = {
         kind: 'bandits', enemies: bandits.map(b => b.id), hp: Object.fromEntries(bandits.map(b => [b.id, Math.round(b.health)])),
         demand, orgId: gang.id, destination: destSquare, remainingMinutes: Math.max(0, cv.arriveTime - state.time), roadId: road.locationId,
         convoy: ref,
-        log: [`Sur ${state.locations[road.locationId].name}, ${bandits.length} brigands masqués surgissent devant ${offer.label} : « Laissez la cargaison, ou payez ${demand} deniers ! »`], round: 0,
+        log: [`Sur ${state.locations[road.locationId].name}, ${bandits.length} brigands masqués surgissent devant ${offer.label} : « Laissez la cargaison, ou payez ${demand} deniers ! »${side}`], round: 0,
       };
       return { ok: true, message: `Tu pars avec ${offer.label}. Embuscade sur ${state.locations[road.locationId].name} !`, minutes: until };
     }
@@ -251,4 +263,79 @@ export function settleEscort(state: GameState, ref: EscortRef, saved: boolean): 
   logEvent(state, { type: 'caravan', actorId: p.id, locationId: st.squareId, importance: 2, data: { told: 1 },
     text: `${fullName(p)} mène ${ref.label} à bon port à ${st.name}.`, witnesses: town.map(c => c.id) });
   return `${payer ? payer.name : 'La caisse'} te verse ${pay} d${pay < ref.pay ? ` sur ${ref.pay} promis (caisse vide)` : ''}. ${st.name} t'en sait gré.`;
+}
+
+// ── Story 010 : des habitants s'engagent comme escortes ─────────
+/** Au plus tant d'habitants escortent un même convoi. */
+export const NPC_ESCORT_MAX = 2;
+/** Pratique du combat minimale pour qu'un habitant s'engage. */
+export const NPC_ESCORT_MIN_COMBAT = 15;
+/** Ce que garde celui qui paie : le marché, de quoi commercer ; le marchand, de quoi manger en route. */
+const NPC_ESCORT_MARKET_KEEP = 60, NPC_ESCORT_PURSE_KEEP = 20;
+
+/** Les habitants d'une localité prêts à s'engager : adultes en forme, sans place ni capitaine, aptes au combat. */
+export function npcEscortCandidates(state: GameState, sid: string): Character[] {
+  return residents(state, sid)
+    .filter(c => c.alive && !c.isPlayer && c.age >= 18 && c.age <= 55 && !c.employerId && !c.captainId && !c.mercenary && !c.departed && c.profession !== 'seigneur'
+      && c.health > 60 && c.skills.combat >= NPC_ESCORT_MIN_COMBAT && !isJailed(state, c)
+      && c.activity.kind !== 'sleep' && c.activity.kind !== 'travel' && c.activity.kind !== 'ambush'
+      && settlementIdOf(state, c.locationId) === sid && !orgsOf(state, c.id, 'gang').length)
+    .sort((a, b) => b.skills.combat - a.skills.combat || (a.id < b.id ? -1 : 1));
+}
+
+/**
+ * Au départ d'un convoi de grain ou d'une caravane marchande sur une route qui n'est pas sûre, un ou deux habitants
+ * de la localité de départ s'engagent comme escorte. Celui qui paie (le marché pour le grain, le marchand pour sa
+ * caravane) leur verse la solde offerte au joueur, s'il en a les moyens. Ils font la route avec le convoi
+ * (`moveNpcEscorts`), puis rentrent chez eux. Renvoie leurs identifiants.
+ */
+export function hireNpcEscorts(state: GameState, cv: GrainConvoy | Caravan, kind: 'grain' | 'caravan'): string[] {
+  if (tripRisk(state, cv, kind, 0) < ESCORT_SAFE_RISK) return [];
+  const pay = payFor(cv.arriveTime - state.time);
+  const payer = kind === 'grain' ? P.b((cv as GrainConvoy).marketId) : P.c((cv as Caravan).merchantId);
+  const funds = () => kind === 'grain' ? (state.businesses[(cv as GrainConvoy).marketId]?.treasury ?? 0) - NPC_ESCORT_MARKET_KEEP
+    : (state.characters[(cv as Caravan).merchantId]?.money ?? 0) - NPC_ESCORT_PURSE_KEEP;
+  const hired: Character[] = [];
+  const back = roadPath(state, cv.to, cv.from)?.hours ?? 0;
+  for (const c of npcEscortCandidates(state, cv.from)) {
+    if (hired.length >= NPC_ESCORT_MAX || funds() < pay) break;
+    if (!transferMoney(state, payer, P.c(c.id), pay)) break;
+    hired.push(c);
+    // l'aller avec le convoi, puis le retour à la maison : le voyageur arrive chez lui à `until` (trade.ts)
+    const road = roadPath(state, cv.from, cv.to)!.roads[0];
+    c.locationId = road.locationId;
+    c.activity = { kind: 'travel', locationId: road.locationId, since: state.time, until: cv.arriveTime + back * 60, targetId: c.homeId,
+      note: `Escorte ${kind === 'grain' ? 'un convoi de grain' : 'une caravane'} vers ${state.settlements[cv.to].name}` };
+  }
+  if (!hired.length) return [];
+  cv.escortIds = [...(cv.escortIds ?? []), ...hired.map(c => c.id)];
+  const what = kind === 'grain' ? `le convoi de grain ${de(state.settlements[cv.from].name)}` : `la caravane ${de(fullName(state.characters[(cv as Caravan).merchantId]))}`;
+  logEvent(state, { type: 'caravan', locationId: state.settlements[cv.from].squareId, importance: 1,
+    text: `${hired.map(fullName).join(' et ')} ${hired.length > 1 ? 's’engagent' : 's’engage'} pour escorter ${what} jusqu’à ${state.settlements[cv.to].name} (${pay} d de solde${hired.length > 1 ? ' chacun' : ''}).`,
+    witnesses: hired.map(c => c.id) });
+  return hired.map(c => c.id);
+}
+
+/** Les habitants qui escortent le convoi de la rencontre en cours et se tiennent sur la même route que le joueur. */
+export function encounterEscorts(state: GameState): Character[] {
+  const ref = state.encounter?.convoy;
+  const cv = ref ? findConvoy(state, ref) : undefined;
+  const p = player(state);
+  return cv ? npcEscortsOf(state, cv).filter(c => c.locationId === p.locationId && c.health > 25 && !isJailed(state, c)) : [];
+}
+
+/** Les habitants qui escortent un convoi (sans le joueur), vivants. */
+export function npcEscortsOf(state: GameState, cv: { escortIds?: string[] }): Character[] {
+  return (cv.escortIds ?? []).filter(id => id !== state.playerId).map(id => state.characters[id])
+    .filter(c => c?.alive && !c.isPlayer && !c.captainId);
+}
+
+/** Chaque heure : l'escorte d'un convoi de grain suit le convoi de route en route jusqu'à l'arrivée. */
+export function moveNpcEscorts(state: GameState): void {
+  for (const cv of state.convoys ?? []) {
+    if (!cv.escortIds?.length || cv.arriveTime <= state.time) continue;
+    const road = convoyRoad(state, cv);
+    if (!road) continue;
+    for (const c of npcEscortsOf(state, cv)) if (c.activity.kind === 'travel' && !isJailed(state, c)) { c.locationId = road.locationId; c.activity.locationId = road.locationId; }
+  }
 }

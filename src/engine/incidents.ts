@@ -10,7 +10,8 @@ import { ownedBusinesses, transferBusiness } from './finance';
 import { logEvent } from './events';
 import { chance, pick, randInt } from './rng';
 import { toDate } from './time';
-import type { Business, GameState, IncidentKind, ItemId } from './types';
+import type { Business, GameState, GrainConvoy, IncidentKind, ItemId } from './types';
+import { hireNpcEscorts } from './escort';
 import { addItem, aliveCharacters, businessesIn, fullName, hasIncident, jobless, qty, residents, roadPath, settlementIdOf } from './util';
 
 export const INCIDENT_NAMES: Record<IncidentKind, string> = {
@@ -156,7 +157,9 @@ export function grainConvoy(state: GameState, sid: string, routine = false): num
     const hours = roadPath(state, from, sid)!.hours;
     state.convoys ??= [];
     state.idSeq += 1;
-    state.convoys.push({ id: `cv${state.idSeq}`, from, to: sid, marketId: market.id, cargo: { [item]: n }, departTime: state.time, arriveTime: state.time + hours * 60, urgent });
+    const convoy: GrainConvoy = { id: `cv${state.idSeq}`, from, to: sid, marketId: market.id, cargo: { [item]: n }, departTime: state.time, arriveTime: state.time + hours * 60, urgent };
+    state.convoys.push(convoy);
+    hireNpcEscorts(state, convoy, 'grain'); // story 010 : des habitants de la localité de départ peuvent l'escorter
     const what = item === 'grain' ? `${n} boisseaux de grain` : `${n} miches de pain`;
     logEvent(state, { type: 'caravan', importance: urgent ? 2 : 1, locationId: st.squareId, businessId: market.id,
       text: urgent
