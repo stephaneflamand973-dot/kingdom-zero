@@ -1353,6 +1353,10 @@ aucune erreur dans la console.
 - Au moins deux jours entre deux chapitres ; un chapitre ne s'ouvre qu'entre 7 h et 21 h, jamais sur la route,
   en prison, pendant le sommeil, une rencontre ou une succession, ni en mode observateur. Le hasard n'y joue
   aucun rôle : le monde simulé reste le même.
+- **À l'écran (story 008)** : le chapitre s'ouvre dans une fenêtre (« Ton histoire · chapitre 1 sur 4 »), ses
+  choix en boutons de 44 px ; un choix impossible est grisé avec sa raison. « Plus tard » ou Échap le met de côté :
+  Journal → « Ton histoire » le rappelle (« Lire le chapitre ») et relit les chapitres vécus avec le choix fait.
+  Vérifié en navigateur à 390 × 844 et 1280 × 800 (captures `production/qa/evidence/histoire-*.png`).
 - Vérifié (story 007) : `tests/histoire.test.ts` (8 tests : ordre et délai, effets, économie fermée, accord au
   féminin, sauvegarde, partie sans histoire).
 

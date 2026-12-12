@@ -9,6 +9,7 @@ import { LocationPanel } from './LocationPanel';
 import { NpcDialog } from './NpcDialog';
 import { EncounterEnd, EncounterModal } from './EncounterModal';
 import { SuccessionModal } from './SuccessionModal';
+import { StoryModal } from './StoryModal';
 import { SaveMenu } from './SaveMenu';
 import { SIDE_TABS, SidePanels, type SideTab } from './SidePanels';
 import { Toasts } from './Toasts';
@@ -32,6 +33,8 @@ function Game() {
   const [talkTo, setTalkTo] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
+  // story 008 : un chapitre mis de côté (« Plus tard ») reste fermé jusqu'à ce qu'on le rouvre depuis le Journal
+  const [storyLater, setStoryLater] = useState<number | null>(null);
   // l'onglet ouvert survit au rechargement (playtest C37) ; simple confort, sans effet si le stockage est refusé
   const [tab, setTabRaw] = useState<SideTab>(() => {
     try { const t = localStorage.getItem('kz-tab') as SideTab | null; if (t && SIDE_TABS.includes(t)) return t; } catch { /* stockage indisponible */ }
@@ -122,12 +125,14 @@ function Game() {
         </div>
         <div className="col-side">
           <ActionPanel game={game} showGuide={prefs.guide} onHelp={() => setHelp(true)} />
-          <SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} />
+          <SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setStoryLater(null)} />
         </div>
       </main>
       <Toasts toasts={game.toasts} onDismiss={game.dismiss} />
       {state.encounter && !state.gameOver && !state.pendingSuccession && <EncounterModal game={game} />}
       {afterFight && !state.encounter && <EncounterEnd text={afterFight} onClose={() => setAfterFight(null)} />}
+      {state.story?.open !== undefined && state.story.heroId === state.playerId && storyLater !== state.story.openedAt && !state.encounter && !state.pendingSuccession && !state.gameOver && !menu && !game.creating && !talkTo
+        && <StoryModal game={game} onLater={() => setStoryLater(state.story?.openedAt ?? null)} />}
       {state.pendingSuccession && !menu && <SuccessionModal game={game} onMenu={() => setMenu(true)} />}
       {talkTo && !state.encounter && <NpcDialog game={game} npcId={talkTo} onClose={() => setTalkTo(null)} />}
       {help && <HelpModal state={state} prefsApi={prefsApi} onClose={() => setHelp(false)} />}

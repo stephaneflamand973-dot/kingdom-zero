@@ -15,6 +15,7 @@ import {
   type AttrId, type Character, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
+import { openChapter, storyLog } from '../engine';
 import { OwnerPanel } from './LocationPanel';
 import { Sellswords } from './Sellswords';
 import type { Game } from './useGame';
@@ -28,7 +29,7 @@ const TABS: { id: Tab; label: string }[] = [
 export type { Tab as SideTab };
 export const SIDE_TABS = TABS.map(t => t.id);
 
-export function SidePanels({ game, onTalk, tab, onTab }: { game: Game; onTalk: (id: string) => void; tab: Tab; onTab: (t: Tab) => void }) {
+export function SidePanels({ game, onTalk, tab, onTab, onStory }: { game: Game; onTalk: (id: string) => void; tab: Tab; onTab: (t: Tab) => void; onStory?: () => void }) {
   const { state } = game;
   const setTab = onTab;
   return (
@@ -42,7 +43,7 @@ export function SidePanels({ game, onTalk, tab, onTab }: { game: Game; onTalk: (
         {tab === 'inv' && <Inv game={game} />}
         {tab === 'affaires' && <Affaires game={game} />}
         {tab === 'rel' && <Rel state={state} onTalk={onTalk} />}
-        {tab === 'journal' && <Journal state={state} />}
+        {tab === 'journal' && <Journal state={state} onStory={onStory} />}
         {tab === 'monde' && <Monde state={state} />}
         {tab === 'pouvoir' && <Pouvoir state={state} game={game} />}
         {tab === 'requetes' && <Requetes state={state} onTalk={onTalk} act={game.act} />}
@@ -383,8 +384,8 @@ function Rel({ state, onTalk }: { state: GameState; onTalk: (id: string) => void
   );
 }
 
-type JMode = 'vie' | 'nouvelles' | 'chronique';
-function Journal({ state }: { state: GameState }) {
+type JMode = 'vie' | 'histoire' | 'nouvelles' | 'chronique';
+function Journal({ state, onStory }: { state: GameState; onStory?: () => void }) {
   const [mode, setMode] = useState<JMode>('vie');
   const [selected, setSelected] = useState<string | null>(null);
   const p = state.characters[state.playerId];
@@ -397,17 +398,45 @@ function Journal({ state }: { state: GameState }) {
   return (
     <div>
       <div className="seg">
-        {([['vie', 'Ma vie'], ['nouvelles', 'Nouvelles apprises'], ['chronique', 'Chronique (omnisciente)']] as [JMode, string][]).map(([m, l]) =>
+        {([['vie', 'Ma vie'], ['histoire', 'Ton histoire'], ['nouvelles', 'Nouvelles apprises'], ['chronique', 'Chronique (omnisciente)']] as [JMode, string][]).map(([m, l]) =>
           <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{l}</button>)}
       </div>
+      {mode === 'histoire' && <StoryLog state={state} onStory={onStory} />}
       {mode === 'chronique' && <p className="muted small">Vue du chroniqueur : tous les faits réels, y compris ceux que ton personnage ignore. Utile pour comprendre et déboguer la simulation.</p>}
-      {list.length === 0 && <p className="muted">Rien à consigner pour l’instant.</p>}
-      <ol className="journal">
+      {mode !== 'histoire' && list.length === 0 && <p className="muted">Rien à consigner pour l’instant.</p>}
+      {mode !== 'histoire' && <ol className="journal">
         {list.map(e => (
           <li key={e.id} className={`imp${e.importance}`} onClick={() => setSelected(selected === e.id ? null : e.id)}>
             <span className="j-time">{formatDate(e.time).split(' ').slice(1, 3).join(' ')} · {formatClock(e.time)}</span>
             <span>{e.text}</span>
             {selected === e.id && sel && <EventDetail state={state} e={sel} omniscient={mode === 'chronique'} />}
+          </li>
+        ))}
+      </ol>}
+    </div>
+  );
+}
+
+/** Story 008 : les chapitres déjà vécus de l'histoire du joueur, et celui qui attend une réponse. */
+function StoryLog({ state, onStory }: { state: GameState; onStory?: () => void }) {
+  const log = storyLog(state);
+  const open = openChapter(state);
+  const gen = state.dynasty?.generation ?? 1;
+  if (!log.length && !open) return <p className="muted">Ton passé reste à découvrir : il se dévoilera aux grandes étapes de ta vie (premier salaire, une place, un toit, un foyer).</p>;
+  return (
+    <div>
+      {open && (
+        <div className="story-pending">
+          <span><b>{open.title}</b> attend ta réponse.</span>
+          {onStory && <button className="btn sm" onClick={onStory}>Lire le chapitre</button>}
+        </div>
+      )}
+      <ol className="story-log">
+        {log.map(c => (
+          <li key={c.chapter}>
+            <b>{c.chapter + 1}. {c.title}</b>{c.generation !== gen && <span className="muted small"> · génération {c.generation}</span>}
+            <span className="story-choice">Ton choix : {c.label}.</span>
+            <span className="muted">{c.text}</span>
           </li>
         ))}
       </ol>

@@ -600,3 +600,15 @@ details[open] > summary.sub::before { content: '▾'; }
 .rep-places { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
 .rep-places li { overflow-wrap: anywhere; }
 .tb-rep-place { font-weight: normal; }
+
+/* Story 008 : un chapitre de l'histoire du joueur */
+.modal.story { max-width: 560px; }
+.story-kicker { margin: 0; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.story-text { font-style: italic; line-height: 1.5; overflow-wrap: anywhere; }
+.story-choices { display: grid; gap: 8px; margin: 12px 0; }
+.story-choices .btn { min-height: 44px; white-space: normal; text-align: left; justify-content: flex-start; }
+.story-log { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.story-log li { overflow-wrap: anywhere; }
+.story-log .story-choice { display: block; opacity: .85; }
+.story-pending { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px dashed currentColor; border-radius: 8px; margin-top: 8px; }
+.story-pending .btn { min-height: 44px; }
