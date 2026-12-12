@@ -1,12 +1,12 @@
 # Story 003: L'offre d'escorte et le sort des convois, sur mobile
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: S
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -28,11 +28,11 @@
 
 *From `design/game-brief.md` (Who it's for : un joueur sur mobile ; References : BitLife, une interface simple d'utilisation), scoped to this story:*
 
-- [ ] Sur un écran de 390 × 844, l'offre d'escorte se lit en une phrase (destination, solde, durée) avec un seul bouton pour accepter, sans défilement horizontal.
-- [ ] Le départ, l'embuscade, le pillage et l'arrivée d'un convoi apparaissent dans le récit en phrases courtes ; un pillage qui touche la localité du joueur est signalé.
-- [ ] Les boutons gardent une cible tactile d'au moins 44 px, et rien ne masque la carte ni les actions (cf. C117-C118).
-- [ ] Le même écran reste correct sur ordinateur (1280 × 800).
-- [ ] Une capture mobile et une capture ordinateur sont conservées dans `production/qa/evidence/`.
+- [x] Sur un écran de 390 × 844, l'offre d'escorte se lit en une phrase (destination, solde, durée) avec un seul bouton pour accepter, sans défilement horizontal.
+- [x] Le départ, l'embuscade, le pillage et l'arrivée d'un convoi apparaissent dans le récit en phrases courtes ; un pillage qui touche la localité du joueur est signalé.
+- [x] Les boutons gardent une cible tactile d'au moins 44 px, et rien ne masque la carte ni les actions (cf. C117-C118).
+- [x] Le même écran reste correct sur ordinateur (1280 × 800).
+- [x] Une capture mobile et une capture ordinateur sont conservées dans `production/qa/evidence/`.
 
 ---
 
@@ -50,11 +50,15 @@
 
 ## Files
 
-- src/ui/LocationPanel.tsx
-- src/ui/ActionPanel.tsx
-- src/ui/styles.css
+- src/ui/ActionPanel.tsx (offre en une phrase, un bouton)
+- src/ui/styles.css (`.escort-offer`)
+- src/ui/useGame.ts (pas de notification en double pour ce que le récit a déjà dit)
+- src/engine/escort.ts (phrase de l'offre avec le danger de la route, récit raccourci)
+- src/engine/gangs.ts (le joueur témoin d'un pillage qui touche sa localité)
+- tests/convois-escorte.test.ts (2 tests de plus)
 - production/qa/evidence/convois-sur-mobile-390x844.png
 - production/qa/evidence/convois-sur-mobile-1280x800.png
+- production/qa/evidence/convois-sur-mobile-*-route-sure.png, -recit-arrivee.png, -recit-embuscade.png
 
 ---
 
@@ -69,7 +73,7 @@
 **Story Type**: UI
 **Required evidence**: une capture conservée de chaque écran touché, dans `production/qa/evidence/` (exigée même au niveau QA minimal).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — captures 390 × 844 et 1280 × 800 dans `production/qa/evidence/convois-sur-mobile-*.png` (partie mise en scène : convoi au départ de Saint-Aubin).
 
 ---
 

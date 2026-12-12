@@ -1,6 +1,6 @@
 # Epic: Kingdom Zero
 
-> **Status**: In Progress
+> **Status**: Complete
 > **Tier**: minimal (built from `design/game-brief.md`, no GDD or ADR)
 
 **Goal**: Arriver sans un denier dans un royaume médiéval qui vit sans toi, et s'y faire une place, puis une lignée, par le travail, le commerce, l'épée ou la cour (Pitch du brief).
@@ -15,4 +15,4 @@
 |---|-------|------|--------|-----|
 | 001 | Les brigands peuvent piller les convois de grain | Logic | Complete | N/A (minimal — no ADRs) |
 | 002 | Le joueur s'engage comme escorte d'un convoi | Integration | Complete | N/A (minimal — no ADRs) |
-| 003 | L'offre d'escorte et le sort des convois, sur mobile | UI | Ready | N/A (minimal — no ADRs) |
+| 003 | L'offre d'escorte et le sort des convois, sur mobile | UI | Complete | N/A (minimal — no ADRs) |

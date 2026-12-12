@@ -14,7 +14,7 @@ import { chance, rand } from './rng';
 import { modifyRelation, getRelation } from './social';
 import { toDate } from './time';
 import type { Caravan, Character, GameState, GrainConvoy, Organization, Road } from './types';
-import { addItem, businessesIn, charactersAt, de, fullName, hasTrait, qty, residents, roadPath } from './util';
+import { addItem, businessesIn, charactersAt, de, fullName, hasTrait, qty, residents, roadPath, settlementIdOf } from './util';
 
 /** Membres libres d'une bande (ni en prison, ni en voyage, en état de se battre). */
 export function freeMembers(state: GameState, g: Organization): Character[] {
@@ -178,7 +178,7 @@ export function grainConvoyAmbushes(state: GameState): void {
     }
     logEvent(state, {
       type: 'ambush', locationId: road.locationId, importance: cv.urgent ? 3 : 2,
-      text, witnesses: [...defenders.map(d => d.id), ...bandits.map(b => b.id), ...residents(state, cv.to).map(c => c.id)], data: { gang: gang.id },
+      text, witnesses: [...defenders.map(d => d.id), ...bandits.map(b => b.id), ...residents(state, cv.to).map(c => c.id), ...playerConcerned(state, cv.to)], data: { gang: gang.id },
     });
     for (const id of dead) killCharacter(state, state.characters[id], 'dans une embuscade');
     for (const b of bandits) if (b.alive && b.activity.kind === 'ambush') { b.locationId = b.homeId; b.activity = { kind: 'idle', locationId: b.homeId, since: state.time, note: 'Rentre discrètement' }; }
@@ -186,6 +186,13 @@ export function grainConvoyAmbushes(state: GameState): void {
     const house = houseOf(state, cv.to);
     if (house) { if (!house.patrolRoads.includes(road.locationId)) house.patrolRoads.push(road.locationId); house.heat += 15; }
   }
+}
+
+/** Le joueur, s'il vit dans la localité ou s'y trouve : un convoi qui la touche lui est signalé (story 003). */
+function playerConcerned(state: GameState, settlementId: string): string[] {
+  const p = state.characters[state.playerId];
+  if (!p?.alive || state.observer) return [];
+  return settlementIdOf(state, p.homeId) === settlementId || settlementIdOf(state, p.locationId) === settlementId ? [p.id] : [];
 }
 
 /** Hebdomadaire : recrutement, racket, partage du butin, discrétion. */

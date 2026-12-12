@@ -305,6 +305,11 @@ h4 { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color:
 .affaires h4:first-child { margin-top: 0; }
 .btn.feast { border-color: var(--gold); background: linear-gradient(180deg, #6b4a1c, #4a3214); }
 .notice { color: var(--gold-hi); font-style: italic; margin: 8px 0 0; }
+/* offre d'escorte (story 003) : une phrase et un bouton, sur une ligne si la place le permet */
+.escort-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; }
+.escort-offer p { flex: 1 1 14em; margin: 0; color: var(--gold-hi); overflow-wrap: anywhere; }
+.escort-offer.risky { border-color: #8e2b2b; }
+.escort-offer .btn { min-height: 44px; min-width: 44px; flex: 0 0 auto; }
 .tabs button { font-size: .64rem; letter-spacing: .04em; }
 .modal .btn.ghost small { color: #7a5c38; }
 .modal .btn.ghost:disabled { opacity: .55; }

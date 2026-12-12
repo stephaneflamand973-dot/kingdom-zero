@@ -48,8 +48,33 @@ describe('Story 002 : escorter un convoi de grain ou une caravane marchande', ()
     expect(offers).toHaveLength(1);
     const o = offers[0];
     expect(o).toMatchObject({ kind: 'grain', id: cv.id, to: 'valcendre', toName: 'Valcendre', minutes: HOURS * 60, pay: PAY });
-    expect(escortOfferText(o)).toContain(`${PAY} d`);
+    expect(escortOfferText(o)).toContain(`${PAY}\u00a0d`);
     expect(escortOfferText(o)).toContain('Valcendre');
+  });
+
+  // Story 003 : l'offre en une phrase dit aussi le danger de la route
+  it('l’offre se lit en une phrase : destination, solde, durée et danger de la route', () => {
+    const a = setup();
+    calm(a.s);
+    expect(escortOfferText(escortOffers(a.s)[0]).replace(/\u00a0/g, ' ')).toBe(`Le convoi de grain de Saint-Aubin-sur-Loue part pour Valcendre : ${PAY} d de solde, 5 h de route, route sûre.`);
+    const b = setup();
+    b.s.orgs.b_loups.heat = 0;
+    const o = escortOffers(b.s)[0];
+    expect(o.risk).toBeGreaterThan(0);
+    expect(o.danger).not.toBe('sûre');
+    expect(escortOfferText(o).replace(/\u00a0/g, ' ')).toMatch(/route (peu sûre|dangereuse)\.$/);
+  });
+
+  it('un pillage qui touche la localité du joueur lui est signalé', () => {
+    const { s, cv } = setup();
+    const p = player(s);
+    p.locationId = s.settlements.valcendre.squareId; // le joueur est là où le grain est attendu
+    s.orgs.b_loups.heat = 0;
+    for (let i = 0; i < 20000 && !cv.ambushed; i++) grainConvoyAmbushes(s);
+    const ev = s.events.find(e => /convoi de grain/.test(e.text))!;
+    expect(ev.witnesses).toContain(p.id);
+    expect(p.knownEvents).toContain(ev.id);
+    expect(ev.importance).toBeGreaterThanOrEqual(2);
   });
 
   it('pas d’offre ailleurs, ni pour un convoi trop loin ou déjà attaqué', () => {
@@ -84,7 +109,7 @@ describe('Story 002 : escorter un convoi de grain ou une caravane marchande', ()
     const aff0 = town.map(c => c.relations[p.id]?.affinity ?? 0);
     const res = escortConvoy(s, cv.id);
     expect(res.ok).toBe(true);
-    expect(res.message).toContain(`${PAY} d de solde`);
+    expect(res.message).toContain(`te verse ${PAY} d`);
     expect(s.time).toBe(cv.arriveTime);
     expect(p.locationId).toBe(s.settlements.valcendre.squareId);
     expect(p.money).toBe(money0 + PAY);
@@ -120,7 +145,7 @@ describe('Story 002 : escorter un convoi de grain ou une caravane marchande', ()
     for (let i = 0; i < 30 && s.encounter; i++) last = encounterAction(s, 'fight').message;
     expect(s.encounter).toBeUndefined();
     expect(last).toContain('Les brigands s\'enfuient');
-    expect(last).toContain('de solde');
+    expect(last).toContain('te verse');
     // rien n'est pillé : le grain arrive entier (livré au marché à l'arrivée)
     expect(qty(s.orgs.b_loups.stash, 'grain')).toBe(stash0);
     expect(s.events.some(e => /pillent/.test(e.text))).toBe(false);

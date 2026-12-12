@@ -65,7 +65,7 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Conflits : combat au tour par tour, brigands, justice, hommes d'armes, tournois (`combat.ts`, `gangs.ts`, `justice.ts`, `warband.ts`, `tourney.ts`)
 - [x] Pouvoir : maisons nobles, impôts, révoltes, guerres, fief du joueur (`nobility.ts`, `fief.ts`)
 - [x] Pilote automatique « Vivre une semaine / une saison » (`playerPower.ts:631`) ; sauvegardes locales, export, en ligne (`save.ts`, `ui/cloud.ts`)
-- [ ] Convois de grain à escorter : les brigands peuvent piller les convois de grain, et le joueur peut s'engager pour les escorter *(provisional)*
+- [x] Convois de grain à escorter : les brigands peuvent piller les convois de grain, et le joueur peut s'engager pour les escorter (ou escorter une caravane marchande) — `src/engine/gangs.ts`, `src/engine/escort.ts`, stories 001 à 003 *(provisional)*
 
 ## Your systems
 —

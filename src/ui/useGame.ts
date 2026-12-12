@@ -20,7 +20,8 @@ const TITLES: Record<string, string> = {
 export function notableFor(state: GameState, sinceSeq: number): WorldEvent[] {
   const p = state.characters[state.playerId];
   const known = new Set(p.knownEvents);
-  return state.events.filter(e => Number(e.id.slice(1)) > sinceSeq && e.importance >= 2
+  // told : le récit l'a déjà dit au joueur (escorte, story 003) ; pas de notification en double
+  return state.events.filter(e => Number(e.id.slice(1)) > sinceSeq && e.importance >= 2 && !e.data?.told
     && (e.actorId === p.id || e.targetId === p.id || known.has(e.id))).reverse();
 }
 

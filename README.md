@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 299 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 301 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1270,8 +1270,30 @@ Deuxième des trois stories de `production/epics/kingdom-zero/`.
 - Tests : `tests/convois-escorte.test.ts` (10 tests ; celui qui protège le convoi des embuscades PNJ échoue sans le
   changement). Captures : `production/qa/evidence/story-002-*.png` (mobile 390 × 844 et ordinateur : offre, arrivée,
   embuscade, issue).
-- Constat ouvert, vu en jouant la scène : un débutant seul contre trois brigands tombe presque toujours ; l'offre
-  ne dit rien du danger de la route.
+- Constat vu en jouant la scène : un débutant seul contre trois brigands tombe presque toujours ; l'offre ne
+  disait rien du danger de la route. Réglé à la story 003 : l'offre annonce « route sûre », « peu sûre » ou « dangereuse ».
+
+## Phase 15 — les convois sur mobile (story 003, convois de grain à escorter)
+
+Troisième et dernière story de `production/epics/kingdom-zero/` : la fonctionnalité 8 du brief est complète.
+
+- **L'offre en une phrase, un seul bouton** (comme « Y aller », C115) : « Le convoi de grain de Saint-Aubin-sur-Loue
+  part pour Valcendre : 8 d de solde, 5 h de route, route peu sûre. » puis « 🛡 Escorter ». Le cadre passe au rouge
+  quand la route est dangereuse ; la cargaison est dans l'infobulle. Espaces insécables : « 5 h » ne se coupe plus
+  en fin de ligne.
+- **Le danger de la route** (choix laissé à Claude par Stéphane) : probabilité d'embuscade sur le trajet, avec toi et
+  tes hommes d'armes comme gardes ; « sûre » sous 5 %, « dangereuse » au-delà de 20 %. Sur 120 jours (graine 42) :
+  74 % des offres sûres, 13 % peu sûres, 13 % dangereuses.
+- **Le récit en phrases courtes** : « Tu pars avec le convoi… Embuscade sur … ! », « Le convoi est perdu : les
+  brigands emportent 10 boisseaux de grain. Pas de solde. », « Tu escortes le convoi… : 5 h, sans encombre. Halle du
+  Marché te verse 8 d. Valcendre t'en sait gré. » La notification « Nouvelle » qui répétait le récit ne s'affiche plus.
+- **Un pillage qui touche ta localité t'est signalé** : si tu vis là où le grain était attendu, ou si tu t'y trouves,
+  tu es témoin du pillage, et une notification l'annonce.
+- Mesures : bouton de 44 px de haut, aucun défilement horizontal en 390 × 844 ni en 1280 × 800, aucune erreur dans
+  la console ; 301 tests ; 3 simulations de 16 ans sans écart (0 mort de faim, argent et objets exacts), 30,9 ms par
+  jour simulé (graine 42, seule sur la machine). Captures : `production/qa/evidence/convois-sur-mobile-*.png`.
+- Idée laissée de côté : annoncer à l'auberge les départs à venir, pour qu'on puisse les attendre (une nouvelle règle,
+  à proposer comme fonctionnalité).
 
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
 
