@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 302 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 307 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1295,6 +1295,34 @@ Troisième et dernière story de `production/epics/kingdom-zero/` : la fonctionn
   jour simulé (graine 42, seule sur la machine). Captures : `production/qa/evidence/convois-sur-mobile-*.png`.
 - Idée laissée de côté : annoncer à l'auberge les départs à venir, pour qu'on puisse les attendre (une nouvelle règle,
   à proposer comme fonctionnalité).
+
+## Réputation par localité — le calcul (story 004, fonctionnalité 9 du brief)
+
+Première des trois stories 004 à 006 de `production/epics/kingdom-zero/`.
+
+- **La réputation se compte ville par ville** : `localReputation(state, id, localité)` applique la formule de la
+  réputation d'ensemble (moyenne de l'affinité et de la confiance, sous dix connaissances les autres comptent comme
+  neutres) aux seuls habitants de la localité ; `reputationByPlace` donne une ligne par localité avec son palier
+  accordé au sexe (« Respecté à Valcendre », « Inconnue à Port-Morin »). Rien n'est sauvegardé : tout se calcule.
+- **Un service rendu ne compte que là où on l'a su** : un convoi escorté jusqu'à Valcendre fait monter la réputation
+  de Valcendre et laisse celle de Port-Morin inchangée.
+- La réputation d'ensemble, le rang « Notable » et l'affichage actuel ne changent pas ; l'affichage par localité
+  est la story 005, les effets en jeu la story 006.
+- Vérifié : `tests/reputation-locale.test.ts` (5 tests) ; une partie du code d'avant la story (28 jours au pilote)
+  se charge et affiche ses réputations locales ; 3 simulations de 16 ans (graines 42, 7 et 11) inchangées : aucune
+  mort de faim, argent et objets exacts, intégrité 0, 33,8 à 36,1 ms par jour simulé (budget : 40 ms).
+
+### Playtest du 12 décembre — la joueuse sociale (téléphone, 390 × 844)
+
+Profil *social* (méthodique, va vers les gens), joueuse « Beau parleur ».
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Statut |
+|---|---|---|---|---|
+| C121 | Équilibrage | 2 | Au pilote, on rencontre très peu de monde : 2 connaissances après 9 jours de travail (et « Beau parleur »), 1 seule après 28 jours dans une simulation. La réputation reste « Inconnue » ou « Ordinaire » partout, ce qui viderait de son sens la réputation par localité. Bavarder, lui, marche bien (Perrine passe « Cordiale » en deux échanges). | ouvert : décision de Stéphane (le pilote doit-il fréquenter l'auberge ou bavarder ?) |
+| C122 | Confusion | 4 | Choisir « Femme » à la création laisse le prénom par défaut « Aymeric » ; le récit dit « Une nouvelle vie commence… pour Aymeric de Nulle-Part ». | ouvert |
+
+Points forts : textes de création au féminin dès qu'on choisit « Femme » ; partie gardée après rechargement ;
+aucune erreur dans la console.
 
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
 

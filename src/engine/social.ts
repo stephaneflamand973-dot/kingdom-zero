@@ -4,7 +4,7 @@
 import { getEvent, learnEvent, logEvent } from './events';
 import { chance, rand, shuffled } from './rng';
 import type { Character, GameState, Relation, WorldEvent } from './types';
-import { clamp, fullName, hasTrait } from './util';
+import { clamp, fullName, hasTrait, residents } from './util';
 
 const NEUTRAL: Relation = { affinity: 0, trust: 0, lastInteraction: -1 };
 
@@ -162,6 +162,31 @@ export function reputation(state: GameState, targetId: string): { score: number;
   // quelques avis ne font pas une réputation : en dessous de dix connaissances, les autres comptent comme neutres
   // (sinon trinquer avec vingt inconnus bienveillants faisait chuter l'« Apprécié » d'un seul ami — playtest)
   return { score: n ? Math.round(sum / Math.max(n, 10)) : 0, known: n };
+}
+
+/**
+ * Réputation dans une localité (story 004) : la même formule que `reputation`, sur l'opinion de ses seuls
+ * habitants (y compris la règle des dix connaissances, localité par localité). Rien n'est stocké : elle se calcule.
+ */
+export function localReputation(state: GameState, targetId: string, settlementId: string): { score: number; known: number } {
+  let sum = 0, n = 0;
+  for (const c of residents(state, settlementId)) {
+    if (!c.alive || c.id === targetId) continue;
+    const r = c.relations[targetId];
+    if (!r) continue;
+    sum += (r.affinity + r.trust) / 2;
+    n++;
+  }
+  return { score: n ? Math.round(sum / Math.max(n, 10)) : 0, known: n };
+}
+
+/** Une ligne par localité, dans l'ordre du royaume : nom, score, connaissances et palier accordé au sexe. */
+export function reputationByPlace(state: GameState, targetId: string): { settlementId: string; name: string; score: number; known: number; label: string }[] {
+  const sex = state.characters[targetId]?.sex;
+  return state.settlementOrder.map(sid => {
+    const r = localReputation(state, targetId, sid);
+    return { settlementId: sid, name: state.settlements[sid].name, ...r, label: reputationLabel(r.score, r.known, sex) };
+  });
 }
 
 export function reputationLabel(score: number, known: number, sex?: 'M' | 'F'): string {

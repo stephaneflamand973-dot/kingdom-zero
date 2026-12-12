@@ -1,12 +1,12 @@
 # Story 004: La réputation se compte par localité
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -28,11 +28,11 @@
 
 *From `design/game-brief.md` (Keep : « la possibilité d'évoluer » ; References : Kingdom Come, l'évolution du personnage), scoped to this story:*
 
-- [ ] La réputation du joueur dans une localité se calcule sur l'opinion de ses habitants, avec la même formule et les mêmes paliers qu'aujourd'hui (« Inconnu », « Ordinaire », « Apprécié », « Respecté », « Mal vu », « Méprisé » ; `reputation`, `reputationLabel`, `src/engine/social.ts`).
-- [ ] Un service rendu à une localité (convoi escorté jusqu'à elle, aide, commande livrée) fait monter la réputation de cette localité, sans changer celle d'une localité où personne ne l'a su.
-- [ ] La réputation d'ensemble affichée aujourd'hui et ce qui en dépend (rang « Notable », réputation d'au moins 15) donnent les mêmes résultats qu'avant sur une même partie.
-- [ ] Rien de nouveau n'est sauvegardé (la réputation se calcule) : une partie d'avant la story se charge et affiche ses réputations locales.
-- [ ] Le temps moyen par jour simulé reste sous `performance.sim_day_budget_ms` (40 ms) sur 3 simulations de 16 ans.
+- [x] La réputation du joueur dans une localité se calcule sur l'opinion de ses habitants, avec la même formule et les mêmes paliers qu'aujourd'hui (« Inconnu », « Ordinaire », « Apprécié », « Respecté », « Mal vu », « Méprisé » ; `reputation`, `reputationLabel`, `src/engine/social.ts`).
+- [x] Un service rendu à une localité (convoi escorté jusqu'à elle, aide, commande livrée) fait monter la réputation de cette localité, sans changer celle d'une localité où personne ne l'a su.
+- [x] La réputation d'ensemble affichée aujourd'hui et ce qui en dépend (rang « Notable », réputation d'au moins 15) donnent les mêmes résultats qu'avant sur une même partie.
+- [x] Rien de nouveau n'est sauvegardé (la réputation se calcule) : une partie d'avant la story se charge et affiche ses réputations locales.
+- [x] Le temps moyen par jour simulé reste sous `performance.sim_day_budget_ms` (40 ms) sur 3 simulations de 16 ans.
 
 ---
 
@@ -52,8 +52,8 @@
 
 ## Files
 
-- src/engine/social.ts
-- tests/reputation-locale.test.ts
+- src/engine/social.ts (`localReputation`, `reputationByPlace`)
+- tests/reputation-locale.test.ts (5 tests)
 
 ---
 
@@ -68,7 +68,9 @@
 **Story Type**: Logic
 **Required evidence**: Test: waived at qa.level minimal (advisory). Prévu quand même : `tests/reputation-locale.test.ts`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — `tests/reputation-locale.test.ts` (5 tests) ; 307/307 au total ; sauvegarde du code d'avant
+la story (28 jours au pilote) chargée ; 3 simulations de 16 ans (graines 42, 7, 11) : 0 mort de faim, argent et
+objets exacts, intégrité 0, 33,8 à 36,1 ms par jour (trois simulations en même temps sur la machine).
 
 ---
 
