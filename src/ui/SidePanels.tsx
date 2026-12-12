@@ -8,7 +8,7 @@ import {
   acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
   activeIncidents, moveTo, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
-  moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationLabel, SKILL_NAMES, xpForNextLevel,
+  moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationByPlace, reputationLabel, SKILL_NAMES, xpForNextLevel,
   charterCaravan, charterQuote, bestLoad, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
   ownQuote, purchaseCost, saleValue, routeRisk, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
   eat, drinkAle,
@@ -69,6 +69,19 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
           {(p.perks ?? []).length > 0 && <div className="traits">{p.perks!.map(id => { const d = PERKS.find(x => x.id === id); const t = d && perkText(d, p.sex); return <span key={id} className="trait" title={t?.description}>{t?.name}</span>; })}</div>}</div>
         <div className="rep"><div className="tb-sub">Réputation</div><strong>{reputationLabel(rep.score, rep.known, p.sex)}</strong><div className="muted small">{rep.known > 1 ? `${rep.known} personnes te connaissent` : rep.known === 1 ? '1 personne te connaît' : 'Personne ne te connaît encore'}</div></div>
       </div>
+      {/* story 005 : une ligne par localité où l'on te connaît, les autres en une seule ligne */}
+      {(() => {
+        const places = reputationByPlace(state, p.id);
+        const known = places.filter(x => x.known > 0);
+        const others = places.length - known.length;
+        const unknown = reputationLabel(0, 0, p.sex);
+        return (
+          <ul className="rep-places" aria-label="Réputation par localité">
+            {known.map(x => <li key={x.settlementId}><b>{x.label}</b> à {x.name} <span className="muted small">· {x.known} {x.known > 1 ? 'personnes' : 'personne'}</span></li>)}
+            {others > 0 && <li className="muted">{unknown} {known.length ? 'ailleurs' : 'partout pour l’instant'}</li>}
+          </ul>
+        );
+      })()}
       <p className="goal">🎯 {GOALS[p.goal.kind]}{p.title ? ` · ${p.title === 'ecuyer' ? 'Écuyer' : 'Conseiller'}` : ''}</p>
       <div className="equip">
         <div className="equip-line"><span>⚔ {p.gear?.weapon ? `${GEAR[p.gear.weapon.id].name} (usure ${p.gear.weapon.wear}/${GEAR[p.gear.weapon.id].durability})` : 'Mains nues'}</span><span>🛡 {p.gear?.armor ? `${GEAR[p.gear.armor.id].name} (usure ${p.gear.armor.wear}/${GEAR[p.gear.armor.id].durability})` : 'Sans armure'}</span></div>

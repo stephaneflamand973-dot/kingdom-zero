@@ -1318,11 +1318,21 @@ Profil *social* (méthodique, va vers les gens), joueuse « Beau parleur ».
 
 | ID | Type | Gravité | Ce qui arrive au joueur | Statut |
 |---|---|---|---|---|
-| C121 | Équilibrage | 2 | Au pilote, on rencontre très peu de monde : 2 connaissances après 9 jours de travail (et « Beau parleur »), 1 seule après 28 jours dans une simulation. La réputation reste « Inconnue » ou « Ordinaire » partout, ce qui viderait de son sens la réputation par localité. Bavarder, lui, marche bien (Perrine passe « Cordiale » en deux échanges). | ouvert : décision de Stéphane (le pilote doit-il fréquenter l'auberge ou bavarder ?) |
+| C121 | Équilibrage | 2 | Au pilote, on rencontre très peu de monde : 2 connaissances après 9 jours de travail (et « Beau parleur »), 1 seule après 28 jours dans une simulation. La réputation reste « Inconnue » ou « Ordinaire » partout, ce qui viderait de son sens la réputation par localité. Bavarder, lui, marche bien (Perrine passe « Cordiale » en deux échanges). | décidé par Stéphane le 12/12 : le pilote passera des soirées à l'auberge (story 006) |
 | C122 | Confusion | 4 | Choisir « Femme » à la création laisse le prénom par défaut « Aymeric » ; le récit dit « Une nouvelle vie commence… pour Aymeric de Nulle-Part ». | ouvert |
 
 Points forts : textes de création au féminin dès qu'on choisit « Femme » ; partie gardée après rechargement ;
 aucune erreur dans la console.
+
+## Réputation par localité — à l'écran (story 005)
+
+- **La fiche Personnage** montre, sous la réputation d'ensemble, une ligne par localité où quelqu'un connaît le
+  personnage (« **Respectée** à Valcendre · 12 personnes »), accordée au sexe, puis « Inconnue ailleurs » pour le
+  reste (« Inconnu partout pour l'instant » quand personne ne le connaît).
+- **La barre du haut** montre la réputation dans la localité où l'on se trouve, avec son nom (« Sereine · Mal vue
+  à Saint-Aubin-sur-Loue ») ; en route, celle de la localité du domicile.
+- Vérifié : 390 × 844 et 1280 × 800 sans défilement horizontal ni erreur de console ; captures
+  `production/qa/evidence/reputation-{barre,fiche}-{390x844,1280x800}.png`.
 
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
 

@@ -17,5 +17,5 @@
 | 002 | Le joueur s'engage comme escorte d'un convoi | Integration | Complete | N/A (minimal — no ADRs) |
 | 003 | L'offre d'escorte et le sort des convois, sur mobile | UI | Complete | N/A (minimal — no ADRs) |
 | 004 | La réputation se compte par localité | Logic | Complete | N/A (minimal — no ADRs) |
-| 005 | La réputation de chaque localité, sur la fiche et en haut de l'écran | UI | Ready | N/A (minimal — no ADRs) |
+| 005 | La réputation de chaque localité, sur la fiche et en haut de l'écran | UI | Complete | N/A (minimal — no ADRs) |
 | 006 | Une réputation locale ouvre ou ferme des portes | Integration | Ready | N/A (minimal — no ADRs) |

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { activeIncidents, carryCapacity, formatClock, formatDate, INCIDENT_EFFECTS, INCIDENT_NAMES, moodOf, reputation, reputationLabel, SEASONS, settlementIdOf, settlementOf, toDate, weightOf, type GameState } from '../engine';
+import { activeIncidents, carryCapacity, formatClock, formatDate, INCIDENT_EFFECTS, INCIDENT_NAMES, moodOf, localReputation, reputationLabel, SEASONS, settlementIdOf, settlementOf, toDate, weightOf, type GameState } from '../engine';
 import { Coin, SunMoon } from './icons';
 
 function Gauge({ label, value, color, invert = false }: { label: string; value: number; color: string; invert?: boolean }) {
@@ -19,8 +19,10 @@ const INCIDENT_ICON: Record<string, string> = { secheresse: '☀', recolte: '�
 export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { state: GameState; onMenu: () => void; onHelp: () => void; soundOn: boolean; onSound: () => void; onSave?: () => void }) {
   const p = state.characters[state.playerId];
   const d = toDate(state.time);
-  const rep = reputation(state, p.id);
   const here = settlementIdOf(state, p.locationId);
+  // story 005 : la réputation de la localité où l'on se trouve (sur la route : celle de son foyer)
+  const repSid = state.settlements[here] ? here : settlementIdOf(state, p.homeId);
+  const rep = localReputation(state, p.id, repSid);
   const [openIncident, setOpenIncident] = useState<string | null>(null);
   const incidents = activeIncidents(state, state.settlements[here] ? here : settlementIdOf(state, p.homeId));
   return (
@@ -51,7 +53,7 @@ export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { st
       <div className="tb-block" title="Charge portée / capacité (poids)"><div><div className="tb-sub">Charge</div><div className="tb-strong">{weightOf(p.inventory)}/{carryCapacity(p)}</div></div></div>
       <div className="tb-block status">
         <div className="tb-sub">État · Réputation</div>
-        <div className="tb-strong">{moodOf(p)} · {reputationLabel(rep.score, rep.known, p.sex)}</div>
+        <div className="tb-strong">{moodOf(p)} · {reputationLabel(rep.score, rep.known, p.sex)} <span className="tb-rep-place">à {state.settlements[repSid].name}</span></div>
       </div>
       <div className="tb-tools">
         <button className="btn ghost icon-btn" onClick={onSound} aria-pressed={soundOn} title={soundOn ? 'Couper le son (S)' : 'Rétablir le son (S)'} aria-label={soundOn ? 'Couper le son' : 'Rétablir le son'}>{soundOn ? '🔊' : '🔇'}</button>
