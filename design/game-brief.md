@@ -25,7 +25,7 @@ Réponses de Stéphane, le 11/12/2026, mot pour mot :
 6. (références) « Bitlife pour l'interface simple d'utilisation, kingdom come pour l'histoire et l'évolution du personnage »
 7. (prochaine fonctionnalité) « A toi de sélectionner ou réfléchir à ce qui améliorerait réellement le jeu »
 
-Le 12/12/2026 : (après les convois) « Comme tu veux » sur le danger de la route et l'annonce des départs ; « Va pour ça » sur la proposition « réputation par localité ».
+Le 12/12/2026 : (après les convois) « Comme tu veux » sur le danger de la route et l'annonce des départs ; « Va pour ça » sur la proposition « réputation par localité ». Plus tard : « Je pense que c'est bon comme ça » (réglages de la réputation) ; « On passe à la fonctionnalité suivante après correction » ; puis, sur l'histoire personnelle, les habitants escortes et l'annonce des départs : « Je suis d'accord », « D'accord », « D'accord aussi. Travaille sur tout ça jusqu'à la limite ».
 
 **Pitch:** Arriver sans un denier dans un royaume médiéval qui vit sans toi, et s'y faire une place, puis une lignée, par le travail, le commerce, l'épée ou la cour. *(inferred (strong))*
 
@@ -69,6 +69,9 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Pilote automatique « Vivre une semaine / une saison » (`playerPower.ts:631`) ; sauvegardes locales, export, en ligne (`save.ts`, `ui/cloud.ts`)
 - [x] Convois de grain à escorter : les brigands peuvent piller les convois de grain, et le joueur peut s'engager pour les escorter (ou escorter une caravane marchande) — `src/engine/gangs.ts`, `src/engine/escort.ts`, stories 001 à 003 *(provisional)*
 - [x] Réputation par localité : on se fait un nom ville par ville, et ce nom ouvre ou ferme des portes (embauche, accueil des inconnus) *(provisional)*
+- [ ] Une histoire personnelle : le passé de « de Nulle-Part » se dévoile en chapitres aux grandes étapes de la vie (premier emploi, grade, un toit, un foyer), chacun avec un choix aux effets réels *(provisional)*
+- [ ] Des habitants s'engagent comme escortes : gardes et soldats sans emploi accompagnent, contre solde, les convois de grain et les caravanes qui partent de chez eux *(provisional)*
+- [ ] L'auberge annonce les départs : on y apprend quels convois et caravanes partent bientôt, pour pouvoir les attendre et les escorter *(provisional)*
 
 ## Your systems
 —
@@ -88,7 +91,10 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 1. Le jeu tel qu'il est (tout `[x]`) — en continu : playtests et corrections (C1–C120).
 2. Convois de grain à escorter (Features 8) : `production/epics/kingdom-zero/` *(provisional)*
 3. Réputation par localité (Features 9) : `production/epics/kingdom-zero/`, stories 004 à 006 *(provisional)*
-4. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
+4. Une histoire personnelle (Features 10) : `production/epics/kingdom-zero/`, stories 007 à 009 *(provisional)*
+5. Des habitants escortes (Features 11) : stories 010 et 011 *(provisional)*
+6. L'auberge annonce les départs (Features 12) : story 012 *(provisional)*
+7. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
 
 ---
 **Kill condition:** —
