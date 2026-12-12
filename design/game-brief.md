@@ -69,7 +69,7 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Pilote automatique « Vivre une semaine / une saison » (`playerPower.ts:631`) ; sauvegardes locales, export, en ligne (`save.ts`, `ui/cloud.ts`)
 - [x] Convois de grain à escorter : les brigands peuvent piller les convois de grain, et le joueur peut s'engager pour les escorter (ou escorter une caravane marchande) — `src/engine/gangs.ts`, `src/engine/escort.ts`, stories 001 à 003 *(provisional)*
 - [x] Réputation par localité : on se fait un nom ville par ville, et ce nom ouvre ou ferme des portes (embauche, accueil des inconnus) *(provisional)*
-- [ ] Une histoire personnelle : le passé de « de Nulle-Part » se dévoile en chapitres aux grandes étapes de la vie (premier emploi, grade, un toit, un foyer), chacun avec un choix aux effets réels *(provisional)*
+- [x] Une histoire personnelle : le passé de « de Nulle-Part » se dévoile en chapitres aux grandes étapes de la vie (premier emploi, grade, un toit, un foyer), chacun avec un choix aux effets réels *(provisional)*
 - [ ] Des habitants s'engagent comme escortes : gardes et soldats sans emploi accompagnent, contre solde, les convois de grain et les caravanes qui partent de chez eux *(provisional)*
 - [ ] L'auberge annonce les départs : on y apprend quels convois et caravanes partent bientôt, pour pouvoir les attendre et les escorter *(provisional)*
 

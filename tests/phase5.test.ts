@@ -170,7 +170,7 @@ describe('Lignée du joueur', () => {
     p.money = 60; s.ledger.externalMoneyIn += 60;
     const r = liveDays(s, 7);
     expect(r.ok).toBe(true);
-    if (!s.encounter && !s.pendingSuccession) expect(r.minutes).toBe(7 * MIN_PER_DAY);
+    if (!s.encounter && !s.pendingSuccession && s.story?.open === undefined) expect(r.minutes).toBe(7 * MIN_PER_DAY); // un chapitre de l'histoire arrête aussi le pilote (story 009)
     expect(p.alive).toBe(true);
     expect(s.autopilotUntil).toBeUndefined();
   });

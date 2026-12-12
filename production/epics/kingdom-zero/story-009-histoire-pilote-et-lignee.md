@@ -1,12 +1,12 @@
 # Story 009: L'histoire, le pilote automatique et la lignée
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: S
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -28,11 +28,11 @@
 
 *From `design/game-brief.md` (Keep : « le pilote Vivre une semaine » ; Goal : la lignée continue après la mort), scoped to this story:*
 
-- [ ] Au pilote automatique, un chapitre qui s'ouvre arrête le cours des jours, comme une rencontre, et le bilan le dit.
-- [ ] Après une succession, l'héritier ne rouvre pas l'histoire de son parent : elle reste lisible dans « Ton histoire », marquée comme celle de la génération précédente.
-- [ ] Sur 3 simulations de 16 ans, aucun mort de faim, argent et objets exacts, intégrité 0, temps sous 40 ms par jour simulé.
-- [ ] Une partie d'avant la story se charge et continue sans erreur, au pilote comme à la main.
-- [ ] Un essai en jeu (navigateur) mène au moins jusqu'au deuxième chapitre.
+- [x] Au pilote automatique, un chapitre qui s'ouvre arrête le cours des jours, comme une rencontre, et le bilan le dit.
+- [x] Après une succession, l'héritier ne rouvre pas l'histoire de son parent : elle reste lisible dans « Ton histoire », marquée comme celle de la génération précédente.
+- [x] Sur 3 simulations de 16 ans, aucun mort de faim, argent et objets exacts, intégrité 0, temps sous 40 ms par jour simulé.
+- [x] Une partie d'avant la story se charge et continue sans erreur, au pilote comme à la main.
+- [x] Un essai en jeu (navigateur) mène au moins jusqu'au deuxième chapitre.
 
 ---
 
@@ -54,6 +54,10 @@
 - src/engine/playerPower.ts
 - src/engine/story.ts
 - tests/histoire.test.ts
+- tests/phase5.test.ts
+- tests/mercenaires.test.ts
+- production/qa/evidence/histoire-essai-chapitre1-390x844.png
+- production/qa/evidence/histoire-essai-chapitre2-390x844.png
 
 ---
 
@@ -68,7 +72,7 @@
 **Story Type**: Integration
 **Required evidence**: Integration — `tests/histoire.test.ts` et un essai en jeu documenté (README).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — `tests/histoire.test.ts` (3 tests de la story 009, dont un vu échouer sans l'arrêt du pilote) ; essai en jeu jusqu'au chapitre 2 (`production/qa/evidence/histoire-essai-chapitre{1,2}-390x844.png`) ; simulations et vieille partie (README)
 
 ---
 

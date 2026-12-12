@@ -107,6 +107,8 @@ describe('Mercenaires de passage', () => {
   it('« Vivre une semaine » chiffre la solde versée dans son bilan (C105)', () => {
     const { s, sid } = atInn(4242);
     expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
+    // l'histoire du joueur est déjà vécue : aucun chapitre n'arrête la semaine (story 009)
+    s.story = { heroId: s.playerId, houseId: 'h_delaval', next: 4, lastDay: 0, flags: [], choices: [] };
     const r = liveDays(s, 7);
     expect(r.message).toMatch(/Solde de tes hommes d’armes : (36|42) d\./);
   });

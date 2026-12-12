@@ -2,7 +2,7 @@
 // le passé de « de Nulle-Part » se dévoile en chapitres.
 import { describe, expect, it } from 'vitest';
 import {
-  createWorld, player, storyTick, openChapter, chooseStory, storyLog, totalMoney, totalItems, serialize, deserialize,
+  createWorld, player, liveDays, storyTick, openChapter, chooseStory, storyLog, totalMoney, totalItems, serialize, deserialize,
   businessesIn, settlementIdOf, getRelation, STORY_MEDALLION_PRICE, STORY_MIN_DAYS_BETWEEN, STORY_INHERITANCE,
 } from '../src/engine';
 import type { GameState } from '../src/engine';
@@ -149,3 +149,39 @@ describe('Story 007 : l’histoire de « de Nulle-Part »', () => {
     expect(storyTick(loaded.state!)).toBe(0);
   });
 });
+
+describe('Story 009 : l’histoire, le pilote automatique et la lignée', () => {
+  it('au pilote, un chapitre qui s’ouvre arrête le cours des jours, et le bilan le dit', () => {
+    const s = createWorld(42);
+    const r = liveDays(s, 28);
+    expect(r.ok).toBe(true);
+    expect(s.story?.open).toBe(0);
+    expect(r.message).toContain('Un chapitre de ton histoire s’ouvre');
+    expect(r.minutes).toBeLessThan(28 * DAY);
+  }, 60_000);
+
+  it('un chapitre mis de côté n’empêche pas de vivre une semaine au pilote', () => {
+    const s = scene();
+    reach(s, 0);
+    const t0 = s.time;
+    const r = liveDays(s, 7);
+    expect(r.message).not.toContain('Un chapitre de ton histoire s’ouvre');
+    expect(s.time - t0, r.message).toBeGreaterThan(6 * DAY); // un tournoi peut l'arrêter quelques heures plus tôt
+    expect(s.story!.open).toBe(0);
+  }, 60_000);
+
+  it('l’héritier ne rouvre pas l’histoire de son parent, qui reste lisible', () => {
+    const s = scene();
+    reach(s, 0); chooseStory(s, 'ask');
+    const heir = Object.values(s.characters).find(c => c.alive && !c.isPlayer && c.age >= 16)!;
+    const old = player(s); old.isPlayer = false;
+    heir.isPlayer = true; s.playerId = heir.id; heir.money = 100;
+    s.dynasty.generation = 2;
+    heir.activity = { kind: 'idle', locationId: heir.locationId, since: s.time };
+    reach(s, 1);
+    expect(s.story!.open).toBeUndefined();
+    expect(openChapter(s)).toBeUndefined();
+    expect(storyLog(s)[0].generation).toBe(1);
+  });
+});
+

@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 326 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 329 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1359,6 +1359,16 @@ aucune erreur dans la console.
   Vérifié en navigateur à 390 × 844 et 1280 × 800 (captures `production/qa/evidence/histoire-*.png`).
 - Vérifié (story 007) : `tests/histoire.test.ts` (8 tests : ordre et délai, effets, économie fermée, accord au
   féminin, sauvegarde, partie sans histoire).
+- **Pilote et lignée (story 009)** : au pilote, un chapitre qui s'ouvre arrête le cours des jours, comme une
+  rencontre (« Un chapitre de ton histoire s'ouvre : le cours des jours s'arrête pour que tu y répondes. ») ; un
+  chapitre mis de côté ne l'arrête plus. L'héritier ne rouvre pas l'histoire de son parent ; elle reste lisible
+  dans « Ton histoire », marquée de sa génération. Deux anciens tests qui vivaient une semaine au pilote en
+  tiennent compte (`tests/phase5.test.ts`, `tests/mercenaires.test.ts`).
+- Vérifié (story 009) : 11 tests dans `tests/histoire.test.ts` ; 3 simulations de 16 ans (graines 42, 7, 11)
+  identiques à avant, 31,6 à 32,6 ms par jour ; une partie écrite par le code d'avant la fonctionnalité se
+  charge, ouvre le chapitre 1 au pilote, puis continue (intégrité 0) ; en jeu sur téléphone, une nouvelle partie
+  au pilote ouvre « Le médaillon » dès la première semaine et « L'homme qui pose des questions » la suivante,
+  sans erreur de console.
 
 ## Réputation par localité — elle ouvre ou ferme des portes (story 006)
 

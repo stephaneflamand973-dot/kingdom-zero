@@ -665,7 +665,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const before = snapshot(state, p);
   const t0 = state.time, seq0 = state.eventSeq;
   const stewardship: string[] = [];
-  let hoursWorked = 0, tourney = false, soldePaid = 0;
+  let hoursWorked = 0, tourney = false, soldePaid = 0, chapter = false;
   state.autopilotUntil = state.time + days * MIN_PER_DAY;
   const end = state.autopilotUntil;
   stewardship.push(...autoSteward(state, p));
@@ -697,6 +697,8 @@ export function liveDays(state: GameState, days: number): ActionResult {
     if (toDate(state.time).day !== dayBefore) soldePaid += retinue(state, p).length * RETINUE_PAY;
     if (p.activity.kind === 'work') hoursWorked += 1;
     if (state.encounter || state.gameOver || state.pendingSuccession) break;
+    // story 009 : un chapitre de l'histoire qui s'ouvre arrête le cours des jours, comme une rencontre
+    if (state.story?.open !== undefined && state.story.openedAt !== undefined && state.story.openedAt > t0) { chapter = true; break; }
   }
   state.autopilotUntil = undefined;
   const elapsed = state.time - t0;
@@ -720,6 +722,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const mine = state.events.filter(e => Number(e.id.slice(1)) > seq0 && e.importance >= 2 && (e.actorId === p.id || e.targetId === p.id || p.knownEvents.includes(e.id)))
     .filter(e => !seen.has(e.text) && !!seen.add(e.text)); // un fait répété ne compte qu'une fois
   const why = state.encounter ? ' Un imprévu interrompt le cours des jours.' : state.pendingSuccession ? ' La mort t’a surpris.'
+    : chapter ? ' Un chapitre de ton histoire s’ouvre : le cours des jours s’arrête pour que tu y répondes.'
     : tourney ? ` Les lices du tournoi sont ouvertes ici jusqu’à 13 h : le cours des jours s’arrête pour que tu puisses entrer en lice (${TOURNEY_FEE} d).` : '';
   // « 7 jours passent au fil des jours » se répétait ; le verbe s'accorde à la durée (playtest C120)
   return ok(`${formatDuration(elapsed)} ${elapsed < 120 ? 's’écoule' : 's’écoulent'}. ${lines.join(' ')}${mine.length ? ` Faits marquants : ${mine.slice(-3).map(e => e.text).join(' ')}` : ''}${why}`, elapsed);

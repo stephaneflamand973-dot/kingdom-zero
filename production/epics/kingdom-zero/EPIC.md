@@ -21,7 +21,7 @@
 | 006 | Une réputation locale ouvre ou ferme des portes | Integration | Complete | N/A (minimal — no ADRs) |
 | 007 | L'histoire de « de Nulle-Part » : chapitres, déclencheurs et choix | Logic | Complete | N/A (minimal — no ADRs) |
 | 008 | Le chapitre s'ouvre en fenêtre, et « Ton histoire » se relit | UI | Complete | N/A (minimal — no ADRs) |
-| 009 | L'histoire, le pilote automatique et la lignée | Integration | Ready | N/A (minimal — no ADRs) |
+| 009 | L'histoire, le pilote automatique et la lignée | Integration | Complete | N/A (minimal — no ADRs) |
 | 010 | Des habitants s'engagent comme escortes | Logic | Ready | N/A (minimal — no ADRs) |
 | 011 | Les escortes des habitants, mesurées et racontées | Integration | Ready | N/A (minimal — no ADRs) |
 | 012 | L'auberge annonce les départs | UI | Ready | N/A (minimal — no ADRs) |
