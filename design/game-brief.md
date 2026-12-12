@@ -25,6 +25,8 @@ Réponses de Stéphane, le 11/12/2026, mot pour mot :
 6. (références) « Bitlife pour l'interface simple d'utilisation, kingdom come pour l'histoire et l'évolution du personnage »
 7. (prochaine fonctionnalité) « A toi de sélectionner ou réfléchir à ce qui améliorerait réellement le jeu »
 
+Le 12/12/2026 : (après les convois) « Comme tu veux » sur le danger de la route et l'annonce des départs ; « Va pour ça » sur la proposition « réputation par localité ».
+
 **Pitch:** Arriver sans un denier dans un royaume médiéval qui vit sans toi, et s'y faire une place, puis une lignée, par le travail, le commerce, l'épée ou la cour. *(inferred (strong))*
 
 **Genre:** simulation de vie médiévale / RPG bac à sable systémique (README, l. 3) *(inferred (strong))*
@@ -66,6 +68,7 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Pouvoir : maisons nobles, impôts, révoltes, guerres, fief du joueur (`nobility.ts`, `fief.ts`)
 - [x] Pilote automatique « Vivre une semaine / une saison » (`playerPower.ts:631`) ; sauvegardes locales, export, en ligne (`save.ts`, `ui/cloud.ts`)
 - [x] Convois de grain à escorter : les brigands peuvent piller les convois de grain, et le joueur peut s'engager pour les escorter (ou escorter une caravane marchande) — `src/engine/gangs.ts`, `src/engine/escort.ts`, stories 001 à 003 *(provisional)*
+- [ ] Réputation par localité : on se fait un nom ville par ville, et ce nom ouvre ou ferme des portes (embauche, accueil des inconnus) *(provisional)*
 
 ## Your systems
 —
@@ -84,7 +87,8 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 ## Build order
 1. Le jeu tel qu'il est (tout `[x]`) — en continu : playtests et corrections (C1–C120).
 2. Convois de grain à escorter (Features 8) : `production/epics/kingdom-zero/` *(provisional)*
-3. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
+3. Réputation par localité (Features 9) : `production/epics/kingdom-zero/`, stories 004 à 006 *(provisional)*
+4. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
 
 ---
 **Kill condition:** —
