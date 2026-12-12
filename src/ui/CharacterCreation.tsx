@@ -4,6 +4,16 @@ import { useModal } from './a11y';
 import type { Game } from './useGame';
 
 const FIRST = { M: ['Aymeric', 'Bertrand', 'Galeran', 'Renaud', 'Thibaut', 'Enguerrand'], F: ['Aélis', 'Héloïse', 'Ysabeau', 'Mahaut', 'Bérengère', 'Clémence'] };
+
+/**
+ * Prénom après un changement de sexe : un prénom proposé par le jeu passe à son pendant de l'autre sexe
+ * (« Aymeric » devient « Aélis ») ; un prénom tapé par le joueur ne change pas (playtest du 12/12, C122).
+ */
+export function nameForSex(firstName: string, sex: 'M' | 'F'): string {
+  const other = FIRST[sex === 'M' ? 'F' : 'M'];
+  const i = other.indexOf(firstName);
+  return i >= 0 ? FIRST[sex][i] : firstName;
+}
 const LAST = ['de Nulle-Part', 'Lefèvre', 'Duchemin', 'de la Haie', 'Courtepaille', 'Boisvert'];
 
 /** Création du personnage (phase 9) : nom, sexe, âge et deux atouts de départ. */
@@ -38,8 +48,8 @@ export function CharacterCreation({ game, canCancel, onLoad }: { game: Game; can
           <label>Prénom<input value={firstName} maxLength={24} onChange={e => setFirst(e.target.value)} onKeyDown={onEnter} data-autofocus />{!firstName.trim() && <span className="warn small">Il te faut un prénom pour commencer.</span>}</label>
           <label>Nom<input value={lastName} maxLength={24} onChange={e => setLast(e.target.value)} onKeyDown={onEnter} />{!lastName.trim() && <span className="warn small">Il te faut un nom pour commencer.</span>}</label>
           <fieldset className="opt-group"><legend>Sexe</legend>
-            <label><input type="radio" name="sex" checked={sex === 'M'} onChange={() => setSex('M')} /> Homme</label>
-            <label><input type="radio" name="sex" checked={sex === 'F'} onChange={() => setSex('F')} /> Femme</label>
+            <label><input type="radio" name="sex" checked={sex === 'M'} onChange={() => { setSex('M'); setFirst(f => nameForSex(f, 'M')); }} /> Homme</label>
+            <label><input type="radio" name="sex" checked={sex === 'F'} onChange={() => { setSex('F'); setFirst(f => nameForSex(f, 'F')); }} /> Femme</label>
           </fieldset>
           <label>Âge : {age} ans<input type="range" min={16} max={40} value={age} onChange={e => setAge(Number(e.target.value))} /></label>
         </div>

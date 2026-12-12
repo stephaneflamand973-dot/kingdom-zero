@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 315 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 318 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1319,7 +1319,7 @@ Profil *social* (méthodique, va vers les gens), joueuse « Beau parleur ».
 | ID | Type | Gravité | Ce qui arrive au joueur | Statut |
 |---|---|---|---|---|
 | C121 | Équilibrage | 2 | Au pilote, on rencontre très peu de monde : 2 connaissances après 9 jours de travail (et « Beau parleur »), 1 seule après 28 jours dans une simulation. La réputation reste « Inconnue » ou « Ordinaire » partout, ce qui viderait de son sens la réputation par localité. Bavarder, lui, marche bien (Perrine passe « Cordiale » en deux échanges). | corrigé (story 006) : 17 à 20 connaissances après un mois de pilote |
-| C122 | Confusion | 4 | Choisir « Femme » à la création laisse le prénom par défaut « Aymeric » ; le récit dit « Une nouvelle vie commence… pour Aymeric de Nulle-Part ». | ouvert |
+| C122 | Confusion | 4 | Choisir « Femme » à la création laisse le prénom par défaut « Aymeric » ; le récit dit « Une nouvelle vie commence… pour Aymeric de Nulle-Part ». | corrigé et vérifié en jeu : un prénom proposé par le jeu suit le sexe choisi (« Aélis »), un prénom tapé reste tel quel (`nameForSex`, `src/ui/CharacterCreation.tsx` ; `tests/creation-prenom.test.ts`) |
 
 Points forts : textes de création au féminin dès qu'on choisit « Femme » ; partie gardée après rechargement ;
 aucune erreur dans la console.
