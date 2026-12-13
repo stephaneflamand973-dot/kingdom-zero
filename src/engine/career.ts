@@ -125,7 +125,7 @@ export function careerReview(state: GameState, k: JobContract, b: Business, w: C
   if (gradeOf(k) === 'contremaitre') {
     const bonus = Math.floor(Math.max(0, b.treasury - reserveFor(b) * 1.5) * 0.05);
     if (bonus > 0 && transferMoney(state, P.b(b.id), P.c(w.id), bonus)) {
-      logEvent(state, { type: 'dividend', actorId: w.id, businessId: b.id, importance: 2, text: `Prime de contremaître : ${bonus} d sur les bénéfices ${deLieu(b.name)}.`, witnesses: owner ? [owner.id] : [] });
+      logEvent(state, { type: 'dividend', actorId: w.id, businessId: b.id, importance: 2, data: { amount: bonus }, text: `Prime de contremaître : ${bonus} d sur les bénéfices ${deLieu(b.name)}.`, witnesses: owner ? [owner.id] : [] });
     }
   }
 }

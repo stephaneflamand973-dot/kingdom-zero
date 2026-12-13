@@ -20,7 +20,7 @@ import { chance, rand } from './rng';
 import { compatibility, ensureRelation, getRelation, modifyRelation } from './social';
 import { kin, PREGNANCY_DAYS, wed } from './family';
 import { MIN_PER_DAY, formatDuration } from './time';
-import type { ActionResult, Character, GameState, Lifestyle, Organization } from './types';
+import type { ActionResult, Character, GameState, Lifestyle, Organization, WorldEvent } from './types';
 import { activeContract, jobOffer, signContract } from './contracts';
 import { ownedBusinesses } from './finance';
 import { ownerFlow, reserveFor } from './economy';
@@ -659,6 +659,58 @@ function snapshot(state: GameState, p: Character): Snapshot {
 }
 const GRADE_LABEL: Record<string, string> = { apprenti: 'apprenti', compagnon: 'compagnon', maitre: 'maître', contremaitre: 'contremaître' };
 
+const COUNT_WORDS = ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'];
+
+/** « au matin » d'un tournoi : dans combien de jours, en toutes lettres. */
+function inDays(n: number): string {
+  return n <= 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${COUNT_WORDS[n] ?? n} jours`;
+}
+
+/** Les faits que le récit de la semaine montre, et la prime de contremaître qui rejoint la ligne du travail. */
+export interface WeekFacts { facts: string[]; bonus: number }
+
+/**
+ * Story 021 : les faits marquants du récit de « Vivre une semaine », sans redites. Le joueur y lit les faits
+ * d'importance 2 ou plus, nés depuis `seq0`, dont il est acteur ou cible ou qu'il connaît (les trois derniers, une
+ * fois chacun) ; mais :
+ * - la satisfaction du patron ne se dit qu'à la première bonne semaine d'une place, et après un avertissement ;
+ * - la prime de contremaître n'est plus un fait : son montant rejoint la ligne du travail (`bonus`) ;
+ * - les tournois annoncés ensemble tiennent en une phrase.
+ * Les faits ainsi tus ou redits sont marqués `told` (pas de notification en double). Aucun dé, aucun effet.
+ */
+export function weekFacts(state: GameState, p: Character, seq0: number): WeekFacts {
+  const seen = new Set<string>();
+  const evs = state.events.filter(e => Number(e.id.slice(1)) > seq0 && e.importance >= 2 && (e.actorId === p.id || e.targetId === p.id || p.knownEvents.includes(e.id)))
+    .filter(e => !seen.has(e.text) && !!seen.add(e.text)); // un fait répété ne compte qu'une fois
+  const told = (e: WorldEvent) => { e.data = { ...e.data, told: 1 }; };
+  const tourneys = evs.filter(e => e.type === 'festival' && e.data?.tourney !== undefined && state.tourneys?.some(t => t.id === e.data!.tourney));
+  const facts: string[] = [];
+  let bonus = 0;
+  for (const e of evs) {
+    if (e.type === 'work_praise' && e.actorId === p.id) {
+      told(e);
+      const after = Number(e.data?.after ?? 0);
+      if (e.data?.week !== 1 && !after) continue; // le lundi ordinaire : rien de neuf
+      const boss = e.targetId ? state.characters[e.targetId] : undefined;
+      const b = e.businessId ? state.businesses[e.businessId] : undefined;
+      const fem = !boss || boss.sex === 'F' ? 'e' : '';
+      facts.push(`${boss ? fullName(boss) : 'L’intendance'} ${after ? `est de nouveau satisfait${fem}` : `se dit satisfait${fem}`} de ton travail${b ? ` ${aLieu(b.name)}` : ''}.`);
+    } else if (e.type === 'dividend' && e.actorId === p.id && e.businessId) {
+      told(e);
+      bonus += Number(e.data?.amount ?? /(\d+) d/.exec(e.text)?.[1] ?? 0);
+    } else if (tourneys.length > 1 && tourneys.includes(e)) {
+      told(e);
+      if (e !== tourneys[tourneys.length - 1]) continue;
+      const ts = tourneys.map(x => state.tourneys!.find(t => t.id === x.data!.tourney)!);
+      const towns = ts.map((t, i) => `à ${state.settlements[t.settlementId].name} (${t.purse} d${i ? '' : ' au vainqueur'})`);
+      const when = inDays(ts[0].day - toDate(state.time).day);
+      const n = COUNT_WORDS[ts.length] ?? String(ts.length);
+      facts.push(`${n[0].toUpperCase()}${n.slice(1)} tournois sont annoncés pour ${when}, au matin : ${towns.slice(0, -1).join(', ')} et ${towns[towns.length - 1]} ; inscription : ${ts[0].fee} d.`);
+    } else facts.push(e.text);
+  }
+  return { facts: facts.slice(-3), bonus };
+}
+
 /**
  * Vivre au jour le jour : l'IA conduit le joueur comme un habitant (manger, dormir, travailler, patrouiller),
  * et son intendant veille à ses affaires et à sa maison. S'interrompt en cas de rencontre, de mort ou de fin.
@@ -715,7 +767,11 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const elapsed = state.time - t0;
   const after = snapshot(state, p);
   const lines: string[] = [`Bourse ${before.money} → ${after.money} d.`];
-  if (hoursWorked) lines.push(`${hoursWorked} h de travail${after.job ? ` (${after.job})` : ''}.`);
+  const week = weekFacts(state, p, seq0);
+  // la place se dit une fois : « Nouvelle place » la nomme quand elle vient de changer (story 021)
+  const moved = !!after.job && after.job !== before.job && after.life === before.life;
+  if (hoursWorked) lines.push(`${hoursWorked} h de travail${after.job && !moved ? ` (${after.job})` : ''}${week.bonus ? `, et ${week.bonus} d de prime` : ''}.`);
+  else if (week.bonus) lines.push(`Prime de contremaître : ${week.bonus} d.`);
   if (soldePaid) lines.push(`Solde de tes hommes d’armes : ${soldePaid} d.`);
   // le train de vie suit la bourse (playtest C75) : le dire, puisque c'est de l'argent dépensé
   if (after.life !== before.life) lines.push(`Train de vie : ${LIFESTYLES[after.life as Lifestyle].name.toLowerCase()}, à la mesure de ta bourse.`);
@@ -729,15 +785,12 @@ export function liveDays(state: GameState, days: number): ActionResult {
     lines.push(`Ton intendant : ${stewardship.slice(-3).join(' ; ')}${stewardship.length > 3 ? ` (et ${stewardship.length - 3} autre${stewardship.length > 4 ? 's' : ''} fois)` : ''}.`);
   }
   if (after.health < before.health - 10) lines.push(`Santé ${before.health} → ${after.health}.`);
-  const seen = new Set<string>();
-  const mine = state.events.filter(e => Number(e.id.slice(1)) > seq0 && e.importance >= 2 && (e.actorId === p.id || e.targetId === p.id || p.knownEvents.includes(e.id)))
-    .filter(e => !seen.has(e.text) && !!seen.add(e.text)); // un fait répété ne compte qu'une fois
   const why = state.encounter ? ' Un imprévu interrompt le cours des jours.' : state.pendingSuccession ? ' La mort t’a surpris.'
     : chapter ? ' Un chapitre de ton histoire s’ouvre : le cours des jours s’arrête pour que tu y répondes.'
     : affair ? ` Une affaire t’attend (« ${affair} ») : le cours des jours s’arrête pour que tu décides.`
     : tourney ? ` Les lices du tournoi sont ouvertes ici jusqu’à 13 h : le cours des jours s’arrête pour que tu puisses entrer en lice (${TOURNEY_FEE} d).` : '';
   // « 7 jours passent au fil des jours » se répétait ; le verbe s'accorde à la durée (playtest C120)
-  return ok(`${formatDuration(elapsed)} ${elapsed < 120 ? 's’écoule' : 's’écoulent'}. ${lines.join(' ')}${mine.length ? ` Faits marquants : ${mine.slice(-3).map(e => e.text).join(' ')}` : ''}${why}`, elapsed);
+  return ok(`${formatDuration(elapsed)} ${elapsed < 120 ? 's’écoule' : 's’écoulent'}. ${lines.join(' ')}${week.facts.length ? ` Faits marquants : ${week.facts.join(' ')}` : ''}${why}`, elapsed);
 }
 
 // ── Phase 9 : enfants et testament ──────────────────────────

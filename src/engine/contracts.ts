@@ -144,10 +144,11 @@ export function weeklyContractReview(state: GameState): void {
       }
     } else if (required > 0) {
       c.goodWeeks += 1;
+      const after = c.strikes; // story 021 : le récit dit la louange qui suit un avertissement
       c.strikes = 0;
       if (owner) modifyRelation(state, owner.id, w.id, 2, 5);
       logEvent(state, {
-        type: 'work_praise', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 2,
+        type: 'work_praise', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 2, data: { week: c.goodWeeks, after },
         text: `${owner ? fullName(owner) : "L'intendance"} se dit satisfait${owner?.sex === 'F' ? 'e' : ''} du travail ${de(fullName(w))} ${aLieu(b.name)}.`,
         witnesses: owner ? [owner.id] : [],
       });

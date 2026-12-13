@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 462 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 475 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -64,7 +64,7 @@ src/engine/        moteur pur TypeScript — aucune dépendance à React, testab
   justice.ts       avis de recherche, primes, arrestations, prison (phase 4)
   nobility.ts      tribut, garnison, impôts, grogne, révoltes, diplomatie, guerre, complots (phase 4)
   playerPower.ts   embuscades et arrestations du joueur, requêtes au seigneur, patrouilles ; cour, mariage,
-                   vie au jour le jour (phases 4 et 5)
+                   vie au jour le jour (phases 4 et 5) ; le récit de la semaine sans redites (story 021)
   family.ts        anniversaires, cour, mariage, naissances, enfance, succession, tutelle, domesticité,
                    lignée du joueur (phase 5) ; dons aux hospices (phase 6)
   incidents.ts     aléas : sécheresse, belle récolte, grand froid, épidémie, incendie, foire ;
@@ -2246,6 +2246,47 @@ dans la console.
 
 Preuves : `production/qa/evidence/story-020-*.png` (390 × 844) : les deux fêtes, la danse, la tournée, le Journal et
 le rechargement.
+
+## Le récit de la semaine sans redites (story 021, 13 décembre)
+
+Une fois les cartes variées, le texte le plus relu était le récit de « Vivre une semaine ». Chaque lundi, il redisait
+« Perrine Fournier se dit satisfaite du travail d'Aélis Garnier au Fournil de Perrine. » (25 à 29 fois en 2 ans) et
+la prime de contremaître (20 à 22 fois), qui prenaient la place des vrais faits. Désormais
+(`weekFacts`, `src/engine/playerPower.ts` ; fiche `design/gdd/quetes-en-cartes.md` § v1.6) :
+
+- le patron dit qu'il est satisfait **à la première bonne semaine** d'une place, puis **après un avertissement**, en
+  te tutoyant (« Perrine Fournier se dit satisfaite de ton travail au Fournil de Perrine. ») ;
+- la **prime** rejoint la ligne du travail : « 48 h de travail (contremaître au Fournil de Perrine), et 7 d de
+  prime. » ;
+- les **tournois** annoncés ensemble tiennent en une phrase : « Trois tournois sont annoncés pour dans neuf jours, au
+  matin : à Valcendre (80 d au vainqueur), à Hautepierre (65 d) et à Port-Morin (18 d) ; inscription : 10 d. » ;
+- une place qui vient de changer n'est nommée qu'une fois.
+
+Le journal des faits et la simulation ne changent pas : la louange et la prime y restent, la réputation
+« Travailleuse » les compte toujours.
+
+**Mesures** (2 ans au pilote, graines 42, 7 et 11) :
+
+- « satisfaite » dans le récit : 1 / 1 / 1 (29 / 25 / 25 avant) ; phrase de prime parmi les faits : 0 ;
+- phrases de faits relues, chiffres à part : 10 / 20 / 21 (65 / 69 / 66 avant) ;
+- faits d'importance 3 ou plus montrés : 13 / 12 / 14 (9 / 9 / 12 avant). Une déclaration de guerre, la prise de
+  Clairmarché, un débiteur qui fait défaut : la routine les cachait ;
+- en contrepartie, plus de semaines sans fait marquant (26 à 39 sur 62 à 69, contre 20 à 31) ;
+- bourse finale, hasard et nombre de faits du monde identiques.
+
+### Playtest du 13 décembre, récit de la semaine — téléphone
+
+Sept semaines vécues au doigt dans le jeu construit, depuis une partie préparée au pilote (graine 42, semaine 17).
+Une semaine ordinaire ne parle plus de la satisfaction du patron, ni dans le récit ni en notification. La promotion
+au grade de contremaître donne « 41 h de travail, et 4 d de prime. Nouvelle place : contremaître au Fournil de
+Perrine. ». À la fête de l'Hiver, deux tournois tiennent en une phrase. Aucune erreur dans la console.
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| C1 | Lisibilité | 4 | La semaine de la promotion nommait trois fois « contremaître au Fournil de Perrine » | la ligne du travail ne répète pas une place qui vient de changer | corrigé et vérifié en jeu |
+| — | Ennui | 4 | Une semaine calme ne dit plus rien du monde | aucune pour l'instant (fiche § v1.6, risques) | ouvert |
+
+Preuves : `production/qa/evidence/story-021-*.png` (390 × 844).
 
 ## Playtests
 

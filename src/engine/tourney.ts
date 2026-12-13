@@ -48,7 +48,7 @@ export function announceTourneys(state: GameState): void {
     const t: Tourney = { id: newId(state, 'tn'), houseId: house.id, settlementId: seat.id, day: d.day + 9, fee: TOURNEY_FEE,
       purse: Math.min(80, Math.floor(house.treasury * 0.15)), fees: 0, status: 'announced', next: [], queue: [], round: 0, log: [] };
     state.tourneys.push(t);
-    logEvent(state, { type: 'festival', actorId: lord.id, locationId: seat.squareId, importance: 2,
+    logEvent(state, { type: 'festival', actorId: lord.id, locationId: seat.squareId, importance: 2, data: { tourney: t.id },
       text: `${fullName(lord)} annonce un tournoi à ${seat.name} dans neuf jours, au matin : ${t.purse} d au vainqueur, plus les droits d'inscription (${t.fee} d).`,
       witnesses: aliveCharacters(state).map(c => c.id) });
   }

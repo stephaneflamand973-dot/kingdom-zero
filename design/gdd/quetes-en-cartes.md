@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.5
+# Affaires en cartes — fiche v1.6
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -17,6 +17,10 @@
 > seule source de textes relus mot pour mot, change de mots avec la saison et l'année, dit le fait marquant de la
 > saison écoulée, et un voisin aidé trinque au joueur. Ses effets ne changent pas. Les chapitres et les initiatives
 > passent à la story 021. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
+> **v1.6 (13/12/2026)** : la story 021 devient *Le récit de la semaine sans redites* (§ v1.6) : le récit de « Vivre
+> une semaine » ne redit plus chaque lundi la satisfaction du patron ni la prime de contremaître, et les tournois
+> annoncés ensemble tiennent en une phrase. Texte seul, simulation inchangée. Les chapitres et les initiatives
+> passent à la story 022. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -226,12 +230,13 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 018 | Les aléas du monde en cartes : un foyer sans feu, un incendie, les travaux des champs (v1.3 ; la fièvre a déjà « Un malade ») | Logic |
 | 019 | Le racket : un voisin rançonné, puis les représailles du chef (v1.4 ; la pénurie disputée et la brouille attendent une source suffisante) | Logic |
 | 020 | La fête raconte la saison : ses mots changent avec la saison et l'année, elle dit le fait marquant de la saison écoulée, un voisin aidé trinque au joueur (v1.5 ; effets inchangés) | Logic |
-| 021 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
+| 021 | Le récit de la semaine sans redites : le patron ne redit pas chaque lundi qu'il est satisfait, la prime rejoint la ligne du travail, les tournois tiennent en une phrase (v1.6 ; simulation inchangée) | Logic |
+| 022 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
 | — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
 montré un jeu trop calme (§ v1.1) : on a corrigé d'abord, et la numérotation a glissé d'un cran. Les échos (v1.2)
-l'ont fait glisser d'un cran encore, puis la fête (v1.5).
+l'ont fait glisser d'un cran encore, puis la fête (v1.5) et le récit de la semaine (v1.6).
 
 ## Mesure de la source de « La dette » (13/12/2026)
 
@@ -810,6 +815,87 @@ La bourse est la même au denier près : à choix égaux, le monde suit le même
   (l'en-tête l'affiche), mais la carte parle du deuil, qui passe avant. C'est la règle d'un seul fait ; voir les
   risques.
 
+## v1.6 — Le récit de la semaine sans redites (13/12/2026)
+
+**Pourquoi.** Après la story 020, les cartes ne se répètent presque plus. Le texte que le joueur lit le plus souvent
+est alors le récit de « Vivre une semaine » : la bourse, les heures, puis au plus trois « faits marquants ». J'ai
+mesuré ce récit tel qu'il s'affiche (`recit.mts` et `recit2.mts`, hors dépôt ; 2 ans au pilote, graines 42, 7 et 11).
+Deux phrases de routine y prenaient la place des vrais faits :
+
+| sur 2 ans, avant la story 021 | graine 42 | graine 7 | graine 11 |
+|---|---|---|---|
+| récits de semaine | 63 | 69 | 62 |
+| « Perrine Fournier se dit satisfaite du travail d'Aélis Garnier au Fournil de Perrine. » | 29 | 25 | 25 |
+| « Prime de contremaître : # d sur les bénéfices du Fournil de Perrine. » | 22 | 21 | 20 |
+| phrases d'annonce de tournoi (deux à quatre à chaque fête de saison) | 17 | 18 | 20 |
+| semaines aux mêmes faits qu'une semaine d'avant (chiffres à part) | 14 | 11 | 10 |
+
+La louange du patron vient de la revue de chaque lundi, dès que le joueur a fait ses heures : c'est l'état normal
+d'un bon ouvrier, pas une nouvelle. Elle parlait aussi du joueur à la troisième personne, avec son nom complet.
+
+**Règles.** Le récit garde la même forme : la bourse, les heures, la place, puis les faits marquants (importance 2
+ou plus, nés pendant la semaine, dont le joueur est acteur ou cible ou qu'il connaît ; trois au plus, les derniers,
+une fois chacun). Trois faits changent de traitement :
+
+1. **La satisfaction du patron** ne se dit qu'à la première bonne semaine d'une place, et à la première après un
+   avertissement. Elle tutoie le joueur : « Perrine Fournier se dit satisfaite de ton travail au Fournil de
+   Perrine. », puis « … est de nouveau satisfaite de ton travail … ». Les autres lundis, elle ne prend pas de place.
+2. **La prime de contremaître** n'est plus un fait : elle rejoint la ligne du travail, « 48 h de travail
+   (contremaître au Fournil de Perrine), et 7 d de prime. ». Sans heure dans la semaine : « Prime de contremaître :
+   7 d. ». La part d'un butin de bande reste un fait.
+3. **Les tournois annoncés ensemble** tiennent en une phrase qui nomme chaque ville et sa bourse : « Trois tournois
+   sont annoncés pour dans neuf jours, au matin : à Valcendre (80 d au vainqueur), à Hautepierre (65 d) et à
+   Port-Morin (18 d) ; inscription : 10 d. ». Le délai est compté au jour du récit (« dans sept jours »,
+   « demain »). Un tournoi annoncé seul garde sa phrase.
+
+Et une retouche : quand la place vient de changer, le récit ne la nomme plus deux fois (« 41 h de travail, et 4 d de
+prime. Nouvelle place : contremaître au Fournil de Perrine. »).
+
+- Le journal des faits ne change pas : la louange et la prime y restent, la réputation « Travailleur » les compte
+  toujours, et un habitant qui les apprend s'en souvient comme avant.
+- Les faits tus ou redits par le récit ne sont pas notifiés une seconde fois.
+- Le récit ne tire aucun dé : à choix égaux, le monde suit le même cours qu'avant.
+- Pour le savoir sans relire le texte, la revue du lundi note dans le fait le rang de la bonne semaine et
+  l'avertissement qui la précède, la prime son montant, et l'annonce son tournoi. Une sauvegarde plus ancienne n'a
+  pas ces notes : sa louange compte comme ordinaire, sa prime se lit dans le texte, et ses annonces gardent leur
+  phrase.
+
+**Formules.** Aucune nouvelle. La louange est une nouvelle si `rang = 1` ou `avertissements avant > 0` ;
+`prime de la semaine = somme des primes de contremaître de la semaine` ; jours d'un tournoi = jour du tournoi − jour
+du récit (0 : « aujourd'hui », 1 : « demain », sinon en toutes lettres jusqu'à neuf).
+
+**Leviers.** Aucun nouveau. Le nombre de faits montrés (3) n'a pas changé.
+
+**Mesure** (`recit2.mts` et `caches.mts`, hors dépôt ; 2 ans au pilote, graines 42, 7 et 11) :
+
+| sur 2 ans | avant (story 020) | après (story 021) |
+|---|---|---|
+| « … se dit satisfaite … » dans le récit | 29 / 25 / 25 | 1 / 1 / 1 |
+| phrase « Prime de contremaître » parmi les faits | 22 / 21 / 20 | 0 / 0 / 0 (la prime est dans la ligne du travail) |
+| phrases de tournoi | 17 / 18 / 20 | 9 / 9 / 9 |
+| phrases de faits relues (chiffres à part) | 65 / 69 / 66 | 10 / 20 / 21 |
+| semaines aux mêmes faits qu'une semaine d'avant | 14 / 11 / 10 | 3 / 2 / 2 |
+| faits d'importance 3 ou plus montrés | 9 / 9 / 12 | 13 / 12 / 14 |
+| semaines sans fait marquant | 23 / 31 / 20 | 35 / 39 / 26 |
+| longueur moyenne du récit | 316 / 311 / 391 signes | 253 / 260 / 336 |
+| bourse finale, hasard, nombre de faits du monde | — | identiques |
+
+Les faits importants que la routine poussait hors des trois montrés reviennent : une déclaration de guerre, la prise
+de Clairmarché, un débiteur du joueur qui fait défaut, la maladie du joueur. En contrepartie, plus de semaines
+n'ont aucun fait marquant : la routine les remplissait. Une semaine calme se lit désormais comme telle.
+
+**Playtest (13/12/2026, téléphone 390 × 844).** Profil méthodique, puis pressé. Partie préparée au pilote (graine
+42, semaine 17), chargée dans le jeu construit, sept semaines vécues :
+
+- Semaine ordinaire : « 48 h de travail (maître au Fournil de Perrine). Faits marquants : Le Fournil de Perrine
+  réduit ses salaires… ». La louange n'apparaît ni dans le récit ni en notification.
+- Promotion : « 41 h de travail (contremaître au Fournil de Perrine), et 4 d de prime. Nouvelle place : contremaître
+  au Fournil de Perrine. Faits marquants : Perrine Fournier élève Aélis Garnier… ». La place était nommée trois fois
+  (constat de gravité 4) : corrigé, puis revu dans le jeu reconstruit.
+- Fête de l'Hiver : « Deux tournois sont annoncés pour dans neuf jours, au matin : à Valcendre (43 d au vainqueur)
+  et à Hautepierre (32 d) ; inscription : 10 d. ».
+- Après un rechargement, la réputation « Travailleuse » est toujours là. Aucune erreur dans la console.
+
 ## Risques et questions ouvertes
 
 - **Remplacer ou compléter la phase 7 ?** Je propose de remplacer : les 5 requêtes deviennent des premières étapes
@@ -858,3 +944,9 @@ La bourse est la même au denier près : à choix égaux, le monde suit le même
 - **Le bilan matière (v1.5)** : la tournée de la fête tirait ses chopes du tonneau sans les compter comme bues. Elle
   les compte depuis la story 020 ; le bilan de 2 ans au pilote est juste sur trois graines. Les autres cartes passent
   par les échanges du moteur (`transferItem`, `trade`) et n'avaient pas ce défaut.
+- **Des semaines sans fait (v1.6)** : sans la routine, 26 à 39 récits sur 62 à 69 n'ont aucun fait marquant en 2 ans
+  (20 à 31 avant). Le récit est plus court, mais une semaine calme ne dit rien du monde. Si un joueur trouve ces
+  semaines vides, on pourrait y dire un fait de la localité qu'il a appris, ou ce que devient un proche. Il faut
+  mesurer d'abord : ce serait un nouveau texte qui revient chaque semaine.
+- **Le journal garde la routine (v1.6)** : « Ma vie » liste encore chaque louange et chaque prime (un tiers de ses
+  lignes). La story 021 ne touche qu'au récit. Regrouper ces lignes dans le journal serait une prochaine retouche.
