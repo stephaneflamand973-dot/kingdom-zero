@@ -214,9 +214,10 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 015 | Les affaires et le pilote automatique, la chronique et l'héritier | Integration |
 | 016 | Les petites affaires : quatorze cartes à une étape, nées des faits du jour (v1.1) | Logic |
 | 017 | Les échos : un choix revient des semaines plus tard, en présent ou en rancune (v1.2) | Logic |
-| 018 | Le fils perdu, né de sources plus larges (§ v1.2) | Logic |
+| 018 | Les aléas du monde en cartes : grand froid, incendie, fièvre, travaux des champs (v1.3) | Logic |
 | 019 | La pénurie disputée et la brouille (reprise des requêtes de la phase 7) | Logic |
 | 020 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
+| — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
 montré un jeu trop calme (§ v1.1) : on a corrigé d'abord, et la numérotation a glissé d'un cran. Les échos (v1.2)
@@ -373,12 +374,16 @@ un choix des semaines plus tard, en bien ou en mal, sous la forme d'une nouvelle
 
 | | v1.1 | v1.2 (échos, plafond partagé) |
 |---|---|---|
-| décisions par semaine | 1,19 / 1,38 / 1,41 | 1,25 / 1,41 / 1,34 |
-| semaines sans décision | 25 / 9 / 22 % | 16 / 13 / 25 % |
+| décisions par semaine | 1,19 / 1,38 / 1,41 | 1,25 / 1,41 / 1,31 |
+| semaines sans décision | 25 / 9 / 22 % | 16 / 13 / 28 % |
 | au plus en une semaine | 4 / 3 / 4 | 3 / 3 / 4 |
 | échos | — | 5 merci / 5 merci et 1 rancune / 5 merci et 1 rancune (13 à 15 % des cartes) |
 | intégrité (argent et objets) | 0 | 0 |
 | temps d'un jour simulé | 30,2 ms (graine 42) | 27,4 ms (graine 42, mesuré à la suite) |
+
+Ces chiffres sont ceux du code livré, avec C1 et C2. La graine 11 donnait 1,34 décision par semaine et 25 % de
+semaines calmes avant C1 : une carte « Un malade » s'y ouvrait pour un malade déjà mort (vérifié en annulant C2
+seul, qui ne change rien à la mesure).
 
 Les rancunes sont rares (1 en 2 ans), parce que la plupart des personnes lésées gardent une affinité positive. Si
 les playtests montrent que le joueur ne sent jamais le poids d'un refus, on pourra élargir la condition, par
@@ -424,6 +429,16 @@ Décision : « Le fils perdu » devient la story 018 et naîtra de ces sources p
 trouver le joueur, et la bande n'est plus qu'une issue possible. Les montants et la fréquence seront mesurés avant
 livraison. La numérotation glisse encore d'un cran : 019 pour la pénurie disputée et la brouille, 020 pour les
 chapitres et les initiatives.
+
+**Mesure complémentaire, le même jour : la source reste trop rare.** Même élargie, elle manque là où vit le joueur.
+On a compté les jeunes de 16 à 30 ans de Valcendre, avec un parent à Valcendre, sans ouvrage depuis 7 jours : 1, 1
+et 2 cas en 8 ans (graines 42, 7 et 11). Les jeunes retrouvent vite une place (`freq-fils2.mts`, hors dépôt).
+
+Les initiatives des habitants (phase 6) ne passeront pas en cartes pour l'instant non plus. Au pilote, leurs
+conditions ne se réunissent jamais : 0 initiative en 2 ans sur les trois graines (`approches.mts`, hors dépôt).
+
+Décision : « Le fils perdu » attend une source suffisante. La story 018 fait naître des cartes des aléas du monde
+(§ v1.3). Ils arrivent 3 à 4 fois par an dans la localité du joueur.
 
 ## Risques et questions ouvertes
 

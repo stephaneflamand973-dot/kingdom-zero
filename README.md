@@ -2092,8 +2092,8 @@ Avec les **échos** (`src/engine/echos.ts`, fiche `design/gdd/quetes-en-cartes.m
 
 **Mesures** (2 ans, graines 42, 7 et 11) :
 
-- décisions par semaine : 1,25 / 1,41 / 1,34 ;
-- semaines sans décision : 16 / 13 / 25 % ;
+- décisions par semaine : 1,25 / 1,41 / 1,31 ;
+- semaines sans décision : 16 / 13 / 28 % ;
 - au plus 3 à 4 décisions en une semaine. Avant que La dette partage le plafond, la graine 11 montait à 7 ;
 - échos : 13 à 15 % des cartes. Ce sont surtout des bienfaits, avec 1 rancune en 2 ans ;
 - intégrité 0, et 27,4 ms par jour simulé (30,2 ms sans les échos, graine 42).
