@@ -2,6 +2,7 @@
 // Actions de pouvoir du joueur (phase 4) : embuscades et arrestations au tour par tour,
 // requêtes auprès des seigneurs, service dans la garnison, dénonciations.
 // ─────────────────────────────────────────────────────────────
+import { affairDecisionWaiting, pendingAffairCard } from './affaires';
 import { advanceTime, finish, guard, killCharacter, registerTravel } from './kernel';
 import { weightOf } from './trade';
 import { applyStance, applyWounds, exchange, fighterOf, type Fighter, type Stance } from './combat';
@@ -667,7 +668,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const before = snapshot(state, p);
   const t0 = state.time, seq0 = state.eventSeq;
   const stewardship: string[] = [];
-  let hoursWorked = 0, tourney = false, soldePaid = 0, chapter = false;
+  let hoursWorked = 0, tourney = false, soldePaid = 0, chapter = false, affair = '';
   state.autopilotUntil = state.time + days * MIN_PER_DAY;
   const end = state.autopilotUntil;
   stewardship.push(...autoSteward(state, p));
@@ -701,6 +702,13 @@ export function liveDays(state: GameState, days: number): ActionResult {
     if (state.encounter || state.gameOver || state.pendingSuccession) break;
     // story 009 : un chapitre de l'histoire qui s'ouvre arrête le cours des jours, comme une rencontre
     if (state.story?.open !== undefined && state.story.openedAt !== undefined && state.story.openedAt > t0) { chapter = true; break; }
+    // story 015 : une affaire attend une décision (offre, ou la personne à trouver est devant toi) : on s'arrête,
+    // une fois par jour au plus ; le pilote ne tranche jamais à ta place
+    if (!state.observer && state.affairStopDay !== toDate(state.time).day && affairDecisionWaiting(state)) {
+      state.affairStopDay = toDate(state.time).day;
+      affair = pendingAffairCard(state)?.title ?? 'Une affaire';
+      break;
+    }
   }
   state.autopilotUntil = undefined;
   const elapsed = state.time - t0;
@@ -725,6 +733,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
     .filter(e => !seen.has(e.text) && !!seen.add(e.text)); // un fait répété ne compte qu'une fois
   const why = state.encounter ? ' Un imprévu interrompt le cours des jours.' : state.pendingSuccession ? ' La mort t’a surpris.'
     : chapter ? ' Un chapitre de ton histoire s’ouvre : le cours des jours s’arrête pour que tu y répondes.'
+    : affair ? ` Une affaire t’attend (« ${affair} ») : le cours des jours s’arrête pour que tu décides.`
     : tourney ? ` Les lices du tournoi sont ouvertes ici jusqu’à 13 h : le cours des jours s’arrête pour que tu puisses entrer en lice (${TOURNEY_FEE} d).` : '';
   // « 7 jours passent au fil des jours » se répétait ; le verbe s'accorde à la durée (playtest C120)
   return ok(`${formatDuration(elapsed)} ${elapsed < 120 ? 's’écoule' : 's’écoulent'}. ${lines.join(' ')}${mine.length ? ` Faits marquants : ${mine.slice(-3).map(e => e.text).join(' ')}` : ''}${why}`, elapsed);

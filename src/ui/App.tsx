@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activeIncidents, chapterWaiting, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, setChapterLater, settlementIdOf, sleep, toDate, wait } from '../engine';
+import { activeIncidents, chapterWaiting, pendingAffairCard, setAffairLater, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, setChapterLater, settlementIdOf, sleep, toDate, wait } from '../engine';
 import { ActionPanel, nextStop } from './ActionPanel';
 import { sound } from './audio';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -10,6 +10,7 @@ import { NpcDialog } from './NpcDialog';
 import { EncounterEnd, EncounterModal } from './EncounterModal';
 import { SuccessionModal } from './SuccessionModal';
 import { StoryModal } from './StoryModal';
+import { AffairCard } from './AffairCard';
 import { SaveMenu } from './SaveMenu';
 import { SIDE_TABS, SidePanels, type SideTab } from './SidePanels';
 import { Toasts } from './Toasts';
@@ -127,7 +128,7 @@ function Game() {
         </div>
         <div className="col-side">
           <ActionPanel game={game} showGuide={prefs.guide} onHelp={() => setHelp(true)} />
-          <SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setLater(false)} />
+          <SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setLater(false)} onAffair={(id: string) => { setAffairLater(state, id, false); setStoryShown(v => v + 1); }} />
         </div>
       </main>
       <Toasts toasts={game.toasts} onDismiss={game.dismiss} />
@@ -135,6 +136,12 @@ function Game() {
       {afterFight && !state.encounter && <EncounterEnd text={afterFight} onClose={() => setAfterFight(null)} />}
       {chapterWaiting(state) && !state.encounter && !state.pendingSuccession && !state.gameOver && !menu && !game.creating && !talkTo
         && <StoryModal game={game} onLater={() => setLater(true)} />}
+      {(() => {
+        // story 014 : une affaire attend une décision ; jamais par-dessus un chapitre, une rencontre ou un menu
+        if (chapterWaiting(state) || state.encounter || state.pendingSuccession || state.gameOver || menu || game.creating || talkTo) return null;
+        const card = pendingAffairCard(state);
+        return card ? <AffairCard key={card.affairId + card.title} game={game} card={card} onLater={() => { setAffairLater(state, card.affairId, true); setStoryShown(v => v + 1); }} /> : null;
+      })()}
       {state.pendingSuccession && !menu && <SuccessionModal game={game} onMenu={() => setMenu(true)} />}
       {talkTo && !state.encounter && <NpcDialog game={game} npcId={talkTo} onClose={() => setTalkTo(null)} />}
       {help && <HelpModal state={state} prefsApi={prefsApi} onClose={() => setHelp(false)} />}

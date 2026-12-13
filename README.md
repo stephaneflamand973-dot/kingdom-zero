@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 343 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 361 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1948,6 +1948,47 @@ Preuves : `production/qa/evidence/playtest-2026-12-13-C3C4-offre-390x844.png` (e
 `production/qa/evidence/playtest-2026-12-13-C2-plus-tard-recharge.png` et `…-C2-rouvert.png` ;
 `production/qa/evidence/playtest-2026-12-13-nouvelles-marchand.png` (au réveil à l'auberge du Chêne Creux,
 « Tancrède Lebois est en ville : il se décidera vers 7 h »).
+
+## Affaires en cartes de décision — La dette (stories 013 à 015, 13 décembre)
+
+Fiche validée par Stéphane : `design/gdd/quetes-en-cartes.md`. Une **affaire** naît d'un fait du monde et se
+joue sur des **cartes** à 2 ou 3 choix ; chaque choix agit par le moteur (argent, objets, prêt, relations), rien
+n'est créé. Première affaire, **La dette** (`src/engine/affaires.ts`) :
+
+1. Un habitant manque sa première échéance envers un autre. Si le créancier connaît le joueur (ou si son nom
+   court dans la ville), il vient le trouver : *aller réclamer son dû* (part de 20 %), *racheter la créance* (moitié
+   du restant dû ; pas au-delà de 30 d, seuil où un défaut coûte au débiteur son affaire), ou *refuser*.
+2. Face au débiteur : *exiger son dû* (sa bourse puis sa caisse ; les témoins s'en souviennent, un colérique peut
+   envoyer promener), *prendre en marchandises* (au prix de référence), ou *lui accorder 14 jours*.
+3. « Ce qu'il est advenu » : une carte de dénouement. Sans rien faire avant l'échéance, le moteur suit son cours.
+
+Limites : 3 affaires en cours, 1 nouvelle par jour, un donneur refusé ne revient pas avant 14 jours. « Vivre une
+semaine » s'arrête sur une carte qui demande une décision, au plus une fois par jour, et ne tranche jamais. Les
+affaires se suivent dans **Requêtes → Affaires** (avec un bouton qui mène à la personne) et dans **Journal →
+Affaires**. À la succession, une affaire suit l'héritier si le donneur le connaît.
+
+**Mesures.** Avant d'écrire : 3,1 à 4,0 premières échéances manquées par saison dans le royaume (graines 42, 7,
+11, 16 ans). Avec un joueur qui vit 16 ans au pilote et tranche chaque carte : 0,37 à 0,82 offre par saison
+(24 à 53 en 16 ans), intégrité 0 sur les trois graines, 23,9 à 26,1 ms par jour en jouant. En observateur, le monde
+est inchangé (mêmes caravanes et escortes sur la graine 42) et tourne à 20,9 ms par jour. Une ancienne sauvegarde se
+charge et vit 14 jours sans erreur. *La dette seule reste rare* (une offre par saison au plus, souvent aucune) : la
+cible de la fiche, 2 à 4 affaires par saison, demandera les affaires suivantes (16, 17).
+
+### Playtest du 13 décembre, La dette — profil débutant, téléphone
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| C1 | Confusion | 2 | Après « Aller réclamer son dû », le joueur ne sait pas où trouver le débiteur : il essaie l'onglet Affaires (ses entreprises), puis Requêtes (« aucune promesse en cours »), puis le Journal ; 9 actions | Le message dit où est le débiteur ; Requêtes affiche les affaires en tête, avec « Aller à … » ; « Ma vie » garde la promesse | corrigé, couvert par un test, vérifié en jeu (3 actions) |
+| C2 | Visuel | 4 | « Il est en ce moment à Halle du Marché » : l'article manque | — (même tournure partout dans le jeu) | ouvert |
+| C3 | Visuel | 4 | Le créancier, resté sur la place, « te verse ta part » sur-le-champ | « Odon, prévenu, te fait porter ta part » | corrigé, vérifié en jeu |
+| C4 | Confusion | 3 | Après un délai de 14 jours, le Journal dit « on saura mardi » | Au-delà d'une semaine : « dans 14 jours » ; une seule notification au lieu de deux | corrigé, couvert par un test |
+| — | Point fort | — | La carte s'ouvre d'elle-même en arrivant devant le débiteur ; trois choix qui font hésiter ; après « exiger », il passe à « Méfiant » | — | — |
+
+Question pour Stéphane : l'onglet **Affaires** (emploi, logement, entreprises) porte le même nom que ces affaires.
+Faut-il renommer l'un des deux (par exemple l'onglet en « Biens » ou ces affaires en « Services ») ?
+
+Preuves : `production/qa/evidence/affaire-carte-offre-*.png`, `affaire-carte-face-*.png`, `affaire-carte-fin-*.png`,
+`affaire-requetes-*.png`, `affaire-journal-*.png` (390 × 844 et 1280 × 800).
 
 ## Playtests
 

@@ -1,7 +1,7 @@
 # Story 014: La carte de décision, et Journal → Affaires
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: M
@@ -28,16 +28,22 @@
 
 *From `design/gdd/quetes-en-cartes.md`, scoped to this story:*
 
-- [ ] Une carte s'affiche quand une affaire attend une décision : titre, 2 à 4 phrases, 2 ou 3 boutons, chacun avec son prix visible (deniers, risque, relation) ; un bouton désactivé dit pourquoi.
-- [ ] « Plus tard » met la carte de côté sans arrêter le délai ; la mise de côté survit au rechargement ; elle se rouvre depuis Journal → Affaires.
-- [ ] Journal → Affaires liste les affaires en cours (étape, délai, ce qu'il faut faire et où) et les dernières terminées.
-- [ ] Tous les textes s'accordent au sexe du joueur, du donneur et de la cible.
-- [ ] Sur un écran de 390 × 844, la carte tient sans défiler ni créer de défilement horizontal ; correcte aussi en 1280 × 800.
-- [ ] Une capture mobile et une capture ordinateur de chaque écran touché sont conservées dans `production/qa/evidence/`.
+- [x] Une carte s'affiche quand une affaire attend une décision : titre, 2 à 4 phrases, 2 ou 3 boutons, chacun avec son prix visible (deniers, risque, relation) ; un bouton désactivé dit pourquoi.
+- [x] « Plus tard » met la carte de côté sans arrêter le délai ; la mise de côté survit au rechargement ; elle se rouvre depuis Journal → Affaires.
+- [x] Journal → Affaires liste les affaires en cours (étape, délai, ce qu'il faut faire et où) et les dernières terminées.
+- [x] Tous les textes s'accordent au sexe du joueur, du donneur et de la cible.
+- [x] Sur un écran de 390 × 844, la carte tient sans défiler ni créer de défilement horizontal ; correcte aussi en 1280 × 800.
+- [x] Une capture mobile et une capture ordinateur de chaque écran touché sont conservées dans `production/qa/evidence/`.
 
 ---
 
 ## Files
+
+- src/ui/AffairCard.tsx
+- src/ui/App.tsx
+- src/ui/SidePanels.tsx
+- src/ui/styles.css
+- production/qa/evidence/affaire-*.png
 
 ---
 

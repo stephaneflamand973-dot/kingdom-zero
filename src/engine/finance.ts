@@ -3,11 +3,11 @@
 // Tout transfert passe par transferMoney / transferItem : la masse monétaire reste constante.
 // ─────────────────────────────────────────────────────────────
 import { ITEMS, ITEM_IDS, PROFESSION_BY_BUSINESS } from './data';
-import { P, referencePrice, reserveFor, transferItem, transferMoney } from './economy';
+import { P, referencePrice, reserveFor, transferItem, transferMoney, type Party } from './economy';
 import { logEvent } from './events';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
-import type { Business, Character, GameState, Loan } from './types';
+import type { Business, Character, GameState, Inventory, ItemId, Loan } from './types';
 import { allBusinesses, charactersAt, fullName, hasTrait, newId, npcs, qty, de } from './util';
 
 export const MAX_DEBT = 220;
@@ -183,6 +183,61 @@ export function cleanSelfDealings(state: GameState): string[] {
   return fixed;
 }
 
+/** Restant dû à partir duquel un défaut coûte au débiteur son affaire (saisie de l'établissement). */
+export const SEIZE_BUSINESS_MIN = 30;
+
+/**
+ * Encaisse jusqu'à `amount` sur un prêt, comme une échéance : bourse du débiteur, puis caisse de son affaire,
+ * versées au prêteur (story 013, « exiger son dû »). Le prêt est soldé s'il ne reste rien. Renvoie la somme versée.
+ */
+export function collectDebt(state: GameState, loan: Loan, amount = loan.remaining): number {
+  if (loan.status !== 'active') return 0;
+  const borrower = state.characters[loan.borrowerId], lender = state.characters[loan.lenderId];
+  const paid = payFrom(state, borrower, lender, Math.min(amount, loan.remaining));
+  loan.remaining -= paid;
+  if (loan.remaining <= 0) { loan.remaining = 0; closeRepaid(state, loan); }
+  return paid;
+}
+
+/** Ce que le débiteur pourrait céder en nature (sur lui, puis dans son affaire), au prix de référence. */
+export function inKindValue(state: GameState, loan: Loan): number {
+  const borrower = state.characters[loan.borrowerId];
+  let v = 0;
+  const stocks = [borrower.inventory, ...ownedBusinesses(state, borrower).filter(b => b.kind !== 'manor').map(b => b.stock)];
+  for (const inv of stocks) for (const it of ITEM_IDS) v += qty(inv, it) * (referencePrice(state, it) ?? ITEMS[it].base);
+  return Math.min(v, loan.remaining);
+}
+
+/**
+ * Paiement en nature (story 013) : le débiteur cède ses marchandises, sur lui puis dans son affaire, au prix de
+ * référence, jusqu'à couvrir le restant dû. Le prêteur les range dans son établissement s'il en a un. Renvoie la
+ * valeur cédée et la liste lisible des biens.
+ */
+export function collectInKind(state: GameState, loan: Loan): { value: number; goods: string[] } {
+  if (loan.status !== 'active') return { value: 0, goods: [] };
+  const borrower = state.characters[loan.borrowerId], lender = state.characters[loan.lenderId];
+  const shop = ownedBusinesses(state, lender).find(b => b.kind !== 'manor');
+  const to = shop ? P.b(shop.id) : P.c(lender.id);
+  const got: Partial<Record<ItemId, number>> = {};
+  let value = 0;
+  const sources: [Party, Inventory][] = [[P.c(borrower.id), borrower.inventory], ...ownedBusinesses(state, borrower).filter(b => b.kind !== 'manor').map(b => [P.b(b.id), b.stock] as [Party, Inventory])];
+  for (const [from, inv] of sources) {
+    for (const it of ITEM_IDS) {
+      if (loan.remaining <= 0) break;
+      const price = referencePrice(state, it) ?? ITEMS[it].base;
+      const n = Math.min(qty(inv, it), Math.ceil(loan.remaining / price));
+      if (n > 0 && transferItem(state, from, to, it, n)) {
+        const v = Math.min(loan.remaining, n * price);
+        loan.remaining -= v; value += v;
+        got[it] = (got[it] ?? 0) + n;
+      }
+    }
+  }
+  if (loan.remaining <= 0) { loan.remaining = 0; closeRepaid(state, loan); }
+  const goods = (Object.entries(got) as [ItemId, number][]).map(([it, n]) => `${n} ${n > 1 ? ITEMS[it].plural : ITEMS[it].name}`);
+  return { value, goods };
+}
+
 /** Échéances du jour : appelé une fois par jour. */
 export function processLoans(state: GameState): void {
   const day = toDate(state.time).day;
@@ -275,7 +330,7 @@ export function defaultLoan(state: GameState, loan: Loan, why: string): void {
   }
   // Saisie de l'entreprise si la dette reste importante
   const biz = borrower.alive ? ownedBusinesses(state, borrower)[0] : undefined;
-  if (biz && loan.remaining >= 30 && biz.kind !== 'manor') {
+  if (biz && loan.remaining >= SEIZE_BUSINESS_MIN && biz.kind !== 'manor') {
     transferBusiness(state, biz, lender, borrower);
     logEvent(state, {
       type: 'seizure', actorId: lender.id, targetId: borrower.id, businessId: biz.id, locationId: biz.locationId, importance: 3,

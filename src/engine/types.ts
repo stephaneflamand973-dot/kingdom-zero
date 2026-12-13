@@ -202,6 +202,38 @@ export interface Quest {
   offeredDay: number; deadlineDay: number; acceptedTime?: number;
   status: 'offerte' | 'acceptee' | 'reussie' | 'echouee' | 'expiree' | 'refusee' | 'annulee';
 }
+/** Les affaires (story 013, fiche `design/gdd/quetes-en-cartes.md`). La v1 n'a que « La dette ». */
+export type AffairKind = 'dette';
+/**
+ * offre : le donneur attend ta réponse ; recouvrer : il faut aller trouver la cible ; attente : un délai court ;
+ * fin : le dénouement attend d'être lu ; close : lu, gardé un temps pour le Journal.
+ */
+export type AffairStep = 'offre' | 'recouvrer' | 'attente' | 'fin' | 'close';
+export interface Affair {
+  id: string;
+  kind: AffairKind;
+  giverId: string;
+  targetId: string;
+  loanId: string;
+  /** Localité du donneur : c'est là qu'il vient te trouver. */
+  settlementId: string;
+  /** Le joueur à qui l'affaire est proposée (change à la succession). */
+  playerId: string;
+  step: AffairStep;
+  /** mandat : tu recouvres pour le créancier, contre une part ; rachat : la créance est à toi. */
+  mode?: 'mandat' | 'rachat';
+  /** L'étape en cours expire à ce moment (temps de jeu). */
+  deadline: number;
+  createdTime: number;
+  /** Jour d'échéance après un délai accordé : l'affaire se dénoue ce jour-là. */
+  delayDueDay?: number;
+  /** Mise de côté (« Plus tard ») : la carte ne s'affiche plus d'elle-même. */
+  later?: boolean;
+  /** Dénouement : ce qu'il est advenu, et si c'est une réussite pour le joueur. */
+  outcome?: { text: string; ok: boolean; time: number };
+  /** Ce que le joueur a choisi à chaque étape, pour le Journal. */
+  choices: string[];
+}
 export interface ChronicleEntry { time: number; generation: number; text: string }
 export interface GrainConvoy {
   id: string; from: string; to: string; marketId: string; cargo: Inventory; departTime: number; arriveTime: number; urgent: boolean;
@@ -536,6 +568,14 @@ export interface GameState {
   tourneys?: Tourney[];
   /** Requêtes des habitants (phase 7). */
   quests?: Quest[];
+  /** Affaires en cartes de décision (story 013) : en cours, et terminées depuis peu. */
+  affairs?: Affair[];
+  /** Donneurs qui ont essuyé un refus : jour du refus (ils ne reviennent pas avant le délai). */
+  affairRefusals?: Record<string, number>;
+  /** Jour de la dernière affaire proposée (une par jour au plus). */
+  affairOfferDay?: number;
+  /** Jour du dernier arrêt du pilote automatique pour une affaire (une fois par jour au plus, story 015). */
+  affairStopDay?: number;
   /** Chronique de la lignée du joueur (phase 7). */
   chronicle?: ChronicleEntry[];
   chronicleSeq?: number;

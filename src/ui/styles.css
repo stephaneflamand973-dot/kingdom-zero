@@ -612,3 +612,19 @@ details[open] > summary.sub::before { content: '▾'; }
 .story-log .story-choice { display: block; opacity: .85; }
 .story-pending { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px dashed currentColor; border-radius: 8px; margin-top: 8px; }
 .story-pending .btn { min-height: 44px; }
+
+/* Story 014 : la carte de décision d'une affaire, posée en bas de l'écran sur téléphone */
+.modal.story.affair { max-width: 520px; }
+.affair-text { margin: 8px 0 4px; line-height: 1.45; }
+.affair-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-top: 8px; padding-bottom: 8px; }
+.affair-label { font-weight: 600; }
+.affair-detail { font-size: .85rem; opacity: .8; font-weight: normal; }
+.affair-choice:disabled .affair-detail { opacity: 1; font-style: italic; }
+@media (max-width: 760px) {
+  .modal-back.sheet { align-items: flex-end; padding: 16px 0 0; }
+  .modal-back.sheet .modal.affair { width: 100%; max-width: none; border-bottom-left-radius: 0; border-bottom-right-radius: 0; max-height: 88vh; overflow-y: auto; }
+}
+.affair-log { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.affair-log li { padding: 8px 10px; border: 1px solid rgba(127,127,127,.35); border-radius: 8px; display: grid; gap: 4px; }
+.affair-log li.done { opacity: .75; }
+.affair-log .btn { justify-self: start; min-height: 44px; }

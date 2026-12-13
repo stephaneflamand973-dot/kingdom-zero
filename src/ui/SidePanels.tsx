@@ -5,7 +5,7 @@ import {
   houseOfPlayer, HOUSE_FOUNDING, foundHouse, houseTreasury, warTargets, declareWar, challengeGangLeader, activeWar,
   gangOf, retinue, retinueCap, recruitsHere, recruitsInTown, hireManAtArms, dismissManAtArms, gangRaid, leaveGang, RETINUE_BOUNTY, RETINUE_PAY,
   designateHeir, heirOptions, tryForChild, PERKS, perkText, fighterOf, GEAR, LIFESTYLES, lifestyleOf, lifestyleCost, AUTO_LIFE, setLifestyle, type Lifestyle,
-  acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
+  affairJournal, activeAffairs, AFFAIRS, acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
   activeIncidents, moveTo, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationByPlace, reputationLabel, SKILL_NAMES, xpForNextLevel,
@@ -29,7 +29,7 @@ const TABS: { id: Tab; label: string }[] = [
 export type { Tab as SideTab };
 export const SIDE_TABS = TABS.map(t => t.id);
 
-export function SidePanels({ game, onTalk, tab, onTab, onStory }: { game: Game; onTalk: (id: string) => void; tab: Tab; onTab: (t: Tab) => void; onStory?: () => void }) {
+export function SidePanels({ game, onTalk, tab, onTab, onStory, onAffair }: { game: Game; onTalk: (id: string) => void; tab: Tab; onTab: (t: Tab) => void; onStory?: () => void; onAffair?: (id: string) => void }) {
   const { state } = game;
   const setTab = onTab;
   return (
@@ -43,7 +43,7 @@ export function SidePanels({ game, onTalk, tab, onTab, onStory }: { game: Game; 
         {tab === 'inv' && <Inv game={game} />}
         {tab === 'affaires' && <Affaires game={game} />}
         {tab === 'rel' && <Rel state={state} onTalk={onTalk} />}
-        {tab === 'journal' && <Journal state={state} onStory={onStory} />}
+        {tab === 'journal' && <Journal state={state} onStory={onStory} onAffair={onAffair} />}
         {tab === 'monde' && <Monde state={state} />}
         {tab === 'pouvoir' && <Pouvoir state={state} game={game} />}
         {tab === 'requetes' && <Requetes state={state} onTalk={onTalk} act={game.act} />}
@@ -384,8 +384,8 @@ function Rel({ state, onTalk }: { state: GameState; onTalk: (id: string) => void
   );
 }
 
-type JMode = 'vie' | 'histoire' | 'nouvelles' | 'chronique';
-function Journal({ state, onStory }: { state: GameState; onStory?: () => void }) {
+type JMode = 'vie' | 'affaires' | 'histoire' | 'nouvelles' | 'chronique';
+function Journal({ state, onStory, onAffair }: { state: GameState; onStory?: () => void; onAffair?: (id: string) => void }) {
   const [mode, setMode] = useState<JMode>('vie');
   const [selected, setSelected] = useState<string | null>(null);
   const p = state.characters[state.playerId];
@@ -398,13 +398,14 @@ function Journal({ state, onStory }: { state: GameState; onStory?: () => void })
   return (
     <div>
       <div className="seg">
-        {([['vie', 'Ma vie'], ['histoire', 'Ton histoire'], ['nouvelles', 'Nouvelles apprises'], ['chronique', 'Chronique (omnisciente)']] as [JMode, string][]).map(([m, l]) =>
+        {([['vie', 'Ma vie'], ['affaires', 'Affaires'], ['histoire', 'Ton histoire'], ['nouvelles', 'Nouvelles apprises'], ['chronique', 'Chronique (omnisciente)']] as [JMode, string][]).map(([m, l]) =>
           <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{l}</button>)}
       </div>
       {mode === 'histoire' && <StoryLog state={state} onStory={onStory} />}
+      {mode === 'affaires' && <AffairLog state={state} onAffair={onAffair} />}
       {mode === 'chronique' && <p className="muted small">Vue du chroniqueur : tous les faits réels, y compris ceux que ton personnage ignore. Utile pour comprendre et déboguer la simulation.</p>}
-      {mode !== 'histoire' && list.length === 0 && <p className="muted">Rien à consigner pour l’instant.</p>}
-      {mode !== 'histoire' && <ol className="journal">
+      {mode !== 'histoire' && mode !== 'affaires' && list.length === 0 && <p className="muted">Rien à consigner pour l’instant.</p>}
+      {mode !== 'histoire' && mode !== 'affaires' && <ol className="journal">
         {list.map(e => (
           <li key={e.id} className={`imp${e.importance}`} onClick={() => setSelected(selected === e.id ? null : e.id)}>
             <span className="j-time">{formatDate(e.time).split(' ').slice(1, 3).join(' ')} · {formatClock(e.time)}</span>
@@ -414,6 +415,53 @@ function Journal({ state, onStory }: { state: GameState; onStory?: () => void })
         ))}
       </ol>}
     </div>
+  );
+}
+
+/**
+ * Les affaires en cours, en tête des Requêtes (playtest du 13 décembre, C1) : où en est chacune, et un bouton qui
+ * mène à la personne à trouver (dans la localité), sans ouvrir de conversation : la carte s'ouvre à l'arrivée.
+ */
+function AffairsHere({ state, act, where }: { state: GameState; act: Game['act']; where: (id: string) => string }) {
+  const rows = affairJournal(state).filter(r => !r.done);
+  if (!rows.length) return null;
+  const p = state.characters[state.playerId];
+  return (
+    <>
+      <h4>Affaires ({activeAffairs(state).length}/{AFFAIRS.maxActive})</h4>
+      <ul className="quest-list">
+        {rows.map(r => {
+          const c = r.goId ? state.characters[r.goId] : undefined;
+          const near = !!c?.alive && c.locationId !== p.locationId && settlementIdOf(state, c.locationId) === settlementIdOf(state, p.locationId);
+          return (
+            <li key={r.id} className="quest accepted">
+              <div className="quest-head"><span className="quest-kind">{r.title}</span></div>
+              <div className="small">{r.status}</div>
+              {r.hint && <div className="muted small">{r.hint}</div>}
+              {c && near && <button className="btn sm" onClick={() => act(s => moveTo(s, c.locationId))}>Aller à {where(c.id)}</button>}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** Story 014 : les affaires en cours (où en est chacune, que faire, et où) et les dernières dénouées. */
+function AffairLog({ state, onAffair }: { state: GameState; onAffair?: (id: string) => void }) {
+  const rows = affairJournal(state);
+  if (!rows.length) return <p className="muted">Aucune affaire pour l’instant. Quand quelqu’un qui te connaît a besoin d’aide (une dette à recouvrer…), il vient te trouver.</p>;
+  return (
+    <ol className="affair-log">
+      {rows.map(r => (
+        <li key={r.id} className={r.done ? 'done' : ''}>
+          <b>{r.title}</b>
+          <span>{r.status}</span>
+          {r.hint && <span className="muted small">{r.hint}</span>}
+          {r.later && onAffair && <button className="btn sm" onClick={() => onAffair(r.id)}>Reprendre la carte</button>}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -913,6 +961,7 @@ function Requetes({ state, onTalk, act }: { state: GameState; onTalk: (id: strin
         {rank.next && <p className="small">Pour devenir <b>{rank.next.name.toLowerCase()}</b> : {rank.next.needs.join(' ; ')}.</p>}
         <p className="muted small">Promesses tenues : {state.questsKept ?? 0} · non tenues : {(state.chronicle ?? []).filter(c => c.text.includes('manque à sa parole')).length}</p>
       </div>
+      <AffairsHere state={state} act={act} where={where} />
       <h4>Engagements ({accepted.length}/3)</h4>
       {accepted.length === 0 ? <p className="muted small">Aucune promesse en cours. Les habitants qui ont besoin de toi sont listés ci-dessous : va leur parler.</p> : (
         <ul className="quest-list">

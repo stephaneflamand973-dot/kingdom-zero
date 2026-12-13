@@ -10,6 +10,7 @@ import { dailyRetinue, retinuePayWarning } from './warband';
 import { dailyLifestyle, weeklyArming } from './gear';
 import { learningRate } from './career';
 import { cleanupQuests, dailyChronicle, dailyQuests } from './quests';
+import { dailyAffairs } from './affaires';
 import { npcApproaches } from './approaches';
 import { storyTick } from './story';
 import { moveNpcEscorts } from './escort';
@@ -362,6 +363,7 @@ export function dayTick(state: GameState): void {
   dailyCart(state);
   cleanupQuests(state);
   dailyQuests(state);
+  dailyAffairs(state); // story 013 : les affaires avancent avec les prêts du jour, et une nouvelle peut naître
   dailyChronicle(state);
 
   snapshot(state);

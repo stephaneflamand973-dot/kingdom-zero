@@ -1,7 +1,7 @@
 # Story 015: Les affaires, le pilote automatique et la lignée
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: S
@@ -28,15 +28,20 @@
 
 *From `design/gdd/quetes-en-cartes.md`, scoped to this story:*
 
-- [ ] « Vivre une semaine » et « Vivre une saison » s'arrêtent quand une carte d'affaire attend une décision, au plus une fois par jour de jeu ; le bilan dit pourquoi.
-- [ ] Le pilote ne choisit jamais à la place du joueur : une carte sans réponse expire comme « laisser filer ».
-- [ ] Les dénouements marquants entrent dans la chronique de la lignée.
-- [ ] À la succession, une affaire en cours se poursuit si le donneur connaît l'héritier, sinon elle est annulée sans reproche.
-- [ ] Playtest humain (profil débutant, téléphone) d'une affaire complète, rapporté dans le README, avec captures.
+- [x] « Vivre une semaine » et « Vivre une saison » s'arrêtent quand une carte d'affaire attend une décision, au plus une fois par jour de jeu ; le bilan dit pourquoi.
+- [x] Le pilote ne choisit jamais à la place du joueur : une carte sans réponse expire comme « laisser filer ».
+- [x] Les dénouements marquants entrent dans la chronique de la lignée.
+- [x] À la succession, une affaire en cours se poursuit si le donneur connaît l'héritier, sinon elle est annulée sans reproche.
+- [x] Playtest humain (profil débutant, téléphone) d'une affaire complète, rapporté dans le README, avec captures.
 
 ---
 
 ## Files
+
+- src/engine/playerPower.ts
+- src/engine/affaires.ts
+- tests/affaires-pilote.test.ts
+- README.md
 
 ---
 

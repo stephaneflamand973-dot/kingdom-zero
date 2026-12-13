@@ -72,7 +72,7 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Une histoire personnelle : le passé de « de Nulle-Part » se dévoile en chapitres aux grandes étapes de la vie (premier emploi, grade, un toit, un foyer), chacun avec un choix aux effets réels *(provisional)*
 - [x] Des habitants s'engagent comme escortes : gardes et soldats sans emploi accompagnent, contre solde, les convois de grain et les caravanes qui partent de chez eux
 - [x] L'auberge annonce les départs : on y apprend quels convois et caravanes partent bientôt, pour pouvoir les attendre et les escorter
-- [ ] Des affaires en cartes de décision : des histoires en plusieurs étapes nées des faits du monde (une dette, un fils perdu…), jouées sur des cartes à 2 ou 3 choix — `design/gdd/quetes-en-cartes.md`, stories 013 à 015 *(validé par Stéphane le 13/12/2026)*
+- [x] Des affaires en cartes de décision : des histoires en plusieurs étapes nées des faits du monde (une dette, un fils perdu…), jouées sur des cartes à 2 ou 3 choix — `design/gdd/quetes-en-cartes.md`, stories 013 à 015 *(validé par Stéphane le 13/12/2026)*
 
 ## Your systems
 —

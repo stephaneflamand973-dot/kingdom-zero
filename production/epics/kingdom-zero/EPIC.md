@@ -1,6 +1,6 @@
 # Epic: Kingdom Zero
 
-> **Status**: In Progress
+> **Status**: Complete
 > **Tier**: minimal (built from `design/game-brief.md`, no GDD or ADR)
 
 **Goal**: Arriver sans un denier dans un royaume médiéval qui vit sans toi, et s'y faire une place, puis une lignée, par le travail, le commerce, l'épée ou la cour (Pitch du brief).
@@ -25,6 +25,6 @@
 | 010 | Des habitants s'engagent comme escortes | Logic | Complete | N/A (minimal — no ADRs) |
 | 011 | Les escortes des habitants, mesurées et racontées | Integration | Complete | N/A (minimal — no ADRs) |
 | 012 | L'auberge annonce les départs | UI | Complete | N/A (minimal — no ADRs) |
-| 013 | Le moteur des affaires, et La dette | Logic | Ready | N/A (minimal — no ADRs) |
-| 014 | La carte de décision, et Journal → Affaires | UI | Ready | N/A (minimal — no ADRs) |
-| 015 | Les affaires, le pilote automatique et la lignée | Integration | Ready | N/A (minimal — no ADRs) |
+| 013 | Le moteur des affaires, et La dette | Logic | Complete | N/A (minimal — no ADRs) |
+| 014 | La carte de décision, et Journal → Affaires | UI | Complete | N/A (minimal — no ADRs) |
+| 015 | Les affaires, le pilote automatique et la lignée | Integration | Complete | N/A (minimal — no ADRs) |
