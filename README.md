@@ -1940,11 +1940,12 @@ Bois te verse 6 d »).
 |---|---|---|---|---|---|
 | C1 | Confusion | 2 | Le tableau était souvent vide, sans un mot : à Valcendre, un matin sur trois seulement a une annonce | Sous la liste, l'auberge dit où en sont les marchands de la ville : en route et jusqu'à quand, en geôle, malades, absents, ou « en ville : il se décidera vers 7 h » (`localMerchantsNews`, `trade.ts`) | corrigé, couvert par un test, vérifié en jeu |
 | C2 | Confusion | 4 | « Plus tard » sur un chapitre du récit ne survit pas à un rechargement de la page | La mise de côté est gardée dans la partie (`story.later`, `setChapterLater`), donc dans la sauvegarde ; « Lire le chapitre » du Journal la lève, le chapitre suivant s'ouvre normalement | corrigé, couvert par un test, vérifié dans le navigateur |
-| C3 | Visuel | 4 | « Déjà escorté » pour une caravane | « Déjà escortée » quand c'est une caravane | corrigé, couvert par un test, non vérifié en jeu |
-| C4 | Confusion | 3 | « route sûre » à côté d'escortes déjà engagées : sûre avec ou sans elles ? | « Déjà escortée par X : avec lui et toi, route sûre » | corrigé, couvert par un test, non vérifié en jeu |
+| C3 | Visuel | 4 | « Déjà escorté » pour une caravane | « Déjà escortée » quand c'est une caravane | corrigé, couvert par un test, vérifié dans le navigateur (scène préparée) |
+| C4 | Confusion | 3 | « route sûre » à côté d'escortes déjà engagées : sûre avec ou sans elles ? | « Déjà escortée par X : avec X et toi, route sûre » | corrigé, couvert par un test, vérifié dans le navigateur (scène préparée) |
 | C5 | Visuel | 3 | Le soir, l'auberge disait encore « il se décidera ce matin » | Après 7 h : « est en ville et ne part pas aujourd'hui. Il se décidera demain vers 7 h. » | corrigé, vérifié en jeu |
 
-Preuves : `production/qa/evidence/playtest-2026-12-13-C2-plus-tard-recharge.png` et `…-C2-rouvert.png` ;
+Preuves : `production/qa/evidence/playtest-2026-12-13-C3C4-offre-390x844.png` (et 1280x800) ;
+`production/qa/evidence/playtest-2026-12-13-C2-plus-tard-recharge.png` et `…-C2-rouvert.png` ;
 `production/qa/evidence/playtest-2026-12-13-nouvelles-marchand.png` (au réveil à l'auberge du Chêne Creux,
 « Tancrède Lebois est en ville : il se décidera vers 7 h »).
 
