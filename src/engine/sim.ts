@@ -25,7 +25,7 @@ import { modifyRelation, socialHour } from './social';
 import { MIN_PER_DAY, toDate, DAYS_PER_YEAR } from './time';
 import type { Character, GameState, Inventory, ItemId } from './types';
 import { addItem, aliveCharacters, allBusinesses, businessesIn, businessSettlement, clamp, epidemicFactor, fullName, hasIncident, hasTrait, hasWork, hereSettlement, homeSettlement, locationsIn, manorOf, newId, npcs, qty, residents, settlementIdOf, de } from './util';
-import { merchantsPlanTrips, processCaravans } from './trade';
+import { departLoadedCaravans, merchantsPlanTrips, processCaravans, TRIP_PLAN_HOUR } from './trade';
 import { dailyCart, hourlyTradeRoutes } from './charter';
 import { collectRents } from './property';
 import { weeklyTerritories } from './territory';
@@ -166,7 +166,8 @@ export function hourTick(state: GameState): void {
   hourlyTradeRoutes(state); // tournées de charrettes du joueur (phase 15)
   processConvoys(state);
   hourlyJustice(state);
-  if (d.hour === 7) merchantsPlanTrips(state);
+  departLoadedCaravans(state); // story 012 : les charrettes chargées le matin partent à midi
+  if (d.hour === TRIP_PLAN_HOUR) merchantsPlanTrips(state);
 
   // 6. Démissions pour salaires impayés
   for (const c of npcs(state)) {

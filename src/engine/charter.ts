@@ -48,7 +48,7 @@ export function charterFees(hours: number): { cart: number; carter: number } {
  */
 export function carterFor(state: GameState, settlementId: string): Character | undefined {
   const free = (c: Character) => c.alive && !c.isPlayer && !c.captainId && !c.masterId && c.health > 50 && c.sick === 0 && c.age >= 16 && c.age < 60
-    && c.activity.kind !== 'travel' && !isJailed(state, c) && !state.caravans.some(cv => cv.status === 'en_route' && cv.merchantId === c.id);
+    && c.activity.kind !== 'travel' && !isJailed(state, c) && !state.caravans.some(cv => cv.status !== 'arrived' && cv.merchantId === c.id);
   const byForce = (a: Character, b: Character) => b.attributes.force - a.attributes.force || (a.id < b.id ? -1 : 1);
   const idle = jobless(state, settlementId).filter(free).sort(byForce)[0];
   if (idle) return idle;
@@ -124,7 +124,7 @@ export function saleValue(state: GameState, to: string, item: ItemId, n: number)
 /** Marchandise déjà en route vers `to` (caravanes des marchands et charrettes du joueur, à l'aller). */
 export function inbound(state: GameState, to: string, item: ItemId): number {
   let n = 0;
-  for (const cv of state.caravans) if (cv.status === 'en_route' && !cv.returning && cv.to === to) n += qty(cv.cargo, item);
+  for (const cv of state.caravans) if (cv.status !== 'arrived' && !cv.returning && cv.to === to) n += qty(cv.cargo, item);
   return n;
 }
 

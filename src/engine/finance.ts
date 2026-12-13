@@ -343,7 +343,7 @@ export function npcBorrowing(state: GameState): void {
   for (const owner of npcs(state)) {
     if (activeLoans(state, { borrowerId: owner.id }).length) continue;
     // un marchand dont la caravane est en route n'est pas à court : son argent voyage avec la marchandise (phase 15)
-    if (state.caravans.some(cv => cv.status === 'en_route' && cv.merchantId === owner.id && !cv.ownerId)) continue;
+    if (state.caravans.some(cv => cv.status !== 'arrived' && cv.merchantId === owner.id && !cv.ownerId)) continue;
     for (const b of ownedBusinesses(state, owner)) {
       const weekWages = b.wage * 8 * Math.max(1, b.employees.length) * 5;
       if (b.treasury >= b.wage * 8 * Math.max(1, b.employees.length) || owner.money >= 50) continue;

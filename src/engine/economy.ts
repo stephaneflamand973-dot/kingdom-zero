@@ -537,7 +537,7 @@ export function totalItems(state: GameState): Inventory {
   const out: Inventory = {};
   for (const id of state.characterOrder) for (const [k, v] of Object.entries(state.characters[id].inventory)) addItem(out, k as ItemId, v!);
   for (const id of state.businessOrder) for (const [k, v] of Object.entries(state.businesses[id].stock)) addItem(out, k as ItemId, v!);
-  for (const cv of state.caravans) if (cv.status === 'en_route') for (const [k, v] of Object.entries(cv.cargo)) addItem(out, k as ItemId, v!);
+  for (const cv of state.caravans) if (cv.status !== 'arrived') for (const [k, v] of Object.entries(cv.cargo)) addItem(out, k as ItemId, v!);
   for (const cv of state.convoys ?? []) for (const [k, v] of Object.entries(cv.cargo)) addItem(out, k as ItemId, v!);
   for (const pr of state.properties) for (const [k, v] of Object.entries(pr.storage)) addItem(out, k as ItemId, v!);
   for (const id of state.orgOrder ?? []) for (const [k, v] of Object.entries(state.orgs[id].stash)) addItem(out, k as ItemId, v!);

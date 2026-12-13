@@ -1,6 +1,6 @@
 // Phase 3 — économie et territoires : région, routes, caravanes, logements, entreprises, prospérité, migration v3.
 import { describe, expect, it } from 'vitest';
-import { encounterAction,
+import { TRIP_DEPART_HOUR, encounterAction,
   advanceTime, buy, buyHome, carryCapacity, checkIntegrity, checksum, computeProsperity, createWorld, deserialize, found,
   foundBusiness, itemBalance, MIN_PER_DAY, minutesUntilHour, moneyBalance, moveTo, ownerOrder, processCaravans, purchaseBusiness,
   purchaseOffer, referencePrice, rentHome, residents, roadPath, sellersOf, serialize, settlementIdOf, store, takeOut, totalItems,
@@ -68,7 +68,12 @@ describe('Caravanes', () => {
     const i1 = totalItems(s); // bilan de référence après la mise en place (grand livre encore vierge)
     advanceTime(s, minutesUntilHour(s.time, 7) + 60);
     merchantsPlanTrips(s);
-    const cv = s.caravans.find(c => c.merchantId === 'gontran');
+    // story 012 : la charrette se charge le matin et part à midi ; la cargaison chargée est déjà comptée
+    const loading = s.caravans.find(c => c.merchantId === 'gontran');
+    expect(loading?.status, 'Gontran charge sa charrette').toBe('loading');
+    expect(itemBalance(i1, s, totalItems(s))).toEqual({});
+    advanceTime(s, minutesUntilHour(s.time, TRIP_DEPART_HOUR));
+    const cv = s.caravans.find(c => c.merchantId === 'gontran' && c.status === 'en_route');
     expect(cv, 'Gontran part en caravane').toBeTruthy();
     expect(weightOf(cv!.cargo)).toBeGreaterThan(0);
     expect(itemBalance(i1, s, totalItems(s))).toEqual({}); // la cargaison en route est comptée

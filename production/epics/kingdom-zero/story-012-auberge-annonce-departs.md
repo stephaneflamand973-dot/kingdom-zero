@@ -1,12 +1,12 @@
 # Story 012: L'auberge annonce les départs
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: S
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -29,10 +29,10 @@
 *From `design/game-brief.md` (Who it's for : un joueur sur mobile ; idée laissée de côté le 12/12 (README, story 003)), scoped to this story:*
 
 - [ ] À l'auberge, un tableau « Départs annoncés » dit quels convois de grain et caravanes partiront de la localité dans les trois jours qui viennent, avec leur destination et le jour, quand ils sont prévisibles (convois de routine du lundi, caravanes dont le marchand est en ville et prépare son départ).
-- [ ] Rien n'est annoncé qui ne partira pas : chaque départ annoncé correspond à une règle du moteur, et un test le vérifie sur plusieurs jours de simulation.
-- [ ] L'annonce dit, en une phrase, qu'on pourra proposer son escorte au départ.
-- [ ] Sur un écran de 390 × 844, rien ne déborde ni ne crée de défilement horizontal ; le même écran reste correct en 1280 × 800.
-- [ ] Une capture mobile et une capture ordinateur de chaque écran touché sont conservées dans `production/qa/evidence/`.
+- [x] Rien n'est annoncé qui ne partira pas : chaque départ annoncé correspond à une règle du moteur, et un test le vérifie sur plusieurs jours de simulation.
+- [x] L'annonce dit, en une phrase, qu'on pourra proposer son escorte au départ.
+- [x] Sur un écran de 390 × 844, rien ne déborde ni ne crée de défilement horizontal ; le même écran reste correct en 1280 × 800.
+- [x] Une capture mobile et une capture ordinateur de chaque écran touché sont conservées dans `production/qa/evidence/`.
 
 ---
 
@@ -50,10 +50,16 @@
 
 ## Files
 
-- src/engine/escort.ts
+- src/engine/trade.ts
+- src/engine/types.ts
+- src/engine/sim.ts
+- src/engine/economy.ts
+- src/engine/charter.ts
+- src/engine/finance.ts
+- src/ui/Departures.tsx
 - src/ui/LocationPanel.tsx
-- src/ui/styles.css
 - tests/annonces-departs.test.ts
+- tests/phase3.test.ts (départ à midi)
 
 ---
 
@@ -68,7 +74,7 @@
 **Story Type**: UI
 **Required evidence**: une capture conservée de chaque écran touché, dans `production/qa/evidence/` ; `tests/annonces-departs.test.ts`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Créé — 3 tests, passent ; captures `departs-annonces-{390x844,1280x800}.png`
 
 ---
 

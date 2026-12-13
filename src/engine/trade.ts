@@ -11,6 +11,8 @@ import { settleDelivery } from './contracts';
 import { logEvent } from './events';
 import { ambushRisk } from './gangs';
 import type { Business, Caravan, Character, GameState, Inventory, ItemId } from './types';
+import { isJailed } from './orgs';
+import { toDate } from './time';
 import { addItem, businessesIn, de, fullName, inventoryText, newId, npcs, qty, residents, roadPath, settlementIdOf } from './util';
 
 export function weightOf(inv: Inventory): number {
@@ -123,7 +125,8 @@ export function pathRisk(state: GameState, from: string, to: string, escorts = 0
 /** Ce que rapporteraient `n` unités livrées à `to`, après les caravanes déjà en route vers là-bas. */
 export function netSale(state: GameState, to: string, it: ItemId, n: number): number {
   let ahead = 0;
-  for (const cv of state.caravans) if (cv.status === 'en_route' && !cv.returning && cv.to === to) ahead += qty(cv.cargo, it);
+  // une charrette en chargement compte déjà : elle part à midi (story 012)
+  for (const cv of state.caravans) if (cv.status !== 'arrived' && !cv.returning && cv.to === to) ahead += qty(cv.cargo, it);
   const before = ahead ? simulateSale(state, to, it, ahead).revenue : 0;
   return simulateSale(state, to, it, ahead + n).revenue - before;
 }
@@ -181,19 +184,35 @@ function buyOrder(state: GameState, fund: Business, from: string, order: Partial
   return { cargo, cost };
 }
 
-/** Chaque matin, les marchands disponibles décident d'un voyage (lundi et jeudi). */
+/** Un marchand libre de partir de sa halle (ni en route, ni en train de charger). */
+function merchantReady(state: GameState, m: Character): { market: Business; home: string } | undefined {
+  if (m.profession !== 'marchand' || m.sick > 0 || !m.alive || isJailed(state, m)) return undefined;
+  if (state.caravans.some(c => c.status !== 'arrived' && c.merchantId === m.id)) return undefined;
+  const market = marketOf(state, m);
+  if (!market) return undefined;
+  const home = settlementIdOf(state, market.locationId);
+  if (settlementIdOf(state, m.locationId) !== home) return undefined;
+  return { market, home };
+}
+
+/** Un voyage doit valoir la peine : au moins une journée de gages de charretier. */
+export const TRIP_MIN_GAIN = 12;
+/** Heure à laquelle les marchands se décident et chargent leur charrette. */
+export const TRIP_PLAN_HOUR = 7;
+/** Heure du départ des caravanes chargées le matin (story 012 : l'auberge l'annonce entre-temps). */
+export const TRIP_DEPART_HOUR = 12;
+
+/** Chaque matin, les marchands disponibles décident d'un voyage, achètent la cargaison et la chargent : départ à midi. */
 export function merchantsPlanTrips(state: GameState): void {
+  const d = toDate(state.time);
   for (const m of npcs(state)) {
-    if (m.profession !== 'marchand' || m.sick > 0) continue;
-    if (state.caravans.some(c => c.status === 'en_route' && c.merchantId === m.id)) continue;
-    const market = marketOf(state, m);
-    if (!market) continue;
-    const home = settlementIdOf(state, market.locationId);
-    if (settlementIdOf(state, m.locationId) !== home) continue;
+    const ready = merchantReady(state, m);
+    if (!ready) continue;
+    const { market, home } = ready;
     // le marchand engage ses deniers personnels dans l'expédition (au-delà de sa réserve)
     if (m.money > 80) transferMoney(state, P.c(m.id), P.b(market.id), m.money - 80);
     // destination la plus prometteuse : la meilleure cargaison planifiée d'après ce que les acheteurs de là-bas
-    // prendraient vraiment (caisse, place, caravanes déjà en route), le coût réel et le risque de la route (phase 15)
+    // prendraient vraiment (caisse, place, caravanes déjà en route ou en chargement), le coût réel et le risque de la route (phase 15)
     let best: { to: string; hours: number; order: Partial<Record<ItemId, number>>; gain: number } | undefined;
     for (const to of state.settlementOrder) {
       if (to === home) continue;
@@ -202,15 +221,42 @@ export function merchantsPlanTrips(state: GameState): void {
       const plan = merchantPlan(state, market, home, to);
       if (plan.gain > 0 && (!best || plan.gain > best.gain)) best = { to, hours: path.hours, ...plan };
     }
-    // un voyage doit valoir la peine : au moins une journée de gages de charretier
-    if (!best || best.gain < 12) continue;
+    if (!best || best.gain < TRIP_MIN_GAIN) continue;
     const { cargo, cost } = buyOrder(state, market, home, best.order);
     if (weightOf(cargo) < 10) { // trop peu trouvé en route vers la charrette : on remet en rayon
       for (const it of ITEM_IDS) if (qty(cargo, it)) addItem(market.stock, it, qty(cargo, it));
       continue;
     }
-    depart(state, m, home, best.to, best.hours, cargo, cost, false);
+    const departTime = state.time + Math.max(0, TRIP_DEPART_HOUR - d.hour) * 60 - d.minute;
+    state.caravans.push({
+      id: newId(state, 'v'), merchantId: m.id, from: home, to: best.to, cargo, cost, departTime,
+      arriveTime: departTime + best.hours * 60, status: 'loading', returning: false,
+    });
   }
+}
+
+/** À midi, les charrettes chargées le matin prennent la route ; celle d'un marchand mort ou en geôle est déchargée à sa halle. */
+export function departLoadedCaravans(state: GameState): void {
+  for (const cv of state.caravans.slice()) {
+    if (cv.status !== 'loading' || cv.departTime > state.time) continue;
+    state.caravans.splice(state.caravans.indexOf(cv), 1);
+    const m = state.characters[cv.merchantId];
+    const path = roadPath(state, cv.from, cv.to);
+    if (m?.alive && !isJailed(state, m) && path) { depart(state, m, cv.from, cv.to, path.hours, cv.cargo, cv.cost, false); continue; }
+    const market = businessesIn(state, cv.from).find(b => b.kind === 'market');
+    const into = market ? market.stock : state.characters[cv.merchantId]?.inventory;
+    if (into) for (const it of ITEM_IDS) if (qty(cv.cargo, it)) addItem(into, it, qty(cv.cargo, it));
+  }
+}
+
+/** Départ annoncé à l'auberge (story 012) : une charrette déjà chargée, qui partira sans faute. */
+export interface AnnouncedDeparture { caravanId: string; merchantId: string; merchant: string; to: string; toName: string; departTime: number; cargo: string }
+/** Les caravanes chargées dans une localité et qui partiront dans la journée (story 012). */
+export function announcedDepartures(state: GameState, sid: string): AnnouncedDeparture[] {
+  return state.caravans.filter(cv => cv.status === 'loading' && cv.from === sid).map(cv => ({
+    caravanId: cv.id, merchantId: cv.merchantId, merchant: fullName(state.characters[cv.merchantId]), to: cv.to,
+    toName: state.settlements[cv.to].name, departTime: cv.departTime, cargo: inventoryText(cv.cargo, ITEMS),
+  })).sort((a, b) => a.departTime - b.departTime || (a.caravanId < b.caravanId ? -1 : 1));
 }
 
 /** Provisions de route : environ une miche par demi-journée de marche. */
@@ -350,7 +396,7 @@ export function processCaravans(state: GameState): void {
     c.locationId = to;
     c.activity = { kind: 'idle', locationId: to, since: state.time, note: 'Arrive de voyage' };
   }
-  if (state.caravans.length > 40) state.caravans = state.caravans.filter((v, i) => v.status === 'en_route' || i >= state.caravans.length - 20);
+  if (state.caravans.length > 40) state.caravans = state.caravans.filter((v, i) => v.status !== 'arrived' || i >= state.caravans.length - 20);
 }
 
 /** Charrette affrétée par le joueur (phase 15) : vente à l'arrivée au profit du joueur, puis retour à vide ou avec les invendus. */

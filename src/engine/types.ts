@@ -421,7 +421,7 @@ export interface Caravan {
   cost: number;                  // prix d'achat payé
   departTime: number;
   arriveTime: number;
-  status: 'en_route' | 'arrived';
+  status: 'loading' | 'en_route' | 'arrived'; // loading : chargée le matin, part à midi (story 012)
   returning: boolean;
   ambushed?: boolean;            // déjà attaquée pendant ce trajet (phase 4)
   ownerId?: string;              // caravane affrétée par le joueur (phase 15) : merchantId est alors le charretier
