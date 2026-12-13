@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.2
+# Affaires en cartes — fiche v1.3
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -8,6 +8,8 @@
 > monotone ». Décidé sans attendre, sur l'autorisation de Stéphane de décider seul ; **à relire par lui**.
 > **v1.2 (13/12/2026)** : ajout des *échos* (§ v1.2, story 017) : un choix revient des semaines plus tard, en
 > présent ou en rancune. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
+> **v1.3 (13/12/2026)** : ajout des *aléas du monde en cartes* (§ v1.3, story 018) : un foyer sans feu, un
+> incendie, les travaux des champs. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -214,7 +216,7 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 015 | Les affaires et le pilote automatique, la chronique et l'héritier | Integration |
 | 016 | Les petites affaires : quatorze cartes à une étape, nées des faits du jour (v1.1) | Logic |
 | 017 | Les échos : un choix revient des semaines plus tard, en présent ou en rancune (v1.2) | Logic |
-| 018 | Les aléas du monde en cartes : grand froid, incendie, fièvre, travaux des champs (v1.3) | Logic |
+| 018 | Les aléas du monde en cartes : un foyer sans feu, un incendie, les travaux des champs (v1.3 ; la fièvre a déjà « Un malade ») | Logic |
 | 019 | La pénurie disputée et la brouille (reprise des requêtes de la phase 7) | Logic |
 | 020 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
 | — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
@@ -440,6 +442,127 @@ conditions ne se réunissent jamais : 0 initiative en 2 ans sur les trois graine
 Décision : « Le fils perdu » attend une source suffisante. La story 018 fait naître des cartes des aléas du monde
 (§ v1.3). Ils arrivent 3 à 4 fois par an dans la localité du joueur.
 
+## v1.3 — Les aléas du monde en cartes (13/12/2026)
+
+**Pourquoi.** Les aléas du monde de la phase 6 (grand froid, incendie, sécheresse, belle récolte, épidémie, foire)
+ne passaient que par le Journal : une ligne, rien à décider. Ils arrivent pourtant 3 à 4 fois par an dans la
+localité du joueur (8 ans, monde sans joueur, graines 42, 7 et 11 ; `freq-aleas.mts`, hors dépôt), et l'hiver
+revient chaque année. La story 018 en fait naître trois petites affaires de plus : le monde frappe un voisin, et
+le joueur choisit s'il l'aide.
+
+**Règles.** Ce sont des petites affaires (§ v1.1) : même carte, même Journal → Affaires, même tirage, même plafond.
+Chacune naît d'un fait réel du moteur, et chaque choix passe par lui : le bois, les pièces, l'énergie, les heures,
+les gages et le grain changent vraiment de mains.
+
+| Carte | Naît de | Choix |
+|---|---|---|
+| Un foyer sans feu | en hiver ou par grand froid, un habitant qui a grelotté sans feu depuis la veille et n'a plus un fagot | lui porter deux fagots (de ton sac ; sinon achetés pour lui au vendeur ouvert le moins cher, qui reçoit ton argent) / lui donner 10 d / passer ton chemin |
+| Un incendie | l'atelier d'un habitant de la localité a brûlé la veille ou le jour même | aider à déblayer (3 h sur place, 18 d'énergie) / donner 15 d pour rebâtir, versés dans la caisse de l'atelier / passer ton chemin |
+| Les travaux des champs | pendant une sécheresse ou une belle récolte, la ferme d'un habitant, si sa caisse tient quatre heures de gages et que ses greniers ne débordent pas | travailler 6 h aux champs, aux gages qu'offre la ferme ; en belle récolte, deux boisseaux de grain en plus, pris à son grenier / refuser |
+
+- Comme pour l'aumône, la personne qui vient te trouver est un habitant adulte de ta localité. Elle n'est ni de ta
+  famille, ni en prison, ni sur la route, et ne t'est pas hostile (affinité ≥ −10, `helpAffinity`). Pour les champs,
+  tu ne travailles pas déjà dans cette ferme.
+- **L'incendie vient sans tirage**, comme la fête : un incendie ne se rate pas. Il reste pourtant sous le plafond de
+  2 cartes sur 7 jours, et sous les délais de retour de la sorte (7 jours) et de la personne (14 jours). Le froid et
+  les champs passent par le tirage du jour, comme les autres petites affaires.
+- Une carte se retire d'elle-même quand il n'y a plus rien à décider : le voisin a trouvé du bois, la sécheresse ou
+  la récolte a pris fin, l'atelier ou la ferme a changé de mains.
+- Une option impossible reste visible, grisée, avec sa raison : pas assez d'argent, personne ne vend de bois, trop
+  épuisé pour déblayer (énergie < 15), ou ce qui empêche une journée aux champs (la même raison que dans l'onglet
+  Travail). Une carte des champs grisée reste ouverte jusqu'à son délai.
+- Déblayer et travailler aux champs **t'emmènent sur place** et prennent le temps réel du chemin et du travail. Une
+  journée aux champs est une journée de travail ordinaire dans cette ferme : mêmes gages (`dayWageOffer`), payés par
+  sa caisse, et elle s'arrête plus tôt si la ferme ferme avant les 6 heures.
+- Ce que la personne pense de toi (affinité / confiance) : bois +12 / +8, pièces +8 / +5, déblayer +12 / +10, donner
+  +10 / +8, travailler +6 / +4. Passer ton chemin coûte −2 d'affinité pour le froid, −1 pour l'incendie, et refuser les
+  champs −1. Chaque aide est un événement vu par les témoins. Pour l'incendie, les voisins qui déblaient avec toi en
+  font partie, et le dénouement dit qui t'a vu : personne d'autre que le patron, un voisin nommé, ou le nombre de
+  voisins.
+- Ces cinq aides laissent une **trace favorable** (§ v1.2). La personne peut revenir des semaines plus tard avec
+  « Un bienfait rendu » : « tu lui as porté du bois quand il grelottait sans feu », « tu es venu lui prêter tes bras
+  aux champs »… Passer son chemin ne laisse pas de rancune : on n'en veut pas longtemps à un voisin de n'avoir pas
+  aidé.
+- **La fièvre n'a pas de carte nouvelle.** « Un malade » (v1.1) la couvre déjà, et une épidémie multiplie par 5 le
+  risque de tomber malade (`incidents.ts`), donc les occasions de cette carte. La foire, qui n'est pas un malheur,
+  reste une nouvelle du Journal.
+
+**Formules.**
+
+| Valeur | Formule | Exemple |
+|---|---|---|
+| fagots achetés pour le voisin | `2 × prix du vendeur ouvert le moins cher qui en a au moins 2` | Bois de la Combe à 3 d : 6 d |
+| durée du feu annoncée | `2 fagots × 2 nuits` l'hiver, `2 fagots × 1 nuit` par grand froid (`sim.ts`, chauffage) | « de quoi faire du feu quatre jours » |
+| heures aux champs | `clamp(heures possibles aujourd'hui, 1, 6)` | arrivée à 7 h dans une ferme ouverte de 6 h à 18 h : 6 h |
+| gages aux champs | `heures × max(2, arrondi(gages de la ferme × (0,55 + métier / 90) + affinité du fermier / 40))` | ferme à 4 d, débutant, affinité 0 : 6 × 2 = 12 d |
+
+**Leviers** (`MOMENTS`, `src/engine/moments.ts`) :
+
+- `cold` (2 fagots, 10 d) : deux fagots tiennent quatre nuits d'hiver ; 10 d en achètent trois au Bois de la Combe
+  (3 d le fagot). Plage sûre : 1 à 3 fagots, 5 à 15 d.
+- `fire` (3 h, 15 d, 18 d'énergie) : le prix de l'entraide, une demi-journée et un peu de fatigue. Plage sûre : 2 à 4 h,
+  10 à 30 d.
+- `fields` (6 h, 2 boisseaux) : une journée aux champs, et le grain d'une belle récolte. Plage sûre : 4 à 8 h, 0 à 4
+  boisseaux.
+- `helpAffinity` (−10) : seuil sous lequel un voisin ne vient plus demander d'aide (l'aumône le partage).
+- `kindCooldownDays` : froid 10 jours, incendie 7, champs 10. Le froid a matière presque tous les jours d'hiver : c'est
+  son délai qui le tient (voir la mesure).
+- `hour` (9 h, 8 h, 7 h) et `extraDays` (1) : chaque carte se montre le matin et reste ouverte jusqu'au lendemain soir.
+
+**Mesure de la source, avant d'écrire.** Sur 2 ans, un joueur vit au pilote et répond aux cartes en tournant sur
+les options. On compte chaque jour s'il y a matière à chacune des trois cartes, dans sa localité (graines 42, 7 et
+11 ; `sources18.mts`, hors dépôt) :
+
+| | graine 42 | graine 7 | graine 11 |
+|---|---|---|---|
+| un foyer sans feu | 56 jours d'hiver sur 56 (6 habitants) | 56 sur 56 (8 habitants) | 56 sur 56 (6 habitants) |
+| un incendie | 0 jour | 2 jours (1 patron) | 0 jour |
+| les travaux des champs | 23 jours sur 34 de sécheresse ou de récolte (1 fermier) | aucun jour de sécheresse ni de récolte | 12 sur 12 (1 fermier) |
+
+Chaque hiver, des voisins grelottent tous les jours, parce que les habitants pauvres n'achètent pas de bois (voir
+§ Risques). Les incendies sont rares et varient d'une partie à l'autre : 0,13 à 0,75 par an sur 8 ans dans la
+localité. Les champs dépendent d'une seule ferme.
+
+**Rythme**, mesuré comme en v1.1 et v1.2 (2 ans, « Vivre une semaine » en boucle, réponses en tournant sur les
+options, graines 42, 7 et 11 ; `approches.mts`, hors dépôt) :
+
+| | v1.2 | v1.3 (aléas) |
+|---|---|---|
+| décisions par semaine | 1,25 / 1,41 / 1,31 | 1,28 / 1,51 / 1,38 |
+| semaines sans décision | 16 / 13 / 28 % | 16 / 12 / 19 % |
+| au plus en une semaine | 3 / 3 / 4 | 3 / 3 / 4 |
+| cartes d'aléas en 2 ans | — | 5 / 5 / 5 (2 incendies, 2 foyers sans feu, 1 champs ; idem ; 4 foyers sans feu, 1 champs) |
+| intégrité (argent et objets) | 0 | 0 |
+| temps d'un jour simulé (graine 42, trois mesures, seul sur la machine) | 23,6 à 27,9 ms | 25,0 à 27,4 ms |
+
+Le plafond tient : pas plus de décisions dans la pire semaine. La graine 11, la plus calme, passe de 28 à 19 % de
+semaines sans décision. Le temps d'un jour ne bouge pas au-delà du bruit de mesure ; un premier chiffre à 36 ms venait
+de trois mesures lancées en même temps. Les habitants n'ont pris aucune initiative en 2 ans, comme en v1.2.
+
+**Playtest (13/12/2026, téléphone 390 × 844).** Pour voir chaque carte sans attendre des mois de jeu, une partie a
+vécu au pilote (graine 42) jusqu'à ce que la carte attende. On l'a chargée dans le jeu construit, puis jouée au
+doigt, écran par écran.
+
+- *Un foyer sans feu*, le 9 Hiver 1247 à 9 h 16 : Gaucher Delaval grelotte. Le joueur n'a pas de bois et achète deux
+  fagots pour lui (6 d), et l'affaire est au Journal → Affaires. Les tests vérifient au denier près la bourse du
+  joueur, la caisse et le stock du vendeur, et le sac du voisin.
+- *Un incendie*, le 8 Été 1247 : le Bois de la Combe a brûlé. « Aider à déblayer » emmène le joueur sur place et
+  prend 3 heures.
+- *Les travaux des champs*, le 18 Été 1248, pendant une sécheresse : 6 heures à la ferme des Lebrun rapportent 12 d
+  (2 d de l'heure).
+
+Constats :
+
+- **C1 (bug de texte, gravité 3)** : l'incendie du Bois de la Combe parlait de « poutres noircies » dans un bois. Le
+  dénouement disait « tout le quartier t'a vue à l'œuvre » alors que le patron était seul. *Corrigé* : ce qui reste
+  dépend de l'atelier (souches, grange, étais ou poutres), et le dénouement dit qui t'a vu. Test vu en échec avant la
+  correction ; revu en jeu : « …aux côtés de Renaud, qui te serre la main sans un mot. »
+- **C2 (confusion, gravité 4)** : après la journée aux champs, le remerciement du fermier venait entre guillemets
+  sans dire qui parlait. *Corrigé* : « Gautier te remercie : « Sans toi, les blés auraient séché sur pied. » » Test
+  vu en échec ; revu en jeu.
+- **Ouvert (équilibrage, gravité 4)** : 12 d pour 6 heures aux champs, c'est peu à côté des 10 d qu'on donne d'un geste
+  au voisin transi. C'est la paie ordinaire d'un débutant dans cette ferme, que la story 018 ne change pas (§ Risques).
+
 ## Risques et questions ouvertes
 
 - **Remplacer ou compléter la phase 7 ?** Je propose de remplacer : les 5 requêtes deviennent des premières étapes
@@ -461,3 +584,16 @@ Décision : « Le fils perdu » attend une source suffisante. La story 018 fait 
   heure.
 - **Ce qui relève d'autres fiches** : les montants (parts, primes, rachats) relèvent de l'équilibrage économique et
   seront mesurés par simulation avant livraison, selon la règle du cycle.
+- **Le froid revient chaque hiver (v1.3)** : il y a matière à « Un foyer sans feu » tous les jours d'hiver, avec 6
+  à 8 habitants transis par partie. Un habitant n'achète du bois que s'il lui reste 12 d de plus que son prix
+  (`npc.ts`) : les plus pauvres gèlent tout l'hiver alors que le marché en vend. La carte est tenue par son délai (10
+  jours) et le plafond : 2 à 4 cartes en 2 ans. Si un playtest la trouve trop fréquente, on allonge le délai. Si
+  l'on trouve que les voisins gèlent trop, c'est la règle d'achat des habitants qu'il faut revoir, et cela relève
+  de l'économie.
+- **Les champs dépendent d'une ferme (v1.3)** : Valcendre n'en a qu'une (graine 42 : la ferme des Lebrun). Si son
+  fermier est de ta famille, t'est hostile, ou si tu y travailles déjà, la carte ne naît pas. Sans sécheresse ni
+  belle récolte en 2 ans (graine 7), elle ne naît pas non plus.
+- **Les gages d'un débutant aux champs (v1.3)** : 2 d de l'heure, soit 12 d pour 6 heures. C'est la paie ordinaire
+  d'un novice dans cette ferme (`dayWageOffer`), pas un choix de la carte. Un joueur peut trouver qu'une journée de
+  travail rapporte à peine plus que les 10 d qu'il donnerait d'un geste. Une prime de saison changerait l'économie
+  du travail : *décision de Stéphane*, à mesurer d'abord.

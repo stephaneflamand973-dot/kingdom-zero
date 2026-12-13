@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 413 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 431 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -79,7 +79,7 @@ src/engine/        moteur pur TypeScript — aucune dépendance à React, testab
   tourney.ts       tournois de saison, assauts courtois du joueur (phase 12)
   mastery.ts       savoir-faire : effets des compétences du propriétaire, commandement (phase 14)
   affaires.ts      affaires en cartes de décision : naissance, étapes, délais ; La dette (stories 013 à 015)
-  moments.ts       petites affaires : 14 cartes à une étape nées des faits du jour (story 016)
+  moments.ts       petites affaires : 17 cartes à une étape nées des faits du jour et des aléas (stories 016, 018)
   echos.ts         échos : un choix revient des semaines plus tard, en présent ou en rancune (story 017)
 src/ui/            interface React (carte SVG, panneaux, dialogues, sauvegarde)
   audio.ts         ambiance sonore procédurale (Web Audio, aucun fichier)
@@ -2118,6 +2118,47 @@ La besace montrait 4 fagots : le pilote en avait acheté 2, parce qu'il achète 
 Preuves : `production/qa/evidence/story-017-*.png` (390 × 844) : la carte d'Aldric, le présent accepté, la besace
 et le Journal.
 
+## Les aléas du monde en cartes (story 018, 13 décembre)
+
+Les aléas du monde (grand froid, incendie, sécheresse, belle récolte) n'étaient qu'une ligne du Journal. Trois
+petites affaires en naissent désormais (`src/engine/moments.ts`, fiche `design/gdd/quetes-en-cartes.md` § v1.3) :
+
+- « **Un foyer sans feu** » : en hiver ou par grand froid, un voisin grelotte, faute de bois. Tu lui portes deux
+  fagots (de ton sac, ou achetés pour lui au vendeur le moins cher), tu lui donnes 10 d, ou tu passes ton chemin ;
+- « **Un incendie** » : l'atelier d'un voisin a brûlé dans la nuit. Tu aides à déblayer (3 heures sur place), tu
+  donnes 15 d pour rebâtir, ou tu passes ton chemin. Un incendie vient sans tirage, mais sous le plafond de la
+  semaine ;
+- « **Les travaux des champs** » : pendant une sécheresse ou une belle récolte, le fermier cherche des bras. Tu
+  travailles 6 heures, payées par sa ferme comme une journée ordinaire, avec deux boisseaux de grain en plus après
+  une belle récolte. Ou tu refuses.
+
+Chaque aide passe par le moteur (bois, pièces, énergie, heures, gages) et laisse une trace que les échos peuvent
+faire revenir : « tu lui as porté du bois quand il grelottait sans feu ». La fièvre a déjà sa carte, « Un malade ».
+
+**Mesures** (2 ans, graines 42, 7 et 11) :
+
+- décisions par semaine : 1,28 / 1,51 / 1,38 (1,25 / 1,41 / 1,31 avant) ;
+- semaines sans décision : 16 / 12 / 19 % (16 / 13 / 28 % avant) ;
+- au plus 3 à 4 décisions en une semaine, comme avant ;
+- 5 cartes d'aléas en 2 ans, pour chaque graine ;
+- intégrité 0, et 25,0 à 27,4 ms par jour simulé (23,6 à 27,9 ms avant, graine 42).
+
+### Playtest du 13 décembre, aléas — téléphone
+
+Les trois cartes ont été jouées au doigt dans le jeu construit. Chaque partie avait vécu au pilote (graine 42)
+jusqu'à ce que la carte attende. Gaucher grelotte le 9 Hiver : sans bois sur soi, on lui achète deux fagots (6 d).
+Le Bois de la Combe brûle le 8 Été : déblayer prend trois heures sur place. Pendant la sécheresse du 18 Été 1248,
+six heures aux champs rapportent 12 d.
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| C1 | Bug | 3 | L'incendie du Bois de la Combe parle de « poutres noircies » dans un bois, et le dénouement dit « tout le quartier t'a vue à l'œuvre » alors que le patron était seul | Ce qui reste dépend de l'atelier (souches, grange, étais, poutres), et le dénouement dit qui t'a vu : personne d'autre, un voisin nommé ou le nombre de voisins | corrigé, couvert par un test (vu en échec), revu en jeu |
+| C2 | Confusion | 4 | Après la journée aux champs, le remerciement vient entre guillemets sans dire qui parle | « Gautier te remercie : « Sans toi, les blés auraient séché sur pied. » » | corrigé, couvert par un test (vu en échec), revu en jeu |
+| — | Équilibrage | 4 | 12 d pour 6 heures : la paie ordinaire d'un débutant à la ferme, à peine plus que les 10 d qu'on donne d'un geste | aucune : c'est l'économie du travail, à décider par Stéphane | ouvert |
+
+Preuves : `production/qa/evidence/story-018-*.png` (390 × 844) : les trois cartes, l'achat des fagots, le Journal,
+le déblaiement et la journée aux champs.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -2159,8 +2200,9 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   par des faits connus (« Aldric Ferrand refuse… Depuis que tu l’as insulté… »), apaisement avec le temps.
 - Succession économique : à la mort d’un propriétaire, l’employé le plus compétent reprend l’affaire.
 - Affaires en cartes de décision : La dette (stories 013 à 015), 14 petites affaires nées des faits du jour
-  (story 016), et leurs échos des semaines plus tard, en présent ou en rancune (story 017). Cela fait 1,25 à 1,41
-  décision par semaine au pilote automatique.
+  (story 016), leurs échos des semaines plus tard, en présent ou en rancune (story 017), et trois cartes nées des
+  aléas du monde : le froid, l'incendie, les champs (story 018). Cela fait 1,28 à 1,51 décision par semaine au
+  pilote automatique.
 - Sauvegarde : six emplacements, une sauvegarde rapide et une automatique quotidienne, export/import JSON, versionnement, somme de
   contrôle, contrôle d’intégrité au chargement.
 - Déterminisme complet (même graine + mêmes actions = même monde, testé).

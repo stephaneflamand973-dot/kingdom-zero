@@ -5,25 +5,28 @@
 // un ennemi qui cherche querelle, un atelier qui se cède. Chaque choix agit par le moteur (argent, prêts, objets,
 // relations, rachat, bagarre) : rien n'est créé de rien. La fréquence se règle ici (MOMENTS) et se mesure par
 // simulation : une à deux décisions par semaine vécue, sans jamais en empiler.
+// Les aléas du monde (story 018, § v1.3) en ajoutent trois : un voisin qui grelotte sans bois en hiver, un atelier qui a
+// brûlé, un fermier qui cherche des bras pendant une sécheresse ou une belle récolte.
 // ─────────────────────────────────────────────────────────────
 import { autoBattle, fighterOf } from './combat';
 import { gearBonus } from './gear';
-import { askPrice, fireEmployee, isHiring, hireBest, P, reserveFor, transferItem, transferMoney } from './economy';
+import { ITEMS, RECIPES } from './data';
+import { askPrice, fireEmployee, isHiring, hireBest, outputCap, P, reserveFor, sellersOf, trade, transferItem, transferMoney } from './economy';
 import { businessesForSale, maxWorkersFor } from './enterprise';
 import { chronicle, logEvent } from './events';
 import { kin } from './family';
 import { activeLoans, businessInTrouble, createLoan, debtOf, MAX_DEBT, ownedBusinesses, SEIZE_BUSINESS_MIN, transferBusiness } from './finance';
 import { accord, aLieu, deLieu, leLieu, LeLieu, ouLieu } from './grammaire';
-import { chooseEcho, consumeTraces, echoCard, echoSeeds, expireEcho, markChoice, pruneTraces, remember } from './echos';
+import { chooseEcho, consumeTraces, echoCard, echoSeeds, expireEcho, markChoice, NUMBERS, pruneTraces, remember } from './echos';
 import { eatFood, finish, guard } from './kernel';
-import { moveTo } from './player';
+import { canWork, dayWageOffer, moveTo, work } from './player';
 import { acceptedQuests, acceptQuest, declineQuest, openOffers, QUEST_NAMES } from './quests';
 import { chance, randInt } from './rng';
 import { gainXp } from './skills';
 import { applyBeliefEffect, localReputation, modifyRelation, REP_GOOD } from './social';
 import { MIN_PER_DAY, START_OFFSET_MIN, toDate, WEEKDAYS } from './time';
 import type { DecisionCard } from './affaires';
-import type { ActionResult, Affair, Business, Character, GameState, Loan, MomentKind, MomentTrace, WorldEvent } from './types';
+import type { ActionResult, Affair, Business, Character, GameState, Incident, IncidentKind, ItemId, Loan, MomentKind, MomentTrace, WorldEvent } from './types';
 import { businessesIn, charactersAt, clamp, de, fullName, hasTrait, newId, player, qty, residents, settlementIdOf } from './util';
 
 /** Réglages des petites affaires (story 016) : valeurs mesurées par simulation, voir la fiche § v1.1. */
@@ -35,7 +38,7 @@ export const MOMENTS = {
   /** Une même personne ne revient pas avant ce nombre de jours. */
   npcCooldownDays: 14,
   /** Une même sorte de carte ne revient pas avant ce nombre de jours. */
-  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10 } as Record<MomentKind, number>,
+  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10, froid: 10, incendie: 7, champs: 10 } as Record<MomentKind, number>,
   /** Un fait (dispute, noces, décès) n'est plus d'actualité après ce nombre de jours. */
   freshDays: 2,
   /** Prêt demandé par un patron à court : bornes, et taux de 5 % par semaine sur 4 semaines (comme `lendMoney`). */
@@ -50,14 +53,22 @@ export const MOMENTS = {
   sickbed: { contagion: 1 / 6, relief: 0.25 },
   /** Tournée à la fête : au plus ce nombre de chopes payées. */
   roundMax: 12,
+  /** Un foyer sans feu (story 018) : fagots portés ou achetés pour le voisin, pièces données. */
+  cold: { wood: 2, coins: 10 },
+  /** Un atelier brûlé (story 018) : heures passées à déblayer (et l'énergie qu'elles coûtent), somme donnée pour rebâtir. */
+  fire: { hours: 3, coins: 15, energy: 18 },
+  /** Les travaux des champs (story 018) : heures de travail proposées, boisseaux de grain ajoutés aux gages d'une belle récolte. */
+  fields: { hours: 6, harvestGift: 2 },
+  /** Un voisin hostile au-delà de ce seuil ne vient pas demander d'aide (aumône, froid, incendie, champs). */
+  helpAffinity: -10,
   /** Hostilité à partir de laquelle un habitant cherche querelle. */
   rixeAffinity: -20,
   /** Temps passé (minutes) selon le choix. */
   minutes: { short: 10, talk: 20, dice: 30, brawl: 20, feast: 120 },
   /** Heure à laquelle chaque sorte de carte se présente. */
-  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12 } as Record<MomentKind, number>,
+  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12, froid: 9, incendie: 8, champs: 7 } as Record<MomentKind, number>,
   /** Délai de réponse : jusqu'à ce soir (0) ou ce nombre de jours de plus. */
-  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1 } as Record<MomentKind, number>,
+  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1, froid: 1, incendie: 1, champs: 1 } as Record<MomentKind, number>,
 } as const;
 
 /** Le nom de chaque sorte, pour la carte et le Journal. */
@@ -66,6 +77,7 @@ export const MOMENT_NAMES: Record<MomentKind, string> = {
   deuil: 'Un deuil', requete: 'Une requête', des: 'Une partie de dés', rixe: 'Une provocation', cession: 'Un atelier à céder',
   salaire: 'Des gages impayés', renvoi: 'Une place perdue', malade: 'Un malade', fete: 'La fête',
   merci: 'Un bienfait rendu', rancune: 'Une vieille rancune',
+  froid: 'Un foyer sans feu', incendie: 'Un incendie', champs: 'Les travaux des champs',
 };
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
@@ -148,6 +160,47 @@ function findSince(state: GameState, since: number, pred: (ev: WorldEvent) => bo
   return undefined;
 }
 
+/** Les habitants qui peuvent venir te trouver : vivants, adultes, ni en prison ni sur la route. */
+function localsOf(state: GameState, sid: string): Character[] {
+  return residents(state, sid).filter(c => c.alive && c.age >= 16 && (c.jailedUntil ?? 0) <= state.time && c.activity.kind !== 'travel');
+}
+
+/** L'aléa de cette sorte en cours dans la localité ce jour-là (story 018). */
+function incidentOn(state: GameState, sid: string, kind: IncidentKind, day: number): Incident | undefined {
+  return (state.incidents ?? []).find(i => i.kind === kind && i.settlementId === sid && i.fromDay <= day && i.toDay >= day);
+}
+
+/** L'hiver, ou un grand froid en cours : le froid blesse qui dort sans feu (sim.ts, chauffage). */
+function freezingOn(state: GameState, sid: string, day: number): boolean {
+  return toDate(dayStart(day)).season === 3 || !!incidentOn(state, sid, 'grand_froid', day);
+}
+
+/** Ceux qui ont grelotté sans feu depuis ce moment. Le froid ne dit pas où il frappe : on le lit par personne. */
+function coldSince(state: GameState, since: number): Set<string> {
+  const out = new Set<string>();
+  for (let i = state.events.length - 1; i >= 0 && state.events[i].time >= since; i--) {
+    const ev = state.events[i];
+    if (ev.type === 'cold' && ev.actorId) out.add(ev.actorId);
+  }
+  return out;
+}
+
+/** La sécheresse ou la belle récolte en cours ce jour-là dans la localité, s'il y en a une. */
+function fieldIncident(state: GameState, sid: string, day: number): Incident | undefined {
+  return incidentOn(state, sid, 'secheresse', day) ?? incidentOn(state, sid, 'recolte', day);
+}
+
+/** Une ferme qui pourrait payer un journalier de plus : sa caisse tient quatre heures de gages, ses greniers ne débordent pas. */
+function needsHands(state: GameState, b: Business, p: Character): boolean {
+  const outputs = Object.keys(RECIPES[b.kind]?.outputs ?? {}) as ItemId[];
+  return b.treasury >= dayWageOffer(state, b, p) * 4 && !outputs.every(it => qty(b.stock, it) >= outputCap(b, it));
+}
+
+/** Où acheter des fagots pour un voisin : le vendeur ouvert le moins cher de la localité, s'il en a assez. */
+function woodShop(state: GameState, p: Character): { b: Business; price: number } | undefined {
+  return sellersOf(state, 'wood', toDate(state.time).hour, p).find(x => qty(x.b.stock, 'wood') >= MOMENTS.cold.wood);
+}
+
 /** Ce que pense cette personne du joueur (0 si elle ne le connaît pas). */
 const aff = (c: Character, p: Character): number => c.relations[p.id]?.affinity ?? 0;
 /** Connaît-elle le joueur, en bien ? */
@@ -156,7 +209,7 @@ const knowsWell = (c: Character, p: Character, min = 5): boolean => !!c.relation
 /** Les candidats du jour, par sorte : chacun repose sur un fait réel du moteur. */
 export function momentCandidates(state: GameState, p: Character, sid: string, day: number): Seed[] {
   const out: Seed[] = [];
-  const locals = residents(state, sid).filter(c => c.alive && c.age >= 16 && (c.jailedUntil ?? 0) <= state.time && c.activity.kind !== 'travel');
+  const locals = localsOf(state, sid);
   const good = localReputation(state, p.id, sid).score >= REP_GOOD;
   // 1. un prêt : un patron qui te connaît et dont la caisse ne paie plus les ouvriers
   for (const n of locals) {
@@ -170,7 +223,7 @@ export function momentCandidates(state: GameState, p: Character, sid: string, da
   }
   // 2. l'aumône : un habitant sans le sou, le ventre vide, et rien à manger sur lui
   for (const n of locals) {
-    if (n.money >= 10 || n.needs.hunger < 55 || qty(n.inventory, 'bread') + qty(n.inventory, 'grain') > 0 || kin(state, p, n) || aff(n, p) < -10) continue;
+    if (n.money >= 10 || n.needs.hunger < 55 || qty(n.inventory, 'bread') + qty(n.inventory, 'grain') > 0 || kin(state, p, n) || aff(n, p) < MOMENTS.helpAffinity) continue;
     if (p.money < MOMENTS.gifts.alms && qty(p.inventory, 'bread') === 0) continue;
     out.push({ kind: 'aumone', giver: n, target: n });
   }
@@ -258,7 +311,43 @@ export function momentCandidates(state: GameState, p: Character, sid: string, da
   }
   // 13. un écho (story 017) : quelqu'un que tu as aidé ou blessé, il y a des semaines, s'en souvient
   out.push(...echoSeeds(state, p, day, locals));
+  // 14. un foyer sans feu (story 018) : en hiver ou par grand froid, un habitant a grelotté depuis hier, faute de bois
+  if (freezingOn(state, sid, day)) {
+    const cold = coldSince(state, dayStart(day - MOMENTS.freshDays + 1));
+    for (const n of locals) {
+      if (!cold.has(n.id) || qty(n.inventory, 'wood') > 0 || kin(state, p, n) || aff(n, p) < MOMENTS.helpAffinity) continue;
+      out.push({ kind: 'froid', giver: n, target: n });
+    }
+  }
+  // 15. les travaux des champs (story 018) : une sécheresse ou une belle récolte, et un fermier qui cherche des bras
+  if (fieldIncident(state, sid, day)) {
+    for (const b of businessesIn(state, sid)) {
+      const o = b.kind === 'farm' && b.ownerId ? state.characters[b.ownerId] : undefined;
+      if (!o || o.isPlayer || !locals.includes(o) || kin(state, p, o) || aff(o, p) < MOMENTS.helpAffinity || p.employerId === b.id) continue;
+      if (needsHands(state, b, p)) out.push({ kind: 'champs', giver: o, target: o, businessId: b.id });
+    }
+  }
   return out;
+}
+
+/**
+ * Un atelier de la localité a brûlé depuis hier (story 018) : son patron, un habitant, vient sans tirage (un incendie
+ * ne se rate pas), mais sous le plafond de la semaine et les délais de retour de la sorte et de la personne.
+ */
+function fireSeed(state: GameState, p: Character, sid: string, day: number): Seed | undefined {
+  const memo = state.momentMemo ??= { kinds: {}, npcs: {} };
+  const k = memo.kinds.incendie;
+  if (k !== undefined && day - k < MOMENTS.kindCooldownDays.incendie) return undefined;
+  for (const i of state.incidents ?? []) {
+    if (i.kind !== 'incendie' || i.settlementId !== sid || i.fromDay > day || i.fromDay < day - MOMENTS.freshDays + 1) continue;
+    const b = state.businesses[i.businessId ?? ''];
+    const o = b?.ownerId ? state.characters[b.ownerId] : undefined;
+    if (!o || o.isPlayer || !localsOf(state, sid).includes(o) || kin(state, p, o) || aff(o, p) < MOMENTS.helpAffinity) continue;
+    const n = memo.npcs[o.id];
+    if (n !== undefined && day - n < MOMENTS.npcCooldownDays) continue;
+    return { kind: 'incendie', giver: o, target: o, businessId: b.id };
+  }
+  return undefined;
 }
 
 /** La fête de saison (premier jour de chaque saison, le soir) : le tavernier t'y attend. Elle revient à date fixe. */
@@ -291,7 +380,8 @@ export function bornThisWeek(state: GameState, playerId: string, day: number): n
 
 /**
  * Chaque jour, après La dette : peut-être une petite affaire. Une créance manquée et la fête de saison viennent
- * d'abord (une conséquence, une date fixe) ; sinon, une chance par jour (`roll`, tiré par hachage, peut être imposé),
+ * d'abord (une conséquence, une date fixe), puis un incendie (sans tirage, sous le plafond de la semaine) ; sinon, une
+ * chance par jour (`roll`, tiré par hachage, peut être imposé),
  * une seule carte en attente à la fois, au plus `weeklyMax` sur sept jours, et parmi les sortes qui ont matière,
  * la moins récente. Renvoie l'affaire née, s'il y en a une.
  */
@@ -308,6 +398,10 @@ export function bornMoment(state: GameState, day: number, roll = hashRand(state,
   let seed = missedCredit(state, p, day) ?? (memo.kinds.fete === day ? undefined : feastSeed(state, sid, day));
   if (!seed) {
     if (bornThisWeek(state, p.id, day) >= MOMENTS.weeklyMax) return undefined;
+    // un incendie (story 018) vient sans tirage, mais sous le plafond de la semaine
+    seed = fireSeed(state, p, sid, day);
+  }
+  if (!seed) {
     if (roll >= MOMENTS.dailyChance) return undefined;
     const fresh = momentCandidates(state, p, sid, day).filter(s => {
       const k = memo.kinds[s.kind], n = memo.npcs[s.giver.id];
@@ -574,6 +668,68 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
         { id: 'tournee', label: `Payer une tournée (${round.cost} d)`, detail: `${round.n} chope${round.n > 1 ? 's' : ''} pour l’assistance : on boira à ta santé.`, disabled: round.n === 0 ? 'Les tonneaux sont vides.' : p.money < round.cost ? `Il te faut ${round.cost} d.` : undefined },
         { id: 'danser', label: 'Danser et chanter', detail: 'Deux heures de fête, sans dépenser un denier.' },
         { id: 'rentrer', label: 'Rentrer tôt', detail: 'Demain, on travaille.' },
+      ]);
+    }
+    case 'froid': {
+      // il a trouvé du bois entre-temps : plus rien à décider
+      if (qty(g.inventory, 'wood') > 0) return undefined;
+      const { wood, coins } = MOMENTS.cold;
+      const bitter = !!incidentOn(state, a.settlementId, 'grand_froid', today(state));
+      // un fagot brûle chaque nuit par grand froid, un pour deux nuits le reste de l'hiver (sim.ts, chauffage)
+      const fire = `de quoi faire du feu ${NUMBERS[wood * (bitter ? 1 : 2)]} jours`;
+      const poor = g.money < 20;
+      const opening = bitter ? `Le grand froid s’est abattu sur ${state.settlements[a.settlementId].name}. ` : '';
+      const text = v % 2 === 0
+        ? `${opening}Pas un filet de fumée ne monte de chez ${fullName(g)}. Par la porte entrouverte, tu ${le(g)} vois emmitouflé${e(g)} dans une couverture, à souffler sur ses doigts : plus un fagot dans l’âtre${poor ? `, et ${il(g)} garde ses derniers deniers pour le pain` : ''}.`
+        : `${opening}${fullName(g)} t’arrête, les lèvres bleues de froid. « Plus un fagot à la maison depuis deux nuits, ${p.firstName}${poor ? ', et pas de quoi en acheter' : ''}. On gèle, chez moi. »`;
+      const shop = woodShop(state, p);
+      const bois: DecisionCard['options'][number] = qty(p.inventory, 'wood') >= wood
+        ? { id: 'bois', label: `Lui porter ${NUMBERS[wood]} de tes fagots`, detail: `${cap(fire)}.` }
+        : shop
+          ? { id: 'bois', label: `Lui acheter ${NUMBERS[wood]} fagots (${wood * shop.price} d)`, detail: `${cap(aLieu(shop.b.name))}, ${shop.price} d le fagot : ${fire}.`, disabled: p.money < wood * shop.price ? `Il te faut ${wood * shop.price} d.` : undefined }
+          : { id: 'bois', label: `Lui porter ${NUMBERS[wood]} fagots`, disabled: 'Tu n’as pas de bois, et personne n’en vend en ce moment.' };
+      return card(`${g.firstName} grelotte`, text, [
+        bois,
+        { id: 'pieces', label: `Lui donner ${coins} d`, detail: 'De quoi acheter du bois sans toucher à son pain.', disabled: p.money < coins ? `Il te faut ${coins} d.` : undefined },
+        { id: 'rien', label: 'Passer ton chemin', detail: 'Sans feu, le froid lui rongera la santé.' },
+      ]);
+    }
+    case 'incendie': {
+      const b = state.businesses[a.businessId ?? ''];
+      if (!b || b.ownerId !== g.id) return undefined;
+      const { hours, coins } = MOMENTS.fire;
+      const many = /s$/.test(accord(b.name));
+      // ce qui reste après le feu : on ne voit pas de poutres dans un bois (playtest du 13 décembre, story 018)
+      const ruins = b.kind === 'woodlot' ? 'les souches noircies' : b.kind === 'farm' ? 'la grange noircie' : b.kind === 'mine' ? 'les étais noircis' : 'les poutres noircies';
+      const text = v % 2 === 0
+        ? `Le feu a pris ${aLieu(b.name)} cette nuit : une bonne part des réserves est partie en fumée. ${fullName(g)} contemple ${ruins}, les mains sur la tête, pendant que les voisins font encore la chaîne avec des seaux.`
+        : `Au petit jour, ${leLieu(b.name)} ${many ? 'fument' : 'fume'} encore. ${fullName(g)} fouille les cendres pour sauver ce qui peut l’être, et les voisins déblaient à mains nues. ${Il(g)} lève les yeux vers toi sans rien dire.`;
+      return card(`${LeLieu(b.name)} ${many ? 'ont' : 'a'} brûlé`, text, [
+        { id: 'deblayer', label: `Aider à déblayer (${hours} h)`, detail: `${g.firstName} ne l’oubliera pas, ni ceux qui déblaieront avec toi.`, disabled: p.needs.energy < 15 ? `Tu es trop épuisé${e(p)}.` : undefined },
+        { id: 'donner', label: `Donner ${coins} d pour rebâtir`, detail: `Versés dans la caisse ${deLieu(b.name)}.`, disabled: p.money < coins ? `Il te faut ${coins} d.` : undefined },
+        { id: 'rien', label: 'Passer ton chemin', detail: 'Les voisins se débrouilleront sans toi.' },
+      ]);
+    }
+    case 'champs': {
+      const b = state.businesses[a.businessId ?? ''];
+      const inc = fieldIncident(state, a.settlementId, today(state));
+      // l'aléa a pris fin, ou la ferme a changé de mains : plus rien à décider
+      if (!b || b.ownerId !== g.id || !inc) return undefined;
+      const harvest = inc.kind === 'recolte';
+      // les conditions d'une journée de travail, comme si tu étais déjà sur place (le chemin se fait en acceptant)
+      const chk = canWork(state, b, { ...p, locationId: b.locationId });
+      const h = Math.max(1, Math.min(MOMENTS.fields.hours, chk.maxHours));
+      const gift = harvest ? MOMENTS.fields.harvestGift : 0;
+      const text = harvest
+        ? (v % 2 === 0
+          ? `Jamais les blés ${deLieu(b.name)} n’ont été si lourds. ${fullName(g)} cherche des bras pour rentrer la moisson avant l’orage : « Je paie la journée, ${p.firstName}, et il y aura du grain pour toi. »`
+          : `${fullName(g)} n’a jamais vu pareille moisson : ${il(g)} manque de faucilles et de bras. « Viens m’aider à rentrer les gerbes, ${p.firstName}. Tu ne repartiras pas les mains vides. »`)
+        : (v % 2 === 0
+          ? `La sécheresse grille les blés ${deLieu(b.name)}. ${fullName(g)} cherche des bras pour porter l’eau du puits jusqu’aux sillons : « Je paie la journée, ${p.firstName}, et je n’oublierai pas. »`
+          : `Les épis ${deLieu(b.name)} jaunissent sur pied. ${fullName(g)}, le front brûlé de soleil, t’interpelle : « Il me faudrait une paire de bras pour arroser, rien qu’une journée. Je paie, bien sûr. »`);
+      return card(harvest ? `La moisson ${de(g.firstName)}` : `Les blés ${de(g.firstName)} ont soif`, text, [
+        { id: 'travailler', label: `Travailler aux champs (${h} h)`, detail: `${chk.wage} d de l’heure, payés par la caisse ${deLieu(b.name)}${gift ? `, et ${NUMBERS[gift]} ${gift > 1 ? ITEMS.grain.plural : ITEMS.grain.name} en plus` : ''}.`, disabled: chk.ok ? undefined : chk.reason },
+        { id: 'refuser', label: 'Refuser', detail: `${g.firstName} trouvera d’autres bras.` },
       ]);
     }
     case 'cession': {
@@ -943,6 +1099,95 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
       const partner = partnerAt(state, p, a.settlementId, [g.id]);
       if (partner) { modifyRelation(state, partner.id, p.id, 6, 2); modifyRelation(state, p.id, partner.id, 6, 2); }
       return done(`Tu danses et tu chantes jusqu’à la nuit${partner ? `, et ${fullName(partner)} danse surtout avec toi` : ''}.`, MOMENTS.minutes.feast);
+    }
+    case 'froid': {
+      const { wood, coins } = MOMENTS.cold;
+      if (optionId === 'bois') {
+        let how: string;
+        if (qty(p.inventory, 'wood') >= wood) {
+          if (!transferItem(state, P.c(p.id), P.c(g.id), 'wood', wood)) return no('Tu n’as pas assez de bois.');
+          how = `Tu portes ${NUMBERS[wood]} fagots chez ${g.firstName}`;
+        } else {
+          // tu les achètes au vendeur le moins cher, qui les lui porte : ton argent passe au vendeur, son bois au voisin
+          const shop = woodShop(state, p);
+          if (!shop) return no('Personne ne vend de bois en ce moment.');
+          if (!trade(state, P.c(p.id), P.b(shop.b.id), 'wood', wood, shop.price)) return no(`Il te faut ${wood * shop.price} d.`);
+          transferItem(state, P.c(p.id), P.c(g.id), 'wood', wood);
+          how = `Tu achètes ${NUMBERS[wood]} fagots ${aLieu(shop.b.name)} et tu les portes chez ${g.firstName}`;
+        }
+        modifyRelation(state, g.id, p.id, 12, 8);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} porte du bois à ${fullName(g)}, qui grelottait sans feu.` });
+        witnessed(state, ev, [g.id]);
+        return done(`${how}. Bientôt, une flamme danse dans l’âtre, et ${il(g)} te remercie en claquant des dents.`, MOMENTS.minutes.talk);
+      }
+      if (optionId === 'pieces') {
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), coins)) return no(`Il te faut ${coins} d.`);
+        modifyRelation(state, g.id, p.id, 8, 5);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} donne ${coins} d à ${fullName(g)} pour se chauffer.` });
+        witnessed(state, ev, [g.id]);
+        return done(`Tu glisses ${coins} d dans la main ${de(g.firstName)}. « Ce soir, il y aura du feu. »`, MOMENTS.minutes.short);
+      }
+      modifyRelation(state, g.id, p.id, -2, 0);
+      return done(`Tu passes ton chemin. Ce soir encore, pas de fumée chez ${g.firstName}.`, 0, false);
+    }
+    case 'incendie': {
+      const b = state.businesses[a.businessId ?? ''];
+      const { hours, coins, energy } = MOMENTS.fire;
+      if (optionId === 'deblayer') {
+        if (p.locationId !== b.locationId) { const r = moveTo(state, b.locationId); if (!r.ok) return r; }
+        // les voisins qui déblaient avec toi te voient à l'œuvre
+        const crowd = [...new Set([...charactersAt(state, b.locationId).map(c => c.id), g.id])].filter(id => id !== p.id);
+        p.needs.energy = clamp(p.needs.energy - energy, 0, 100);
+        modifyRelation(state, g.id, p.id, 12, 10);
+        const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, businessId: b.id, locationId: b.locationId, importance: 2, witnesses: crowd,
+          text: `${fullName(p)} aide ${fullName(g)} à déblayer ${leLieu(b.name)} après l’incendie.` });
+        witnessed(state, ev, [g.id]);
+        // le texte dit qui t'a vu : personne d'autre que le patron, un voisin, ou plusieurs (playtest du 13 décembre)
+        const others = crowd.filter(id => id !== g.id).map(id => state.characters[id]);
+        const seen = others.length === 0 ? '' : others.length === 1 ? ` ; ${fullName(others[0])} t’a vu${e(p)} à l’œuvre` : ` ; ${NUMBERS[others.length] ?? others.length} voisins t’ont vu${e(p)} à l’œuvre`;
+        return done(others.length
+          ? `Tu passes ${NUMBERS[hours]} heures à sortir les gravats et à faire la chaîne avec les voisins. ${g.firstName} te serre la main sans un mot${seen}.`
+          : `Tu passes ${NUMBERS[hours]} heures à sortir les gravats aux côtés ${de(g.firstName)}, qui te serre la main sans un mot.`, hours * 60);
+      }
+      if (optionId === 'donner') {
+        if (!transferMoney(state, P.c(p.id), P.b(b.id), coins)) return no(`Il te faut ${coins} d.`);
+        modifyRelation(state, g.id, p.id, 10, 8);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, businessId: b.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} donne ${coins} d pour rebâtir ${leLieu(b.name)}.` });
+        witnessed(state, ev, [g.id]);
+        return done(`Tu laisses ${coins} d à ${g.firstName} pour rebâtir ${leLieu(b.name)}. ${Il(g)} ne trouve pas ses mots.`, MOMENTS.minutes.short);
+      }
+      modifyRelation(state, g.id, p.id, -1, 0);
+      return done(`Tu passes ton chemin. Les voisins se débrouilleront sans toi.`, 0, false);
+    }
+    case 'champs': {
+      const b = state.businesses[a.businessId ?? ''];
+      if (optionId === 'refuser') {
+        modifyRelation(state, g.id, p.id, -1, 0);
+        return done(`Tu as d’autres chats à fouetter. ${g.firstName} trouvera d’autres bras.`, 0, false);
+      }
+      const harvest = fieldIncident(state, a.settlementId, today(state))?.kind === 'recolte';
+      // la carte se referme avant le travail : les heures qui passent ne doivent pas la retirer en chemin
+      a.step = 'close';
+      let walk = 0;
+      if (p.locationId !== b.locationId) {
+        const r = moveTo(state, b.locationId);
+        if (!r.ok) { a.step = 'offre'; return r; }
+        walk = r.minutes;
+      }
+      const r = work(state, b.id, MOMENTS.fields.hours);
+      if (!r.ok) { a.step = 'offre'; return r; }
+      modifyRelation(state, g.id, p.id, 6, 4);
+      let extra = '';
+      if (harvest) {
+        // une belle récolte : le fermier ajoute du grain de son grenier (s'il lui en reste)
+        const n = Math.min(MOMENTS.fields.harvestGift, qty(b.stock, 'grain'));
+        if (n > 0 && transferItem(state, P.b(b.id), P.c(p.id), 'grain', n)) extra = ` ${g.firstName} y ajoute ${NUMBERS[n]} ${n > 1 ? ITEMS.grain.plural : ITEMS.grain.name} de son grenier.`;
+      }
+      const res = done(`${r.message}${extra} ${g.firstName} te remercie : « Sans toi, ${harvest ? 'la moitié des gerbes serait restée aux champs' : 'les blés auraient séché sur pied'}. »`, 0);
+      return { ...res, minutes: walk + r.minutes };
     }
     case 'cession': {
       const b = state.businesses[a.businessId ?? ''], price = a.amount ?? 0;

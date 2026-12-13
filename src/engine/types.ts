@@ -210,9 +210,11 @@ export type AffairKind = 'dette' | MomentKind;
 /**
  * Les petites affaires (story 016) : une carte, deux ou trois choix, née d'un fait réel du jour. Les échos (story 017)
  * en sont deux de plus : une personne aidée revient avec un présent (merci), une personne blessée avec des ragots (rancune).
+ * Les aléas du monde (story 018) en font trois : un foyer sans feu en hiver (froid), un atelier qui a brûlé (incendie),
+ * un fermier qui cherche des bras pendant une sécheresse ou une belle récolte (champs).
  */
 export type MomentKind = 'pret' | 'aumone' | 'creance' | 'querelle' | 'noces' | 'deuil' | 'requete' | 'des' | 'rixe' | 'cession'
-  | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune';
+  | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune' | 'froid' | 'incendie' | 'champs';
 /** Story 017 : ce qu'un choix laisse chez quelqu'un. Des semaines plus tard, la trace peut revenir (un écho). */
 export interface MomentTrace {
   /** Celui ou celle qui s'en souvient. */

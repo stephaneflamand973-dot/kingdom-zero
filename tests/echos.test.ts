@@ -9,7 +9,7 @@ import {
 } from '../src/engine';
 import type { Affair, Business, Character, GameState, ItemId, MomentKind, MomentTrace } from '../src/engine';
 
-const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune'];
+const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs'];
 /** Fautes d'accord ou d'élision déjà relevées en playtest (C2, C3) : aucune ne doit revenir dans un écho. */
 const BAD = /(^|[^a-zà-ÿ])[Ss]’elle|\bà le |\bà les |\bde le |\bde les |\bde [AEIOUYÉÈÊÂÎÔÛ]|\bque [AEIOUYÉÈÊÂÎÔÛ]/;
 
@@ -302,6 +302,8 @@ describe('Story 017 : les échos parlent juste', () => {
       ['rixe', 'rosse', -1], ['salaire', 'payer', 1], ['salaire', 'donner', 1], ['salaire', 'avancer', 1], ['salaire', 'plaider', 1],
       ['salaire', 'promettre', -1], ['salaire', 'renvoyer', -1], ['renvoi', 'embaucher', 1], ['renvoi', 'recommander', 1],
       ['renvoi', 'donner', 1], ['malade', 'veiller', 1], ['malade', 'pain', 1],
+      // story 018 : les aléas du monde
+      ['froid', 'bois', 1], ['froid', 'pieces', 1], ['incendie', 'deblayer', 1], ['incendie', 'donner', 1], ['champs', 'travailler', 1],
     ];
     const seen: string[] = [];
     for (const ps of ['M', 'F'] as const) for (const ns of ['M', 'F'] as const) {
@@ -326,6 +328,8 @@ describe('Story 017 : les échos parlent juste', () => {
     expect(joined).toContain('tu as obtenu d’Aude qu’elle lui paie ses gages');
     expect(joined).toContain('Il y a quatre semaines');
     expect(joined).toContain('que tu es une usurière');
+    expect(joined).toContain('tu l’as aidée à se chauffer quand elle grelottait sans feu');
+    expect(joined).toContain('tu es venue lui prêter tes bras aux champs');
   });
 });
 

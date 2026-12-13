@@ -58,6 +58,9 @@ export const ECHOS = {
     salaire: { payer: 1, donner: 1, avancer: 1, plaider: 'ok', promettre: -1, renvoyer: -1 },
     renvoi: { embaucher: 1, recommander: 'ok', donner: 1 },
     malade: { veiller: 1, pain: 1 },
+    froid: { bois: 1, pieces: 1 },
+    incendie: { deblayer: 1, donner: 1 },
+    champs: { travailler: 1 },
   } as Partial<Record<AffairKind, Record<string, 1 | -1 | 'ok'>>>,
 } as const;
 
@@ -76,7 +79,8 @@ const aff = (c: Character, p: Character): number => c.relations[p.id]?.affinity 
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 /** « que Martin », mais « qu’Aude », « qu’il », « qu’elle » (même règle que `de`). */
 const que = (w: string) => (/^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊÎÔÛ]/.test(w) ? `qu’${w}` : `que ${w}`);
-const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+/** Les nombres de zéro à dix, en toutes lettres (« trois miches », « deux fagots »). */
+export const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
 
 // ── Traces ───────────────────────────────────────────────────
 
@@ -227,6 +231,11 @@ export function echoMemory(state: GameState, tr: MomentTrace): string {
     case 'renvoi:donner': return `tu l’as aidé${e(n)} quand ${il(n)} avait perdu sa place`;
     case 'malade:veiller': return `tu l’as veillé${e(n)} quand ${il(n)} avait la fièvre`;
     case 'malade:pain': return `tu lui as porté du pain quand ${il(n)} était malade`;
+    case 'froid:bois': return `tu lui as porté du bois quand ${il(n)} grelottait sans feu`;
+    case 'froid:pieces': return `tu l’as aidé${e(n)} à se chauffer quand ${il(n)} grelottait sans feu`;
+    case 'incendie:deblayer': return `tu l’as aidé${e(n)} à déblayer les ruines après l’incendie`;
+    case 'incendie:donner': return `tu l’as aidé${e(n)} à rebâtir après l’incendie`;
+    case 'champs:travailler': return `tu es venu${e(p)} lui prêter tes bras aux champs`;
   }
   return tr.sign > 0 ? 'tu lui as rendu service' : 'tu lui as fait du tort';
 }
