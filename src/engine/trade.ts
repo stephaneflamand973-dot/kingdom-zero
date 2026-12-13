@@ -12,7 +12,7 @@ import { logEvent } from './events';
 import { ambushRisk } from './gangs';
 import type { Business, Caravan, Character, GameState, Inventory, ItemId } from './types';
 import { isJailed } from './orgs';
-import { toDate } from './time';
+import { toDate, WEEKDAYS } from './time';
 import { addItem, businessesIn, de, fullName, inventoryText, newId, npcs, qty, residents, roadPath, settlementIdOf } from './util';
 
 export function weightOf(inv: Inventory): number {
@@ -262,6 +262,31 @@ export function announcedDepartures(state: GameState, sid: string): AnnouncedDep
     cargo: `${inventoryText(cv.cargo, ITEMS)}, commandés par ${state.settlements[cv.to].name}`,
   });
   return out.sort((a, b) => a.departTime - b.departTime || (a.id < b.id ? -1 : 1));
+}
+
+/** Ce que le comptoir sait des marchands de la localité, quand rien n'est annoncé pour eux (playtest du 13 décembre, C1) :
+ *  des faits du moment, jamais une promesse. */
+export function localMerchantsNews(state: GameState, sid: string): string[] {
+  const out: string[] = [];
+  const d = toDate(state.time);
+  const day = (t: number) => { const x = toDate(t); return x.day === d.day ? 'aujourd’hui' : x.day === d.day + 1 ? 'demain' : WEEKDAYS[x.weekday].toLowerCase(); };
+  for (const m of npcs(state)) {
+    if (m.profession !== 'marchand') continue;
+    const market = marketOf(state, m);
+    if (!market || settlementIdOf(state, market.locationId) !== sid) continue;
+    const cv = state.caravans.find(c => c.merchantId === m.id && c.status !== 'arrived' && !c.ownerId);
+    if (cv?.status === 'loading') continue; // déjà annoncé
+    const who = fullName(m);
+    const il = m.sex === 'F' ? 'elle' : 'il', Il = m.sex === 'F' ? 'Elle' : 'Il', e = m.sex === 'F' ? 'e' : '';
+    if (cv && cv.returning) out.push(`${who} revient de ${state.settlements[cv.from].name} : de retour ${day(cv.arriveTime)} vers ${toDate(cv.arriveTime).hour} h.`);
+    else if (cv) out.push(`${who} est parti${e} pour ${state.settlements[cv.to].name} : ${il} y arrive ${day(cv.arriveTime)}, puis rentrera.`);
+    else if (isJailed(state, m)) out.push(`${who} est en geôle : pas de départ.`);
+    else if (m.sick > 0) out.push(`${who} est malade : pas de départ tant qu’${il} n’est pas remis${e}.`);
+    else if (settlementIdOf(state, m.locationId) !== sid) out.push(`${who} n’est pas en ville.`);
+    else if (d.hour >= TRIP_PLAN_HOUR) out.push(`${who} est en ville et ne part pas aujourd’hui. ${Il} se décidera demain vers ${TRIP_PLAN_HOUR} h.`);
+    else out.push(`${who} est en ville : ${il} se décidera vers ${TRIP_PLAN_HOUR} h.`);
+  }
+  return out;
 }
 
 /** Provisions de route : environ une miche par demi-journée de marche. */

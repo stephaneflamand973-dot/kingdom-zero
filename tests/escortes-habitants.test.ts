@@ -88,6 +88,9 @@ describe('Story 010 : des habitants s’engagent comme escortes', () => {
     const offer = escortOffers(s).find(o => o.id === cv.id)!;
     expect(offer.escorts).toContain(`${recruit.firstName} ${recruit.lastName}`);
     expect(escortOfferText(offer)).toContain('Déjà escorté par');
+    expect(escortOfferText(offer).replace(/\u00a0/g, ' ')).toMatch(/: avec (eux|.+) et toi, route (sûre|peu sûre|dangereuse)\.$/);
+    // une caravane se dit au féminin (playtest C3)
+    expect(escortOfferText({ ...offer, kind: 'caravan', label: 'la caravane de Tancrède' })).toContain('Déjà escortée par');
     // une embuscade sur la route du convoi : l'escorte présente compte dans le combat
     p.locationId = recruit.locationId;
     s.encounter = { kind: 'bandits', enemies: [], hp: {}, demand: 10, destination: s.settlements.valcendre.squareId, remainingMinutes: 100,

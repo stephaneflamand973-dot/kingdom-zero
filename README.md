@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 339 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 340 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1930,6 +1930,23 @@ Nouvelle partie : une semaine de travail (67 d), Foulques Lemoine engagé à l'a
 
 Vu, sans changement : « Payer » avec 8 d quand ils en réclament 10 donne tout ce qu'on porte (« Tu paies 8 d et abandonnes 2 miches de pain, 1 fagot de bois »), et c'est dit clairement. Les brigands choisissent leur cible au hasard : le mercenaire (combat 40) esquive presque tout, le joueur débutant (défense 5) encaisse ; c'est cohérent, l'escorte sert surtout à frapper et à dissuader.
 
+## Playtest du 13 décembre — les départs annoncés, sur mobile
+
+Profil débutant, écran 390 × 844, une partie neuve (Aélis). On suit le premier chapitre, on regarde le tableau
+« Départs annoncés » de l'auberge, puis on escorte une caravane jusqu'à Bois-Noir (« sans encombre, Comptoir du
+Bois te verse 6 d »).
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| C1 | Confusion | 2 | Le tableau était souvent vide, sans un mot : à Valcendre, un matin sur trois seulement a une annonce | Sous la liste, l'auberge dit où en sont les marchands de la ville : en route et jusqu'à quand, en geôle, malades, absents, ou « en ville : il se décidera vers 7 h » (`localMerchantsNews`, `trade.ts`) | corrigé, couvert par un test, vérifié en jeu |
+| C2 | Confusion | 4 | « Plus tard » sur un chapitre du récit ne survit pas à un rechargement de la page | — | ouvert |
+| C3 | Visuel | 4 | « Déjà escorté » pour une caravane | « Déjà escortée » quand c'est une caravane | corrigé, couvert par un test, non vérifié en jeu |
+| C4 | Confusion | 3 | « route sûre » à côté d'escortes déjà engagées : sûre avec ou sans elles ? | « Déjà escortée par X : avec lui et toi, route sûre » | corrigé, couvert par un test, non vérifié en jeu |
+| C5 | Visuel | 3 | Le soir, l'auberge disait encore « il se décidera ce matin » | Après 7 h : « est en ville et ne part pas aujourd'hui. Il se décidera demain vers 7 h. » | corrigé, vérifié en jeu |
+
+Preuve : `production/qa/evidence/playtest-2026-12-13-nouvelles-marchand.png` (au réveil à l'auberge du Chêne Creux,
+« Tancrède Lebois est en ville : il se décidera vers 7 h »).
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -1983,9 +2000,10 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   aucune fondation spontanée sur les simulations de référence.
 - Niveaux de détail : la centaine d'habitants des six localités sont tous simulés finement à l'heure, pour
   environ 20 ms par jour simulé dans le jeu compilé (mesure de la huitième étape de la phase 15). Les simulations
-  de 16 ans lancées hors du navigateur (`tsx`) donnent 26 à 38 ms par jour (cycles des 9 au 11 décembre), sous le
-  budget de 40 ms par jour simulé (`performance.sim_day_budget_ms` dans `project.yaml`). Une simulation allégée
-  des localités lointaines n'est pas nécessaire tant que ce budget tient.
+  de 16 ans lancées hors du navigateur (`tsx`) donnent 26 à 38 ms par jour (cycles des 9 au 11 décembre), puis
+  35 à 38 ms après les escortes des habitants et les départs annoncés (stories 010 à 012, 13 décembre), sous le
+  budget de 40 ms par jour simulé (`performance.sim_day_budget_ms` dans `project.yaml`). La marge est mince :
+  une simulation allégée des localités lointaines deviendra utile si une prochaine fonctionnalité alourdit l'heure.
 
 ### Prévu (phases suivantes)
 Suite de la phase 15 (à définir au prochain cycle) ; intégration optionnelle d'un modèle de langage pour les dialogues (le

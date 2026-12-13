@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTime, announcedDepartures, businessesIn, createWorld, GRAIN_CONVOY_DEPART_HOUR, GRAIN_ORDER_WEEKDAY, itemBalance, residents, settlementIdOf, toDate, totalItems, TRIP_DEPART_HOUR } from '../src/engine';
+import { advanceTime, announcedDepartures, localMerchantsNews, marketOf, businessesIn, createWorld, GRAIN_CONVOY_DEPART_HOUR, GRAIN_ORDER_WEEKDAY, itemBalance, residents, settlementIdOf, toDate, totalItems, TRIP_DEPART_HOUR } from '../src/engine';
 
 // Story 012 : l'auberge n'annonce que des départs que le moteur tiendra.
 describe('Départs annoncés à l’auberge (story 012)', () => {
@@ -90,5 +90,28 @@ describe('Départs annoncés à l’auberge (story 012)', () => {
     expect(cv.departTime).toBe(s.time);
     expect(JSON.stringify(cv.cargo)).toBe(cargo);
     expect(announcedDepartures(s, 'staubin').some(x => x.id === a.id)).toBe(false);
+  });
+  it('quand rien n’est annoncé, le comptoir dit où en est le marchand du lieu, sans rien promettre (playtest C1)', () => {
+    const s = createWorld(42); s.observer = true;
+    const seen = { away: 0, back: 0, idle: 0 };
+    for (let h = 0; h < 30 * 24; h++) {
+      advanceTime(s, 60);
+      if (toDate(s.time).hour !== 9 && toDate(s.time).hour !== 15) continue; // le matin, et l'après-midi quand on rentre
+      for (const sid of s.settlementOrder) {
+        const news = localMerchantsNews(s, sid).join(' ');
+        for (const m of Object.values(s.characters).filter(c => c.alive && c.profession === 'marchand' && marketOf(s, c) && settlementIdOf(s, marketOf(s, c)!.locationId) === sid)) {
+          const cv = s.caravans.find(c => c.merchantId === m.id && c.status !== 'arrived' && !c.ownerId);
+          const name = `${m.firstName} ${m.lastName}`;
+          if (cv?.status === 'loading') { expect(news).not.toContain(name); continue; } // déjà au tableau
+          expect(news).toContain(name);
+          if (cv && !cv.returning) { seen.away++; expect(news).toContain(`pour ${s.settlements[cv.to].name}`); }
+          else if (cv) { seen.back++; expect(news).toContain(`revient de ${s.settlements[cv.from].name}`); }
+          else if (m.sick === 0 && settlementIdOf(s, m.locationId) === sid) { seen.idle++; expect(news).toMatch(/est en ville et ne part pas aujourd’hui/); }
+        }
+      }
+    }
+    expect(seen.away).toBeGreaterThan(0);
+    expect(seen.back).toBeGreaterThan(0);
+    expect(seen.idle).toBeGreaterThan(0);
   });
 });

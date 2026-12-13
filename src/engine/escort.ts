@@ -149,8 +149,12 @@ export function escortOfferText(o: EscortOffer): string {
   const who = o.label.charAt(0).toUpperCase() + o.label.slice(1);
   // espaces insécables : « 8 d », « 5 h » et « peu sûre » ne se coupent pas en fin de ligne sur téléphone
   const nb = (t: string) => t.replace(/ /g, '\u00a0');
-  const with_ = o.escorts?.length ? ` Déjà escorté par ${o.escorts.join(' et ')}.` : '';
-  return `${who} part pour ${o.toName}\u00a0: ${nb(`${o.pay} d`)} de solde, ${nb(formatDuration(o.minutes))} de route, route ${nb(o.danger)}.${with_}`;
+  // le risque affiché compte les habitants déjà engagés : on le dit avec eux (playtest du 13 décembre, C3 et C4)
+  if (o.escorts?.length) {
+    const e = o.kind === 'caravan' ? 'e' : '';
+    return `${who} part pour ${o.toName}\u00a0: ${nb(`${o.pay} d`)} de solde, ${nb(formatDuration(o.minutes))} de route. Déjà escorté${e} par ${o.escorts.join(' et ')}\u00a0: avec ${o.escorts.length > 1 ? 'eux' : nb(o.escorts[0])} et toi, route ${nb(o.danger)}.`;
+  }
+  return `${who} part pour ${o.toName}\u00a0: ${nb(`${o.pay} d`)} de solde, ${nb(formatDuration(o.minutes))} de route, route ${nb(o.danger)}.`;
 }
 
 /**

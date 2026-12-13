@@ -1,4 +1,4 @@
-import { announcedDepartures, formatClock, settlementIdOf, toDate, TRIP_DEPART_HOUR, TRIP_PLAN_HOUR, WEEKDAYS } from '../engine';
+import { announcedDepartures, formatClock, localMerchantsNews, settlementIdOf, toDate, TRIP_DEPART_HOUR, TRIP_PLAN_HOUR, WEEKDAYS } from '../engine';
 import type { Game } from './useGame';
 
 /** Tableau de l'auberge (story 012) : charrettes chargées le matin, convois de grain commandés le samedi. */
@@ -7,6 +7,7 @@ export function DeparturesBoard({ game }: { game: Game }) {
   const p = state.characters[state.playerId];
   const sid = settlementIdOf(state, p.locationId);
   const list = announcedDepartures(state, sid);
+  const news = localMerchantsNews(state, sid);
   const today = toDate(state.time).day;
   const when = (t: number) => {
     const d = toDate(t);
@@ -24,6 +25,7 @@ export function DeparturesBoard({ game }: { game: Game }) {
                 <div className="muted small">{a.cargo}</div></li>
             ))}
           </ul>}
+      {news.map(n => <p key={n} className="small">{n}</p>)}
       <p className="muted small">Ce qui est annoncé part sans faute. Au départ, tu pourras proposer ton escorte, contre une solde.</p>
     </div>
   );
