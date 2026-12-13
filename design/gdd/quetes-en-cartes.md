@@ -948,5 +948,6 @@ n'ont aucun fait marquant : la routine les remplissait. Une semaine calme se lit
   (20 à 31 avant). Le récit est plus court, mais une semaine calme ne dit rien du monde. Si un joueur trouve ces
   semaines vides, on pourrait y dire un fait de la localité qu'il a appris, ou ce que devient un proche. Il faut
   mesurer d'abord : ce serait un nouveau texte qui revient chaque semaine.
-- **Le journal garde la routine (v1.6)** : « Ma vie » liste encore chaque louange et chaque prime (un tiers de ses
-  lignes). La story 021 ne touche qu'au récit. Regrouper ces lignes dans le journal serait une prochaine retouche.
+- **Le journal garde la routine (v1.6)** : « Ma vie » listait encore chaque louange et chaque prime (un tiers de ses
+  lignes). *Traité au cycle du 13/12/2026* : le journal les regroupe en une ligne par affaire (et par ouvrier, pour un
+  patron), avec le compte et la date de la première ; le journal du moteur ne change pas (README).

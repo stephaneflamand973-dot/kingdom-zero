@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 475 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 483 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2287,6 +2287,29 @@ Perrine. ». À la fête de l'Hiver, deux tournois tiennent en une phrase. Aucun
 | — | Ennui | 4 | Une semaine calme ne dit plus rien du monde | aucune pour l'instant (fiche § v1.6, risques) | ouvert |
 
 Preuves : `production/qa/evidence/story-021-*.png` (390 × 844).
+
+## « Ma vie » regroupe la routine (cycle du 13 décembre)
+
+Le journal « Ma vie » listait chaque louange du lundi et chaque prime de contremaître : un tiers de ses lignes. Il
+les regroupe désormais en une ligne par affaire, la plus récente, avec le compte et la date de la première
+(`lifeJournal`, `src/engine/playerPower.ts` ; limite connue de la story 021, fiche § v1.6) :
+
+- « Perrine Fournier se dit satisfaite du travail d'Aélis Garnier au Fournil de Perrine. · 13 semaines, depuis le
+  8 Automne 1247 » ;
+- « Prime de contremaître : 5 d sur les bénéfices du Fournil de Perrine. · 11 primes, 60 d en tout, depuis le 22
+  Automne 1247 » ;
+- patron d'une affaire, le joueur voit les louanges de ses ouvriers regroupées, une ligne par ouvrier ;
+- une louange qui est une nouvelle (première bonne semaine, retour après un avertissement) garde sa ligne.
+
+Le journal du moteur ne change pas : c'est l'affichage qui regroupe. Les autres onglets (Nouvelles apprises,
+Chronique) sont inchangés.
+
+Vérifié : 8 tests (vus en échec d'abord ; le cas du patron a été trouvé par une mutation qui survivait), 11
+mutations tuées ; 483 tests, fuzz et migrations compris ; 16 ans simulés (graine 42 : intégrité, argent et objets
+exacts, aucune mort de faim ; graine 7 : 26,7 ms par jour simulé, sous le budget de 40 ms). Joué au doigt (390 × 844)
+et sur ordinateur (1280 × 720), profil débutant, sur une partie de 40 semaines au fournil : le journal se lit comme
+une vie (dettes, plainte, maladie, promotion) ; une carte « La dette » et un rechargement en pleine partie se passent
+sans erreur. Preuves : `production/qa/evidence/cycle-2026-12-13-ma-vie-*.png`.
 
 ## Playtests
 

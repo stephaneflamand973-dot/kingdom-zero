@@ -19,7 +19,7 @@ import { canWork, dayWageOffer, work } from './player';
 import { chance, rand } from './rng';
 import { compatibility, ensureRelation, getRelation, modifyRelation } from './social';
 import { kin, PREGNANCY_DAYS, wed } from './family';
-import { MIN_PER_DAY, formatDuration } from './time';
+import { MIN_PER_DAY, formatDate, formatDuration } from './time';
 import type { ActionResult, Character, GameState, Lifestyle, Organization, WorldEvent } from './types';
 import { activeContract, jobOffer, signContract } from './contracts';
 import { ownedBusinesses } from './finance';
@@ -709,6 +709,45 @@ export function weekFacts(state: GameState, p: Character, seq0: number): WeekFac
     } else facts.push(e.text);
   }
   return { facts: facts.slice(-3), bonus };
+}
+
+/** Une ligne du journal « Ma vie » : un fait et, pour la routine regroupée, combien de fois et depuis quand. */
+export interface LifeRow { e: WorldEvent; note?: string }
+
+/**
+ * La louange ordinaire du lundi (celle du joueur, ou celle de ses ouvriers quand il est le patron) et la prime de
+ * contremaître du joueur : de la routine, regroupée par ouvrier et par affaire.
+ */
+function routineKey(e: WorldEvent, pid: string): string | undefined {
+  if (!e.businessId || !e.actorId) return undefined;
+  if (e.type === 'work_praise' && (e.actorId === pid || e.targetId === pid) && e.data?.week !== 1 && !Number(e.data?.after ?? 0)) return `louange ${e.actorId} ${e.businessId}`;
+  if (e.type === 'dividend' && e.actorId === pid) return `prime ${e.businessId}`;
+  return undefined;
+}
+
+/**
+ * Le journal « Ma vie » (limite connue de la story 021) : les faits dont le joueur est acteur ou cible, du plus récent
+ * au plus ancien. Les louanges ordinaires et les primes d'une même affaire tiennent en une ligne, la plus récente, qui
+ * dit combien de semaines et depuis quand (et, pour les primes, leur total). Le journal du moteur ne change pas.
+ */
+export function lifeJournal(state: GameState, limit = 80): LifeRow[] {
+  const pid = state.playerId;
+  const mine = state.events.filter(e => e.actorId === pid || e.targetId === pid).sort((a, b) => b.time - a.time);
+  interface Group { e: WorldEvent; n: number; first: WorldEvent; sum: number; prime: boolean }
+  const groups = new Map<string, Group>();
+  const rows: (Group | { e: WorldEvent })[] = [];
+  for (const e of mine) {
+    const k = routineKey(e, pid);
+    if (!k) { rows.push({ e }); continue; }
+    const amount = e.type === 'dividend' ? Number(e.data?.amount ?? /(\d+) d/.exec(e.text)?.[1] ?? 0) : 0;
+    const g = groups.get(k);
+    if (g) { g.n += 1; g.first = e; g.sum += amount; continue; }
+    const row: Group = { e, n: 1, first: e, sum: amount, prime: e.type === 'dividend' };
+    groups.set(k, row); rows.push(row);
+  }
+  const since = (t: number) => formatDate(t).split(' ').slice(1).join(' ');
+  return rows.slice(0, limit).map(r => !('n' in r) || r.n < 2 ? { e: r.e }
+    : { e: r.e, note: `${r.n} ${r.prime ? `primes, ${r.sum} d en tout` : 'semaines'}, depuis le ${since(r.first.time)}` });
 }
 
 /**

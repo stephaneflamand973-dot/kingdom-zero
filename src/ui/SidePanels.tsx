@@ -15,7 +15,7 @@ import {
   type AttrId, type Character, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
-import { openChapter, storyLog } from '../engine';
+import { lifeJournal, openChapter, storyLog } from '../engine';
 import { OwnerPanel } from './LocationPanel';
 import { Sellswords } from './Sellswords';
 import type { Game } from './useGame';
@@ -391,7 +391,10 @@ function Journal({ state, onStory, onAffair }: { state: GameState; onStory?: () 
   const [selected, setSelected] = useState<string | null>(null);
   const p = state.characters[state.playerId];
   let list: WorldEvent[];
-  if (mode === 'vie') list = state.events.filter(e => e.actorId === p.id || e.targetId === p.id);
+  // « Ma vie » regroupe la routine (louanges ordinaires, primes) en une ligne par affaire, avec son compte
+  const life = mode === 'vie' ? lifeJournal(state) : [];
+  const notes = new Map(life.map(r => [r.e.id, r.note]));
+  if (mode === 'vie') list = life.map(r => r.e);
   else if (mode === 'nouvelles') list = p.knownEvents.map(id => getEvent(state, id)).filter((e): e is WorldEvent => !!e && e.actorId !== p.id && e.targetId !== p.id);
   else list = state.events.filter(e => e.importance >= 2);
   list = list.slice().sort((a, b) => b.time - a.time).slice(0, 80);
@@ -410,7 +413,7 @@ function Journal({ state, onStory, onAffair }: { state: GameState; onStory?: () 
         {list.map(e => (
           <li key={e.id} className={`imp${e.importance}`} onClick={() => setSelected(selected === e.id ? null : e.id)}>
             <span className="j-time">{formatDate(e.time).split(' ').slice(1, 3).join(' ')} · {formatClock(e.time)}</span>
-            <span>{e.text}</span>
+            <span>{e.text}{notes.get(e.id) && <span className="muted"> · {notes.get(e.id)}</span>}</span>
             {selected === e.id && sel && <EventDetail state={state} e={sel} omniscient={mode === 'chronique'} />}
           </li>
         ))}
