@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 338 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 339 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1429,20 +1429,34 @@ aucune erreur dans la console.
   avant (`merchantsPlanTrips`, `src/engine/trade.ts`). La charrette reste en chargement (`status: 'loading'`)
   et prend la route à midi (`TRIP_DEPART_HOUR`, `departLoadedCaravans`). La cargaison chargée compte déjà dans
   le bilan matière et dans les ventes prévues des autres marchands.
-- **Ce que dit l'auberge** : « Départs annoncés », une carte sous les mercenaires : le marchand, la
-  destination, l'heure et la cargaison (`announcedDepartures`, `src/ui/Departures.tsx`), et une phrase : « Au
-  départ, tu pourras proposer ton escorte au marchand, contre une solde. »
+- **Le marché commande son grain le samedi** (décision de Stéphane, option 2) : le convoi de routine, qui partait
+  le lundi à minuit, est payé et chargé le samedi (`GRAIN_ORDER_WEEKDAY`, `grainConvoy`,
+  `src/engine/incidents.ts`) et part le lundi à 7 h (`GRAIN_CONVOY_DEPART_HOUR`, `departOrderedConvoys`). En
+  attendant (`pending`), il n'est pas sur la route : ni pillé, ni sur la carte, ni offert à l'escorte, et il ne
+  compte pas dans les vivres en route, pour qu'une disette du dimanche déclenche encore un convoi d'urgence. Les
+  habitants s'engagent comme escorte au départ. Les convois d'urgence ne s'annoncent pas : on ne les prévoit pas.
+- **Ce que dit l'auberge** : « Départs annoncés », une carte sous les mercenaires : charrettes du jour (marchand,
+  destination, heure, cargaison) et convois de grain commandés (« Convoi de grain · pour Hautepierre · lundi à
+  07h00 · 49 boisseaux de grain, commandés par Hautepierre »), deux jours avant leur départ
+  (`announcedDepartures`, `src/ui/Departures.tsx`). Une phrase : « Au départ, tu pourras proposer ton escorte,
+  contre une solde. »
 - **Rien n'est annoncé qui ne partira pas** : la cargaison est déjà achetée. Seule exception : un marchand mort
   ou en geôle avant midi ; sa charrette est déchargée à sa halle, sans rien perdre.
-- **Pourquoi pas la veille** : une annonce le soir pour le lendemain a été essayée et abandonnée. Le soir, les
-  acheteurs de la destination ont plus d'argent qu'à l'aube (108 d contre 84 d pour 12 boisseaux sur la graine
-  7) : la moitié des marchands tenus par leur parole partaient à vide.
-- **Pas encore fait** : les convois de grain ne sont pas annoncés, et l'annonce ne vaut que pour la journée, pas
-  pour les trois jours du critère. À décider avec Stéphane.
-- Vérifié : `tests/annonces-departs.test.ts` (3 tests : chaque charrette annoncée part à midi avec sa
-  destination et sa cargaison, sur 2 × 30 jours ; l'annonce disparaît au départ ; un marchand mort laisse sa
-  cargaison à la halle). Deux variantes cassées ont été vues échouer. Test adapté : `tests/phase3.test.ts`
-  attend le départ de midi. Captures `production/qa/evidence/departs-annonces-{390x844,1280x800}.png`, sans
+- **Pourquoi pas la veille pour les caravanes** : une annonce le soir pour le lendemain a été essayée et
+  abandonnée. Le soir, les acheteurs de la destination ont plus d'argent qu'à l'aube (108 d contre 84 d pour 12
+  boisseaux sur la graine 7) : la moitié des marchands tenus par leur parole partaient à vide.
+- **Mesure** (3 simulations de 16 ans, graines 11, 42, 7, avec les commandes du samedi) : aucune mort de faim,
+  argent et objets exacts, intégrité 0, 35,2 à 37,8 ms par jour ; 0 à 11 convois de grain en seize ans (dont 1
+  pillé sur 11 et 1 sur 7), 17 à 31 engagements d'habitants comme escorte, sans place 14,2 à 16,7 %, une bande
+  par graine.
+- Vérifié : `tests/annonces-departs.test.ts` (4 tests : chaque charrette annoncée part à midi avec sa destination
+  et sa cargaison, sur 2 × 30 jours ; l'annonce disparaît au départ ; un marchand mort laisse sa cargaison à la
+  halle ; un convoi commandé le samedi est annoncé, n'est pas pillé avant son départ et part le lundi à 7 h tel
+  qu'annoncé). Les variantes cassées ont été vues échouer. Une partie d'avant la story se charge et vit 14 jours
+  (intégrité 0, argent exact). Tests adaptés : `tests/phase3.test.ts` attend le départ de midi ;
+  `tests/phase15-caravanes.test.ts` organise l'écart de prix de sa tournée au lieu de compter sur celui du
+  moment ; `tests/phase15-postures.test.ts` lit aussi le message du dernier tour de l'assaut, qui emportait la
+  posture de l'adversaire. Captures `production/qa/evidence/departs-annonces-{390x844,1280x800}.png`, sans
   défilement horizontal ni erreur de console.
 
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
@@ -1983,8 +1997,6 @@ moteur restera l'autorité sur les faits).
 - Les vivres de disette (racines, baies) sont comptés comme du grain. Les convois de grain peuvent être pillés
   (story 001) ; le joueur peut les escorter (story 002), et des habitants s'engagent aussi (stories 010–011),
   mais rarement : 7 à 13 fois en seize ans sur les graines mesurées.
-- L'auberge n'annonce que les caravanes chargées le matin (départ à midi), pas les convois de grain ni les
-  départs des jours suivants (story 012, critère en attente d'une décision).
 - Le son est volontairement simple (synthèse) ; la vérification mesure qu'un signal est produit, pas sa
   qualité à l'oreille.
 - Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). On compte 4 à 12

@@ -1,7 +1,7 @@
 # Story 012: L'auberge annonce les départs
 
 > **Epic**: Kingdom Zero
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: S
@@ -28,7 +28,7 @@
 
 *From `design/game-brief.md` (Who it's for : un joueur sur mobile ; idée laissée de côté le 12/12 (README, story 003)), scoped to this story:*
 
-- [ ] À l'auberge, un tableau « Départs annoncés » dit quels convois de grain et caravanes partiront de la localité dans les trois jours qui viennent, avec leur destination et le jour, quand ils sont prévisibles (convois de routine du lundi, caravanes dont le marchand est en ville et prépare son départ).
+- [x] À l'auberge, un tableau « Départs annoncés » dit quels convois de grain et caravanes partiront de la localité dans les trois jours qui viennent, avec leur destination et le jour, quand ils sont prévisibles (convois de routine du lundi, caravanes dont le marchand est en ville et prépare son départ).
 - [x] Rien n'est annoncé qui ne partira pas : chaque départ annoncé correspond à une règle du moteur, et un test le vérifie sur plusieurs jours de simulation.
 - [x] L'annonce dit, en une phrase, qu'on pourra proposer son escorte au départ.
 - [x] Sur un écran de 390 × 844, rien ne déborde ni ne crée de défilement horizontal ; le même écran reste correct en 1280 × 800.
@@ -60,6 +60,12 @@
 - src/ui/LocationPanel.tsx
 - tests/annonces-departs.test.ts
 - tests/phase3.test.ts (départ à midi)
+- src/engine/incidents.ts
+- src/engine/gangs.ts
+- src/engine/escort.ts
+- src/ui/VillageMap.tsx
+- tests/phase15-caravanes.test.ts
+- tests/phase15-postures.test.ts
 
 ---
 
@@ -74,7 +80,7 @@
 **Story Type**: UI
 **Required evidence**: une capture conservée de chaque écran touché, dans `production/qa/evidence/` ; `tests/annonces-departs.test.ts`.
 
-**Status**: [x] Créé — 3 tests, passent ; captures `departs-annonces-{390x844,1280x800}.png`
+**Status**: [x] Créé — 4 tests, passent ; captures `departs-annonces-{390x844,1280x800}.png`
 
 ---
 

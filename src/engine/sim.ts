@@ -14,7 +14,7 @@ import { npcApproaches } from './approaches';
 import { storyTick } from './story';
 import { moveNpcEscorts } from './escort';
 import { weeklyPatronage } from './family';
-import { dailyIncidents, grainConvoy, hospice, processConvoys, weeklyPublicWorks, weeklyStewardship } from './incidents';
+import { dailyIncidents, departOrderedConvoys, grainConvoy, GRAIN_ORDER_WEEKDAY, hospice, processConvoys, weeklyPublicWorks, weeklyStewardship } from './incidents';
 import { RECIPES, WORK_ENERGY_COST, WORK_SKILL, WORK_ATTR, FIRST_NAMES_F, FIRST_NAMES_M, LAST_NAMES } from './data';
 import { askPrice, isHiring, laborMultiplier, manageBusiness, P, payWage, runProduction, transferItem, transferMoney, weeklyWageReview, totalMoney, referencePrice, fireEmployee, recordPrices } from './economy';
 import { logEvent, pruneEvents } from './events';
@@ -160,6 +160,7 @@ export function hourTick(state: GameState): void {
   hourlyTourneys(state); // tournois de saison (phase 12)
   // Phase 3 : caravanes en route et départs des marchands ; phase 4 : brigands et justice
   caravanAmbushes(state);
+  departOrderedConvoys(state); // story 012 : les convois commandés le samedi partent le lundi
   moveNpcEscorts(state);      // l'escorte des habitants suit son convoi de route en route (story 010)
   grainConvoyAmbushes(state); // convois de grain (story 001)
   processCaravans(state);
@@ -340,8 +341,9 @@ export function dayTick(state: GameState): void {
     weeklyStewardship(state);
     weeklyPublicWorks(state);
     weeklyArming(state);
-    for (const sid of state.settlementOrder) grainConvoy(state, sid, true);
   }
+  // le samedi, chaque marché commande son grain de la semaine : le convoi part lundi matin (story 012)
+  if (d.weekday === GRAIN_ORDER_WEEKDAY) for (const sid of state.settlementOrder) grainConvoy(state, sid, true);
 
   for (const sid of state.settlementOrder) { grainConvoy(state, sid); soupKitchen(state, sid); }
   feedPrisoners(state);

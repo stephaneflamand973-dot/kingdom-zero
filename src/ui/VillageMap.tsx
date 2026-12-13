@@ -315,7 +315,7 @@ function RegionMap({ state, onTravel }: { state: GameState; onTravel: (squareId:
           </g>
         );
       })}
-      {(state.convoys ?? []).map(c => {
+      {(state.convoys ?? []).filter(c => !c.pending).map(c => {
         const t = Math.min(1, Math.max(0, (state.time - c.departTime) / Math.max(1, c.arriveTime - c.departTime)));
         const pos = posOf(c.from, c.to, t);
         return (

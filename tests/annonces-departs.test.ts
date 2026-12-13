@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTime, announcedDepartures, createWorld, itemBalance, settlementIdOf, toDate, totalItems, TRIP_DEPART_HOUR } from '../src/engine';
+import { advanceTime, announcedDepartures, businessesIn, createWorld, GRAIN_CONVOY_DEPART_HOUR, GRAIN_ORDER_WEEKDAY, itemBalance, residents, settlementIdOf, toDate, totalItems, TRIP_DEPART_HOUR } from '../src/engine';
 
 // Story 012 : l'auberge n'annonce que des départs que le moteur tiendra.
 describe('Départs annoncés à l’auberge (story 012)', () => {
@@ -10,7 +10,7 @@ describe('Départs annoncés à l’auberge (story 012)', () => {
       for (let h = 0; h < 30 * 24; h++) {
         advanceTime(s, 60);
         if (toDate(s.time).hour !== TRIP_DEPART_HOUR - 1) continue;
-        const due = s.settlementOrder.flatMap(sid => announcedDepartures(s, sid).map(a => ({ ...a, from: sid, cargo: { ...s.caravans.find(c => c.id === a.caravanId)!.cargo } })));
+        const due = s.settlementOrder.flatMap(sid => announcedDepartures(s, sid).filter(a => a.kind === 'caravan').map(a => { const c = s.caravans.find(x => x.id === a.id)!; return { ...a, from: sid, merchantId: c.merchantId, cargo: { ...c.cargo } }; }));
         advanceTime(s, 60); h++;
         for (const a of due) {
           announced++;
@@ -32,14 +32,14 @@ describe('Départs annoncés à l’auberge (story 012)', () => {
     let found: ReturnType<typeof announcedDepartures>[number] | undefined, sid = '';
     for (let h = 0; h < 7 * 24 && !found; h++) {
       advanceTime(s, 60);
-      for (const id of s.settlementOrder) { const a = announcedDepartures(s, id)[0]; if (a) { found = a; sid = id; break; } }
+      for (const id of s.settlementOrder) { const a = announcedDepartures(s, id).find(x => x.kind === 'caravan'); if (a) { found = a; sid = id; break; } }
     }
     expect(found).toBeDefined();
     expect(toDate(found!.departTime).hour).toBe(TRIP_DEPART_HOUR);
     expect(found!.toName).toBe(s.settlements[found!.to].name);
     expect(found!.cargo.length).toBeGreaterThan(3);
     while (s.time < found!.departTime) advanceTime(s, 60);
-    expect(announcedDepartures(s, sid).some(a => a.caravanId === found!.caravanId)).toBe(false);
+    expect(announcedDepartures(s, sid).some(a => a.id === found!.id)).toBe(false);
   });
 
   it('la cargaison d’une charrette dont le marchand meurt avant midi retourne à la halle, sans rien perdre', () => {
@@ -56,5 +56,39 @@ describe('Départs annoncés à l’auberge (story 012)', () => {
     expect(s.caravans.some(c => c.merchantId === cv.merchantId && c.status === 'en_route')).toBe(false);
     for (const [k, v] of Object.entries(cv.cargo)) expect(market.stock[k as keyof typeof stock] ?? 0).toBe((stock[k as keyof typeof stock] ?? 0) + (v ?? 0));
     expect(itemBalance(i0, s, totalItems(s))).toEqual({});
+  });
+  it('un convoi de grain commandé le samedi est annoncé, ni pillé ni sur la route, et part lundi à 7 h tel qu’annoncé', () => {
+    const s = createWorld(643); s.observer = true;
+    // vendredi, 23 h : Hautepierre est juste (ni disette ni faim), Saint-Aubin regorge de grain
+    while (!(toDate(s.time).weekday === GRAIN_ORDER_WEEKDAY - 1 && toDate(s.time).hour === 23)) advanceTime(s, 60);
+    const pop = residents(s, 'hautepierre').length;
+    for (const b of businessesIn(s, 'hautepierre')) { delete b.stock.bread; delete b.stock.grain; }
+    const market = businessesIn(s, 'hautepierre').find(b => b.kind === 'market')!;
+    const farm = businessesIn(s, 'staubin').find(b => b.kind === 'farm')!;
+    market.stock.grain = pop * 4; farm.stock.grain = 400;
+    market.treasury += 2000; s.ledger.externalMoneyIn += 2000;
+    for (const c of residents(s, 'hautepierre')) c.needs.hunger = Math.min(c.needs.hunger, 30);
+    advanceTime(s, 60); // samedi, minuit : la commande
+    const board = announcedDepartures(s, 'staubin').filter(a => a.kind === 'grain' && a.to === 'hautepierre');
+    expect(board.length).toBeGreaterThan(0);
+    const a = board[0];
+    const cv = s.convoys!.find(c => c.id === a.id)!;
+    const cargo = JSON.stringify(cv.cargo);
+    expect(toDate(a.departTime).weekday).toBe(0); // lundi
+    expect(toDate(a.departTime).hour).toBe(GRAIN_CONVOY_DEPART_HOUR);
+    expect(a.departTime - s.time).toBeGreaterThanOrEqual(24 * 60); // annoncé plus d'un jour avant
+    expect(a.departTime - s.time).toBeLessThanOrEqual(3 * 24 * 60); // dans les trois jours
+    expect(a.cargo).toMatch(/grain/);
+    s.orgs.b_loups.heat = 0; // une bande qui attaque : un convoi commandé n'est pourtant pas sur la route
+    while (s.time < a.departTime - 60) {
+      advanceTime(s, 60);
+      expect(cv.ambushed).toBeFalsy();
+      expect(announcedDepartures(s, 'staubin').some(x => x.id === a.id)).toBe(true);
+    }
+    advanceTime(s, 60); // lundi, 7 h : départ
+    expect(cv.pending).toBeFalsy();
+    expect(cv.departTime).toBe(s.time);
+    expect(JSON.stringify(cv.cargo)).toBe(cargo);
+    expect(announcedDepartures(s, 'staubin').some(x => x.id === a.id)).toBe(false);
   });
 });

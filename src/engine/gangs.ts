@@ -120,6 +120,7 @@ export const GRAIN_CONVOY_MIN_RISK_SHARE = 0.35;
 
 /** Route sur laquelle se trouve un convoi de grain à cette heure (il suit le plus court chemin). */
 export function convoyRoad(state: GameState, cv: GrainConvoy): Road | undefined {
+  if (cv.pending || cv.departTime > state.time) return undefined; // commandé, pas encore parti (story 012)
   const path = roadPath(state, cv.from, cv.to);
   if (!path || !path.roads.length) return undefined;
   let left = (state.time - cv.departTime) / 60;

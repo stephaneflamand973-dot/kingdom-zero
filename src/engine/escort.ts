@@ -120,7 +120,7 @@ export function escortOffers(state: GameState): EscortOffer[] {
     return { risk, danger: dangerOf(risk), escorts: npc.map(c => fullName(c)) };
   };
   for (const cv of state.convoys ?? []) {
-    if (!fresh(cv)) continue;
+    if (cv.pending || !fresh(cv)) continue;
     const market = state.businesses[cv.marketId];
     const minutes = cv.arriveTime - state.time;
     const pay = payFor(minutes);

@@ -249,14 +249,19 @@ export function departLoadedCaravans(state: GameState): void {
   }
 }
 
-/** Départ annoncé à l'auberge (story 012) : une charrette déjà chargée, qui partira sans faute. */
-export interface AnnouncedDeparture { caravanId: string; merchantId: string; merchant: string; to: string; toName: string; departTime: number; cargo: string }
-/** Les caravanes chargées dans une localité et qui partiront dans la journée (story 012). */
+/** Départ annoncé à l'auberge (story 012) : une charrette chargée ou un convoi de grain commandé, qui partira sans faute. */
+export interface AnnouncedDeparture { kind: 'caravan' | 'grain'; id: string; who: string; to: string; toName: string; departTime: number; cargo: string }
+/** Ce qui partira de cette localité : charrettes chargées le matin (midi), convois de grain commandés le samedi (lundi). */
 export function announcedDepartures(state: GameState, sid: string): AnnouncedDeparture[] {
-  return state.caravans.filter(cv => cv.status === 'loading' && cv.from === sid).map(cv => ({
-    caravanId: cv.id, merchantId: cv.merchantId, merchant: fullName(state.characters[cv.merchantId]), to: cv.to,
+  const out: AnnouncedDeparture[] = state.caravans.filter(cv => cv.status === 'loading' && cv.from === sid).map(cv => ({
+    kind: 'caravan' as const, id: cv.id, who: fullName(state.characters[cv.merchantId]), to: cv.to,
     toName: state.settlements[cv.to].name, departTime: cv.departTime, cargo: inventoryText(cv.cargo, ITEMS),
-  })).sort((a, b) => a.departTime - b.departTime || (a.caravanId < b.caravanId ? -1 : 1));
+  }));
+  for (const cv of state.convoys ?? []) if (cv.pending && cv.from === sid) out.push({
+    kind: 'grain', id: cv.id, who: 'Convoi de grain', to: cv.to, toName: state.settlements[cv.to].name, departTime: cv.departTime,
+    cargo: `${inventoryText(cv.cargo, ITEMS)}, commandés par ${state.settlements[cv.to].name}`,
+  });
+  return out.sort((a, b) => a.departTime - b.departTime || (a.id < b.id ? -1 : 1));
 }
 
 /** Provisions de route : environ une miche par demi-journée de marche. */

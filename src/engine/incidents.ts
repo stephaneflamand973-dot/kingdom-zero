@@ -9,7 +9,7 @@ import { askPrice, P, trade, transferItem, transferMoney } from './economy';
 import { ownedBusinesses, transferBusiness } from './finance';
 import { logEvent } from './events';
 import { chance, pick, randInt } from './rng';
-import { toDate } from './time';
+import { DAYS_PER_WEEK, MIN_PER_DAY, toDate, WEEKDAYS } from './time';
 import type { Business, GameState, GrainConvoy, IncidentKind, ItemId } from './types';
 import { hireNpcEscorts } from './escort';
 import { addItem, aliveCharacters, businessesIn, fullName, hasIncident, jobless, qty, residents, roadPath, settlementIdOf } from './util';
@@ -105,7 +105,7 @@ export function grainConvoy(state: GameState, sid: string, routine = false): num
   const pop = residents(state, sid);
   if (!pop.length) return 0;
   const local = businessesIn(state, sid).reduce((a, b) => a + qty(b.stock, 'bread') + qty(b.stock, 'grain'), 0);
-  const inTransit = (state.convoys ?? []).filter(c => c.to === sid).reduce((a, c) => a + qty(c.cargo, 'grain') + qty(c.cargo, 'bread'), 0);
+  const inTransit = (state.convoys ?? []).filter(c => c.to === sid && !c.pending).reduce((a, c) => a + qty(c.cargo, 'grain') + qty(c.cargo, 'bread'), 0);
   const hungry = pop.filter(c => c.needs.hunger > 50 && qty(c.inventory, 'bread') + qty(c.inventory, 'grain') === 0).length;
   const urgent = !routine && (hungry >= 2 || local + inTransit < pop.length * 2) && local + inTransit < pop.length * 3;
   if (urgent && st.convoyDay !== undefined && d.day - st.convoyDay < 3) return 0;
@@ -157,19 +157,46 @@ export function grainConvoy(state: GameState, sid: string, routine = false): num
     const hours = roadPath(state, from, sid)!.hours;
     state.convoys ??= [];
     state.idSeq += 1;
-    const convoy: GrainConvoy = { id: `cv${state.idSeq}`, from, to: sid, marketId: market.id, cargo: { [item]: n }, departTime: state.time, arriveTime: state.time + hours * 60, urgent };
+    // la commande de routine se paie et se charge le samedi ; le convoi part le lundi matin (story 012)
+    const departTime = urgent ? state.time : grainOrderDeparture(state);
+    const convoy: GrainConvoy = { id: `cv${state.idSeq}`, from, to: sid, marketId: market.id, cargo: { [item]: n }, departTime, arriveTime: departTime + hours * 60, urgent };
+    if (!urgent) convoy.pending = true;
     state.convoys.push(convoy);
-    hireNpcEscorts(state, convoy, 'grain'); // story 010 : des habitants de la localité de départ peuvent l'escorter
+    if (urgent) hireNpcEscorts(state, convoy, 'grain'); // story 010 : des habitants de la localité de départ peuvent l'escorter
     const what = item === 'grain' ? `${n} boisseaux de grain` : `${n} miches de pain`;
     logEvent(state, { type: 'caravan', importance: urgent ? 2 : 1, locationId: st.squareId, businessId: market.id,
       text: urgent
         ? `Un convoi d'urgence de ${what}${gift > 0 ? ` (dont ${gift} donnés par charité)` : ''} part de ${state.settlements[from].name} pour ${st.name} (${hours} h de route).`
-        : `${market.name} fait venir ${what} de ${state.settlements[from].name} (${hours} h de route).`,
+        : `${market.name} commande ${what} à ${state.settlements[from].name} : le convoi partira ${WEEKDAYS[toDate(departTime).weekday].toLowerCase()} à l’aube (${hours} h de route).`,
       witnesses: pop.map(c => c.id) });
     need -= n; sent += n;
   }
   if (sent > 0 && urgent) st.convoyDay = d.day;
   return sent;
+}
+
+/** Jour de la semaine où les marchés commandent leur grain de routine (samedi), et heure du départ du lundi (story 012). */
+export const GRAIN_ORDER_WEEKDAY = 5;
+export const GRAIN_CONVOY_DEPART_HOUR = 7;
+
+/** Le prochain lundi à l'heure du départ des convois commandés. */
+function grainOrderDeparture(state: GameState): number {
+  const d = toDate(state.time);
+  const days = (DAYS_PER_WEEK - d.weekday) % DAYS_PER_WEEK || DAYS_PER_WEEK;
+  return state.time + days * MIN_PER_DAY + (GRAIN_CONVOY_DEPART_HOUR - d.hour) * 60 - d.minute;
+}
+
+/** Chaque heure : les convois commandés le samedi prennent la route à leur heure, et des habitants peuvent les escorter. */
+export function departOrderedConvoys(state: GameState): void {
+  for (const cv of state.convoys ?? []) {
+    if (!cv.pending || cv.departTime > state.time) continue;
+    delete cv.pending;
+    hireNpcEscorts(state, cv, 'grain'); // story 010
+    const what = (Object.entries(cv.cargo) as [ItemId, number][]).map(([k, v]) => `${v} ${v > 1 ? ITEMS[k].plural : ITEMS[k].name}`).join(', ');
+    logEvent(state, { type: 'caravan', importance: 1, locationId: state.settlements[cv.from].squareId,
+      text: `Le convoi de ${what} commandé par ${state.settlements[cv.to].name} part de ${state.settlements[cv.from].name}.`,
+      witnesses: residents(state, cv.from).filter(c => c.locationId === state.settlements[cv.from].squareId).map(c => c.id) });
+  }
 }
 
 /** Arrivée des convois : la cargaison rejoint l'étal du marché destinataire. */

@@ -71,7 +71,7 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Réputation par localité : on se fait un nom ville par ville, et ce nom ouvre ou ferme des portes (embauche, accueil des inconnus) *(provisional)*
 - [x] Une histoire personnelle : le passé de « de Nulle-Part » se dévoile en chapitres aux grandes étapes de la vie (premier emploi, grade, un toit, un foyer), chacun avec un choix aux effets réels *(provisional)*
 - [x] Des habitants s'engagent comme escortes : gardes et soldats sans emploi accompagnent, contre solde, les convois de grain et les caravanes qui partent de chez eux
-- [ ] L'auberge annonce les départs : on y apprend quels convois et caravanes partent bientôt, pour pouvoir les attendre et les escorter *(provisional)*
+- [x] L'auberge annonce les départs : on y apprend quels convois et caravanes partent bientôt, pour pouvoir les attendre et les escorter
 
 ## Your systems
 —

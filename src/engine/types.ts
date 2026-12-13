@@ -209,6 +209,8 @@ export interface GrainConvoy {
   ambushed?: boolean;
   /** Escorte du convoi : gardes qui font la route avec lui (le joueur, story 002). */
   escortIds?: string[];
+  /** Commandé le samedi, chargé, pas encore parti : il part à `departTime` (story 012). */
+  pending?: boolean;
 }
 export interface Incident { id: string; kind: IncidentKind; settlementId: string; fromDay: number; toDay: number; businessId?: string }
 

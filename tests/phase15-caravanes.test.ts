@@ -1,6 +1,6 @@
 // Phase 15, deuxième étape — les caravanes affrétées par le joueur.
 import { describe, expect, it } from 'vitest';
-import {
+import { businessesIn,
   advanceTime, allBusinesses, charterCaravan, charterFees, charterQuote, checkIntegrity, convoyGuards, createWorld, escortCandidates,
   hireManAtArms, itemBalance, MIN_PER_DAY, moneyBalance, P, playerCaravans, qty, roadPath, settlementIdOf, totalItems, totalMoney,
   transferMoney, type GameState, type ItemId,
@@ -162,6 +162,11 @@ describe('Tes propres biens, tes tournées, ta charrette', () => {
     // laisser les prix s'écarter d'une ville à l'autre : l'intendant exige 10 % de marge
     for (let d = 0; d < 10; d++) { s.characters.player.needs.hunger = 0; s.characters.player.needs.energy = 100; advanceTime(s, MIN_PER_DAY); }
     const p = fund(s, 1500);
+    // un écart de prix sûr, pour que le test ne dépende pas des marges du moment (le monde a changé à la story 012) :
+    // la ville du joueur regorge d'outils, Saint-Aubin n'en a plus
+    const here = settlementIdOf(s, p.locationId);
+    for (const b of businessesIn(s, here)) if (b.sells.includes('tools')) b.stock.tools = 40;
+    for (const b of businessesIn(s, 'staubin')) delete b.stock.tools;
     // le grand livre compte depuis la création du monde : on ramène les totaux à ce point de départ
     const L = s.ledger;
     const m0 = totalMoney(s) - L.externalMoneyIn + L.externalMoneyOut;

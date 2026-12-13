@@ -43,7 +43,8 @@ describe('Postures des PNJ', () => {
     expect(enterTourney(s).ok).toBe(true);
     const seen: string[] = [];
     let n = 0;
-    while (s.encounter && n++ < 200) { encounterAction(s, 'guard'); seen.push(...(s.encounter?.log ?? [])); }
+    // le message de chaque tour compte aussi : le dernier tour clôt l'assaut et emporte son journal
+    while (s.encounter && n++ < 200) { const r = encounterAction(s, 'guard'); seen.push(r.message, ...(s.encounter?.log ?? [])); }
     expect(t.status).toBe('done');
     expect(seen.join(' ') + s.events.slice(-30).map(e => e.text).join(' ')).toMatch(/se met en garde|arme un coup puissant|tente une feinte|feinte/);
     void MIN_PER_DAY;
