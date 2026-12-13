@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 340 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 342 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1939,12 +1939,13 @@ Bois te verse 6 d »).
 | ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
 |---|---|---|---|---|---|
 | C1 | Confusion | 2 | Le tableau était souvent vide, sans un mot : à Valcendre, un matin sur trois seulement a une annonce | Sous la liste, l'auberge dit où en sont les marchands de la ville : en route et jusqu'à quand, en geôle, malades, absents, ou « en ville : il se décidera vers 7 h » (`localMerchantsNews`, `trade.ts`) | corrigé, couvert par un test, vérifié en jeu |
-| C2 | Confusion | 4 | « Plus tard » sur un chapitre du récit ne survit pas à un rechargement de la page | — | ouvert |
+| C2 | Confusion | 4 | « Plus tard » sur un chapitre du récit ne survit pas à un rechargement de la page | La mise de côté est gardée dans la partie (`story.later`, `setChapterLater`), donc dans la sauvegarde ; « Lire le chapitre » du Journal la lève, le chapitre suivant s'ouvre normalement | corrigé, couvert par un test, vérifié dans le navigateur |
 | C3 | Visuel | 4 | « Déjà escorté » pour une caravane | « Déjà escortée » quand c'est une caravane | corrigé, couvert par un test, non vérifié en jeu |
 | C4 | Confusion | 3 | « route sûre » à côté d'escortes déjà engagées : sûre avec ou sans elles ? | « Déjà escortée par X : avec lui et toi, route sûre » | corrigé, couvert par un test, non vérifié en jeu |
 | C5 | Visuel | 3 | Le soir, l'auberge disait encore « il se décidera ce matin » | Après 7 h : « est en ville et ne part pas aujourd'hui. Il se décidera demain vers 7 h. » | corrigé, vérifié en jeu |
 
-Preuve : `production/qa/evidence/playtest-2026-12-13-nouvelles-marchand.png` (au réveil à l'auberge du Chêne Creux,
+Preuves : `production/qa/evidence/playtest-2026-12-13-C2-plus-tard-recharge.png` et `…-C2-rouvert.png` ;
+`production/qa/evidence/playtest-2026-12-13-nouvelles-marchand.png` (au réveil à l'auberge du Chêne Creux,
 « Tancrède Lebois est en ville : il se décidera vers 7 h »).
 
 ## Playtests

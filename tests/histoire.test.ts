@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createWorld, player, liveDays, storyTick, openChapter, chooseStory, storyLog, totalMoney, totalItems, serialize, deserialize,
-  businessesIn, settlementIdOf, getRelation, STORY_MEDALLION_PRICE, STORY_MIN_DAYS_BETWEEN, STORY_INHERITANCE,
+  businessesIn, settlementIdOf, getRelation, setChapterLater, chapterWaiting, STORY_MEDALLION_PRICE, STORY_MIN_DAYS_BETWEEN, STORY_INHERITANCE,
 } from '../src/engine';
 import type { GameState } from '../src/engine';
 
@@ -185,3 +185,33 @@ describe('Story 009 : l’histoire, le pilote automatique et la lignée', () => 
   });
 });
 
+
+describe('Playtest du 13 décembre, C2 : « Plus tard » survit au rechargement', () => {
+  it('un chapitre mis de côté reste de côté après sauvegarde et rechargement, et se rouvre à la demande', () => {
+    // Arrange : le chapitre 1 est ouvert, le joueur le met de côté
+    const s = scene();
+    reach(s, 0);
+    setChapterLater(s, true);
+    // Act : la partie est sauvegardée puis rechargée
+    const back = deserialize(serialize(s)).state!;
+    // Assert : le chapitre est toujours ouvert, et toujours de côté
+    expect(back.story!.open).toBe(0);
+    expect(chapterWaiting(back)).toBe(false);
+    // rouvert depuis le Journal, il attend de nouveau un choix ; un choix efface la mise de côté
+    setChapterLater(back, false);
+    expect(chapterWaiting(back)).toBe(true);
+    setChapterLater(back, true);
+    expect(chooseStory(back, 'ask').ok).toBe(true);
+    expect(back.story!.later).toBeUndefined();
+  });
+
+  it('le chapitre suivant s’ouvre sans être de côté, même si le précédent l’avait été', () => {
+    const s = scene();
+    reach(s, 0);
+    setChapterLater(s, true);
+    expect(chooseStory(s, 'ask').ok).toBe(true);
+    reach(s, 1);
+    expect(s.story!.open).toBe(1);
+    expect(chapterWaiting(s)).toBe(true);
+  });
+});

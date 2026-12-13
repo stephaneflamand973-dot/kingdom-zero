@@ -556,6 +556,8 @@ export interface PlayerStory {
   next: number;              // prochain chapitre à ouvrir (0..4)
   open?: number;             // chapitre ouvert, en attente d'un choix
   openedAt?: number;
+  /** Mis de côté (« Plus tard ») : le chapitre ne s'affiche plus de lui-même, il se rouvre depuis le Journal (C2, playtest du 13 décembre). */
+  later?: boolean;
   lastDay: number;           // jour du dernier choix
   elderId?: string;
   envoyId?: string;

@@ -95,6 +95,7 @@ export function storyTick(state: GameState): number | undefined {
   }
   s.open = s.next;
   s.openedAt = state.time;
+  s.later = undefined;
   return s.open;
 }
 
@@ -262,6 +263,7 @@ export function chooseStory(state: GameState, optionId: string): ActionResult {
   s.choices.push({ chapter: ch.chapter, title: ch.title, option: opt.id, label: opt.label, text: msg, day: day(state), generation: state.dynasty?.generation ?? 1 });
   s.open = undefined;
   s.openedAt = undefined;
+  s.later = undefined;
   s.next = ch.chapter + 1;
   s.lastDay = day(state);
   chronicle(state, `${ch.title} — ${msg}`);
@@ -269,6 +271,21 @@ export function chooseStory(state: GameState, optionId: string): ActionResult {
 }
 
 /** Les chapitres déjà vécus, dans l'ordre (pour la relecture). */
+/**
+ * Met le chapitre ouvert de côté (« Plus tard ») ou le rouvre (Journal → « Lire le chapitre »).
+ * Gardé dans la partie : un rechargement ne le refait pas surgir (C2).
+ */
+export function setChapterLater(state: GameState, later: boolean): void {
+  if (state.story?.open === undefined) return;
+  state.story.later = later || undefined;
+}
+
+/** Un chapitre attend le choix du joueur et n'a pas été mis de côté : la fenêtre du récit doit s'afficher. */
+export function chapterWaiting(state: GameState): boolean {
+  const s = state.story;
+  return !!s && s.open !== undefined && s.heroId === state.playerId && !s.later;
+}
+
 export function storyLog(state: GameState): PlayerStory['choices'] {
   return state.story?.choices ?? [];
 }

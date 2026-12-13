@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activeIncidents, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, settlementIdOf, sleep, toDate, wait } from '../engine';
+import { activeIncidents, chapterWaiting, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, setChapterLater, settlementIdOf, sleep, toDate, wait } from '../engine';
 import { ActionPanel, nextStop } from './ActionPanel';
 import { sound } from './audio';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -33,8 +33,10 @@ function Game() {
   const [talkTo, setTalkTo] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
-  // story 008 : un chapitre mis de côté (« Plus tard ») reste fermé jusqu'à ce qu'on le rouvre depuis le Journal
-  const [storyLater, setStoryLater] = useState<number | null>(null);
+  // story 008 : un chapitre mis de côté (« Plus tard ») reste fermé jusqu'à ce qu'on le rouvre depuis le Journal ;
+  // la mise de côté est gardée dans la partie, donc dans la sauvegarde (C2)
+  const [, setStoryShown] = useState(0);
+  const setLater = (later: boolean) => { setChapterLater(state, later); setStoryShown(v => v + 1); };
   // l'onglet ouvert survit au rechargement (playtest C37) ; simple confort, sans effet si le stockage est refusé
   const [tab, setTabRaw] = useState<SideTab>(() => {
     try { const t = localStorage.getItem('kz-tab') as SideTab | null; if (t && SIDE_TABS.includes(t)) return t; } catch { /* stockage indisponible */ }
@@ -125,14 +127,14 @@ function Game() {
         </div>
         <div className="col-side">
           <ActionPanel game={game} showGuide={prefs.guide} onHelp={() => setHelp(true)} />
-          <SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setStoryLater(null)} />
+          <SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setLater(false)} />
         </div>
       </main>
       <Toasts toasts={game.toasts} onDismiss={game.dismiss} />
       {state.encounter && !state.gameOver && !state.pendingSuccession && <EncounterModal game={game} />}
       {afterFight && !state.encounter && <EncounterEnd text={afterFight} onClose={() => setAfterFight(null)} />}
-      {state.story?.open !== undefined && state.story.heroId === state.playerId && storyLater !== state.story.openedAt && !state.encounter && !state.pendingSuccession && !state.gameOver && !menu && !game.creating && !talkTo
-        && <StoryModal game={game} onLater={() => setStoryLater(state.story?.openedAt ?? null)} />}
+      {chapterWaiting(state) && !state.encounter && !state.pendingSuccession && !state.gameOver && !menu && !game.creating && !talkTo
+        && <StoryModal game={game} onLater={() => setLater(true)} />}
       {state.pendingSuccession && !menu && <SuccessionModal game={game} onMenu={() => setMenu(true)} />}
       {talkTo && !state.encounter && <NpcDialog game={game} npcId={talkTo} onClose={() => setTalkTo(null)} />}
       {help && <HelpModal state={state} prefsApi={prefsApi} onClose={() => setHelp(false)} />}
