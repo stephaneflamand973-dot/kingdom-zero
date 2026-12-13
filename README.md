@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 334 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 338 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1390,6 +1390,61 @@ aucune erreur dans la console.
   `production/qa/evidence/reputation-embauche-{,signee-}{390x844,1280x800}.png`, sans défilement horizontal ni
   erreur de console.
 
+## Des habitants s'engagent comme escortes (stories 010 et 011, fonctionnalité 11 du brief)
+
+- **Qui** : au départ d'un convoi de grain ou d'une caravane marchande sur une route qui n'est pas sûre (risque
+  ≥ `ESCORT_SAFE_RISK`), un ou deux habitants de la localité s'engagent (`NPC_ESCORT_MAX`, `hireNpcEscorts`,
+  `src/engine/escort.ts`). Il leur faut 18 à 55 ans, la santé, un peu de métier des armes
+  (`NPC_ESCORT_MIN_COMBAT`) et du temps : sans place ce jour-là, ou garde qui n'est pas à son poste, ou soldat
+  qui ne patrouille pas. Personne d'une bande, aucun seigneur.
+- **Qui paie** : le marché pour le grain, le marchand pour sa caravane, la même solde que celle offerte au
+  joueur, versée au départ, de caisse à bourse. Chacun garde une réserve (`NPC_ESCORT_MARKET_KEEP`,
+  `NPC_ESCORT_PURSE_KEEP`).
+- **Ils font la route** : heure après heure sur la route du convoi (`moveNpcEscorts`), comptés comme gardes en
+  cas d'embuscade, puis ils rentrent chez eux. Si le joueur escorte le même convoi, l'offre le dit (« Déjà escorté
+  par … ») et ils se battent à ses côtés dans la rencontre.
+- **Mesure (story 011)** : 3 simulations de 16 ans, avant (story 009) → après (stories 010 à 012). Les mondes
+  divergent dès le premier engagement : les écarts sont surtout du hasard, pas un effet des escortes.
+
+| Graine | Escortes engagées | Convois de grain pillés | Caravanes pillées | Sans place | Bandes | ms par jour |
+|---|---|---|---|---|---|---|
+| 42 | 0 → 7 | 2 sur 6 → 2 sur 5 | 4,1 % → 2,7 % | 16,4 % → 14,4 % | 1 → 1 | 25,9 → 34,8 |
+| 7 | 0 → 13 | 3 sur 20 → 1 sur 11 | 2,8 % → 2,5 % | 13,8 % → 17,3 % | 1 → 1 | 25,9 → 33,4 |
+| 11 | 0 → 7 | 4 sur 19 → 1 sur 3 | 4,1 % → 2,7 % | 14,3 % → 14,2 % | 1 → 1 | 29,2 → 33,5 |
+
+  Aucune mort de faim, argent et objets exacts, intégrité 0, sous le budget de 40 ms par jour. Les habitants
+  s'engagent rarement : peu de départs ont lieu sur une route dangereuse, et souvent personne n'est libre ce
+  jour-là. La bande garde son butin (une bande sur chaque graine, avant comme après). Le temps par jour monte
+  d'environ 6 ms.
+- Correctif trouvé pendant la mesure : le premier filtre écartait tout habitant ayant un employeur, donc les gardes
+  hors service ; sur la graine 42, personne ne s'engageait en seize ans. Le test « un garde du manoir hors
+  service peut s'engager » l'a vu échouer avant correction.
+- Vérifié : `tests/escortes-habitants.test.ts` (6 tests) ; une partie d'avant la story se charge et vit 14 jours
+  (intégrité 0, argent exact). Test adapté : `tests/playtest-intendant.test.ts` garantit l'argent de la
+  fondation, que le pilote gagne moins dans le monde changé.
+
+## L'auberge annonce les départs (story 012, fonctionnalité 12 du brief)
+
+- **Le marchand charge le matin, part à midi** : à 7 h il choisit sa destination et achète sa cargaison comme
+  avant (`merchantsPlanTrips`, `src/engine/trade.ts`). La charrette reste en chargement (`status: 'loading'`)
+  et prend la route à midi (`TRIP_DEPART_HOUR`, `departLoadedCaravans`). La cargaison chargée compte déjà dans
+  le bilan matière et dans les ventes prévues des autres marchands.
+- **Ce que dit l'auberge** : « Départs annoncés », une carte sous les mercenaires : le marchand, la
+  destination, l'heure et la cargaison (`announcedDepartures`, `src/ui/Departures.tsx`), et une phrase : « Au
+  départ, tu pourras proposer ton escorte au marchand, contre une solde. »
+- **Rien n'est annoncé qui ne partira pas** : la cargaison est déjà achetée. Seule exception : un marchand mort
+  ou en geôle avant midi ; sa charrette est déchargée à sa halle, sans rien perdre.
+- **Pourquoi pas la veille** : une annonce le soir pour le lendemain a été essayée et abandonnée. Le soir, les
+  acheteurs de la destination ont plus d'argent qu'à l'aube (108 d contre 84 d pour 12 boisseaux sur la graine
+  7) : la moitié des marchands tenus par leur parole partaient à vide.
+- **Pas encore fait** : les convois de grain ne sont pas annoncés, et l'annonce ne vaut que pour la journée, pas
+  pour les trois jours du critère. À décider avec Stéphane.
+- Vérifié : `tests/annonces-departs.test.ts` (3 tests : chaque charrette annoncée part à midi avec sa
+  destination et sa cargaison, sur 2 × 30 jours ; l'annonce disparaît au départ ; un marchand mort laisse sa
+  cargaison à la halle). Deux variantes cassées ont été vues échouer. Test adapté : `tests/phase3.test.ts`
+  attend le départ de midi. Captures `production/qa/evidence/departs-annonces-{390x844,1280x800}.png`, sans
+  défilement horizontal ni erreur de console.
+
 ## Playtest du 5 décembre — les premières minutes (profil débutant)
 
 On a joué les premières heures d'une partie comme un joueur, à la souris et au clavier, à 1 280 × 720, en
@@ -1926,7 +1981,10 @@ moteur restera l'autorité sur les faits).
 - L’argent tend encore à se concentrer chez les épargnants ; dividendes, domesticité et dons aux hospices le
   font recirculer, sans investissement à proprement parler. Les salaires glissent vers le plancher.
 - Les vivres de disette (racines, baies) sont comptés comme du grain. Les convois de grain peuvent être pillés
-  (story 001) ; le joueur peut les escorter (story 002), mais aucun PNJ ne s'engage de lui-même comme escorte.
+  (story 001) ; le joueur peut les escorter (story 002), et des habitants s'engagent aussi (stories 010–011),
+  mais rarement : 7 à 13 fois en seize ans sur les graines mesurées.
+- L'auberge n'annonce que les caravanes chargées le matin (départ à midi), pas les convois de grain ni les
+  départs des jours suivants (story 012, critère en attente d'une décision).
 - Le son est volontairement simple (synthèse) ; la vérification mesure qu'un signal est produit, pas sa
   qualité à l'oreille.
 - Les reconquêtes des maisons exilées échouent le plus souvent (peu de partisans, pas de tribut). On compte 4 à 12

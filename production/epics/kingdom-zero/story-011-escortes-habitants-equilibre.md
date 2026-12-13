@@ -1,12 +1,12 @@
 # Story 011: Les escortes des habitants, mesurées et racontées
 
 > **Epic**: Kingdom Zero
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: S
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -28,10 +28,10 @@
 
 *From `design/game-brief.md` (Challenge : « un bon équilibre » ; Keep : « le monde qui vit sans le joueur »), scoped to this story:*
 
-- [ ] Sur 3 simulations de 16 ans : aucun mort de faim, argent et objets exacts, intégrité 0, temps sous 40 ms par jour simulé ; la part de convois pillés et le chômage sont mesurés avant et après, et l'écart est écrit dans le README.
-- [ ] Les bandes de brigands ne disparaissent pas faute de butin : leur nombre en fin de simulation reste du même ordre qu'avant.
-- [ ] La limite connue « aucun PNJ ne s'engage de lui-même comme escorte » est retirée du README.
-- [ ] Une partie d'avant la story se charge et continue sans erreur.
+- [x] Sur 3 simulations de 16 ans : aucun mort de faim, argent et objets exacts, intégrité 0, temps sous 40 ms par jour simulé ; la part de convois pillés et le chômage sont mesurés avant et après, et l'écart est écrit dans le README.
+- [x] Les bandes de brigands ne disparaissent pas faute de butin : leur nombre en fin de simulation reste du même ordre qu'avant.
+- [x] La limite connue « aucun PNJ ne s'engage de lui-même comme escorte » est retirée du README.
+- [x] Une partie d'avant la story se charge et continue sans erreur.
 
 ---
 
@@ -50,6 +50,8 @@
 ## Files
 
 - README.md
+- src/engine/escort.ts (correctif : gardes et soldats hors service)
+- tests/escortes-habitants.test.ts
 
 ---
 
@@ -64,7 +66,7 @@
 **Story Type**: Integration
 **Required evidence**: Integration — mesure documentée dans le README.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Mesure écrite dans le README (« Des habitants s'engagent comme escortes »)
 
 ---
 
