@@ -207,9 +207,30 @@ export interface Quest {
  * les petites affaires (story 016) tiennent sur une seule carte, nées d'un fait du jour autour du joueur.
  */
 export type AffairKind = 'dette' | MomentKind;
-/** Les petites affaires (story 016) : une carte, deux ou trois choix, née d'un fait réel du jour. */
+/**
+ * Les petites affaires (story 016) : une carte, deux ou trois choix, née d'un fait réel du jour. Les échos (story 017)
+ * en sont deux de plus : une personne aidée revient avec un présent (merci), une personne blessée avec des ragots (rancune).
+ */
 export type MomentKind = 'pret' | 'aumone' | 'creance' | 'querelle' | 'noces' | 'deuil' | 'requete' | 'des' | 'rixe' | 'cession'
-  | 'salaire' | 'renvoi' | 'malade' | 'fete';
+  | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune';
+/** Story 017 : ce qu'un choix laisse chez quelqu'un. Des semaines plus tard, la trace peut revenir (un écho). */
+export interface MomentTrace {
+  /** Celui ou celle qui s'en souvient. */
+  npcId: string;
+  /** Le joueur qui a fait ce choix (l'héritier n'en reçoit pas l'écho). */
+  playerId: string;
+  /** L'affaire, et ce qui a été fait : l'option choisie, ou « raison », « tort », « paix », « tricheur », « rosse ». */
+  kind: AffairKind;
+  choice: string;
+  /** +1 : un bienfait ; −1 : un tort. */
+  sign: 1 | -1;
+  day: number;
+  settlementId: string;
+  /** L'autre personne en jeu : l'adversaire d'une querelle, le défunt d'un deuil, le patron qui a payé. */
+  otherId?: string;
+  /** La somme en jeu (prêt, présent, gages perdus). */
+  amount?: number;
+}
 /**
  * offre : le donneur attend ta réponse ; recouvrer : il faut aller trouver la cible ; attente : un délai court ;
  * fin : le dénouement attend d'être lu ; close : lu, gardé un temps pour le Journal.
@@ -232,6 +253,8 @@ export interface Affair {
   showFrom?: number;
   /** Petites affaires : variante du texte, tirée à la naissance. */
   variant?: number;
+  /** Échos (story 017) : le souvenir qui ramène cette personne. */
+  echo?: MomentTrace;
   /** Localité du donneur : c'est là qu'il vient te trouver. */
   settlementId: string;
   /** Le joueur à qui l'affaire est proposée (change à la succession). */
@@ -593,8 +616,13 @@ export interface GameState {
   affairOfferDay?: number;
   /** Jour du dernier arrêt du pilote automatique pour une affaire (une fois par jour au plus, story 015). */
   affairStopDay?: number;
-  /** Petites affaires (story 016) : jour de la dernière carte de chaque sorte, et de chaque personne venue. */
-  momentMemo?: { kinds: Partial<Record<MomentKind, number>>; npcs: Record<string, number> };
+  /**
+   * Petites affaires (story 016) : jour de la dernière carte de chaque sorte, et de chaque personne venue ; et les
+   * traces laissées par les choix du joueur, qui peuvent revenir en échos (story 017) ; et le rang du prochain
+   * texte de chaque sorte, pour que deux cartes de même sorte ne s'ouvrent jamais de suite sur les mêmes mots
+   * (story 017, C2).
+   */
+  momentMemo?: { kinds: Partial<Record<MomentKind, number>>; npcs: Record<string, number>; traces?: MomentTrace[]; turns?: Partial<Record<MomentKind, number>> };
   /** Chronique de la lignée du joueur (phase 7). */
   chronicle?: ChronicleEntry[];
   chronicleSeq?: number;

@@ -14,6 +14,7 @@ import { chronicle, logEvent } from './events';
 import { kin } from './family';
 import { activeLoans, businessInTrouble, createLoan, debtOf, MAX_DEBT, ownedBusinesses, SEIZE_BUSINESS_MIN, transferBusiness } from './finance';
 import { accord, aLieu, deLieu, leLieu, LeLieu, ouLieu } from './grammaire';
+import { chooseEcho, consumeTraces, echoCard, echoSeeds, expireEcho, markChoice, pruneTraces, remember } from './echos';
 import { eatFood, finish, guard } from './kernel';
 import { moveTo } from './player';
 import { acceptedQuests, acceptQuest, declineQuest, openOffers, QUEST_NAMES } from './quests';
@@ -22,7 +23,7 @@ import { gainXp } from './skills';
 import { applyBeliefEffect, localReputation, modifyRelation, REP_GOOD } from './social';
 import { MIN_PER_DAY, START_OFFSET_MIN, toDate, WEEKDAYS } from './time';
 import type { DecisionCard } from './affaires';
-import type { ActionResult, Affair, Business, Character, GameState, Loan, MomentKind, WorldEvent } from './types';
+import type { ActionResult, Affair, Business, Character, GameState, Loan, MomentKind, MomentTrace, WorldEvent } from './types';
 import { businessesIn, charactersAt, clamp, de, fullName, hasTrait, newId, player, qty, residents, settlementIdOf } from './util';
 
 /** Réglages des petites affaires (story 016) : valeurs mesurées par simulation, voir la fiche § v1.1. */
@@ -34,7 +35,7 @@ export const MOMENTS = {
   /** Une même personne ne revient pas avant ce nombre de jours. */
   npcCooldownDays: 14,
   /** Une même sorte de carte ne revient pas avant ce nombre de jours. */
-  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0 } as Record<MomentKind, number>,
+  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10 } as Record<MomentKind, number>,
   /** Un fait (dispute, noces, décès) n'est plus d'actualité après ce nombre de jours. */
   freshDays: 2,
   /** Prêt demandé par un patron à court : bornes, et taux de 5 % par semaine sur 4 semaines (comme `lendMoney`). */
@@ -54,9 +55,9 @@ export const MOMENTS = {
   /** Temps passé (minutes) selon le choix. */
   minutes: { short: 10, talk: 20, dice: 30, brawl: 20, feast: 120 },
   /** Heure à laquelle chaque sorte de carte se présente. */
-  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18 } as Record<MomentKind, number>,
+  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12 } as Record<MomentKind, number>,
   /** Délai de réponse : jusqu'à ce soir (0) ou ce nombre de jours de plus. */
-  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0 } as Record<MomentKind, number>,
+  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1 } as Record<MomentKind, number>,
 } as const;
 
 /** Le nom de chaque sorte, pour la carte et le Journal. */
@@ -64,6 +65,7 @@ export const MOMENT_NAMES: Record<MomentKind, string> = {
   pret: 'Un prêt', aumone: 'L’aumône', creance: 'Une échéance manquée', querelle: 'Une querelle', noces: 'Des noces',
   deuil: 'Un deuil', requete: 'Une requête', des: 'Une partie de dés', rixe: 'Une provocation', cession: 'Un atelier à céder',
   salaire: 'Des gages impayés', renvoi: 'Une place perdue', malade: 'Un malade', fete: 'La fête',
+  merci: 'Un bienfait rendu', rancune: 'Une vieille rancune',
 };
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
@@ -111,9 +113,22 @@ function hashRand(state: GameState, day: number, salt: number): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/**
+ * Rang du texte d'une carte qui naît : chaque sorte fait tourner ses textes (le premier tiré au hasard des
+ * naissances), si bien que deux cartes de même sorte ne s'ouvrent jamais de suite sur les mêmes mots (playtest du
+ * 13 décembre, story 017, C2 : trois défis aux dés sur cinq cartes, deux fois la même phrase). Le rang reste sous
+ * 12, multiple du nombre de textes de chaque sorte (2 ou 4), pour que le tour ne saute pas en recommençant.
+ */
+function nextVariant(state: GameState, kind: MomentKind, day: number): number {
+  const turns = (state.momentMemo ??= { kinds: {}, npcs: {} }).turns ??= {};
+  const v = turns[kind] ?? Math.floor(hashRand(state, day, 3) * 12);
+  turns[kind] = (v + 1) % 12;
+  return v;
+}
+
 // ── Naissance ────────────────────────────────────────────────
 
-interface Seed { kind: MomentKind; giver: Character; target: Character; amount?: number; businessId?: string; questId?: string; loanId?: string }
+interface Seed { kind: MomentKind; giver: Character; target: Character; amount?: number; businessId?: string; questId?: string; loanId?: string; echo?: MomentTrace }
 
 /** Les faits récents (depuis hier) de ce type dans la localité, du plus récent au plus ancien. */
 function recentEvents(state: GameState, type: WorldEvent['type'], sid: string, day: number): WorldEvent[] {
@@ -241,6 +256,8 @@ export function momentCandidates(state: GameState, p: Character, sid: string, da
     if (out.some(x => x.kind === 'malade' && x.giver.id === c.id)) continue;
     out.push({ kind: 'malade', giver: c, target: c });
   }
+  // 13. un écho (story 017) : quelqu'un que tu as aidé ou blessé, il y a des semaines, s'en souvient
+  out.push(...echoSeeds(state, p, day, locals));
   return out;
 }
 
@@ -265,6 +282,14 @@ function missedCredit(state: GameState, p: Character, day: number): Seed | undef
 }
 
 /**
+ * Les affaires nées pour ce joueur sur les sept derniers jours : petites affaires, échos et offres de La dette, qui
+ * partagent le même plafond (`weeklyMax`, story 017).
+ */
+export function bornThisWeek(state: GameState, playerId: string, day: number): number {
+  return (state.affairs ?? []).filter(a => a.playerId === playerId && toDate(a.createdTime).day > day - 7).length;
+}
+
+/**
  * Chaque jour, après La dette : peut-être une petite affaire. Une créance manquée et la fête de saison viennent
  * d'abord (une conséquence, une date fixe) ; sinon, une chance par jour (`roll`, tiré par hachage, peut être imposé),
  * une seule carte en attente à la fois, au plus `weeklyMax` sur sept jours, et parmi les sortes qui ont matière,
@@ -278,11 +303,11 @@ export function bornMoment(state: GameState, day: number, roll = hashRand(state,
   if (state.locations[p.locationId]?.kind === 'road') return undefined;
   const sid = settlementIdOf(state, p.locationId);
   const memo = state.momentMemo ??= { kinds: {}, npcs: {} };
+  pruneTraces(state, day);
   // une créance manquée (conséquence d'un prêt) et la fête de saison (date fixe) viennent sans tirage
   let seed = missedCredit(state, p, day) ?? (memo.kinds.fete === day ? undefined : feastSeed(state, sid, day));
   if (!seed) {
-    const lastWeek = all.filter(a => a.kind !== 'dette' && a.playerId === p.id && toDate(a.createdTime).day > day - 7).length;
-    if (lastWeek >= MOMENTS.weeklyMax) return undefined;
+    if (bornThisWeek(state, p.id, day) >= MOMENTS.weeklyMax) return undefined;
     if (roll >= MOMENTS.dailyChance) return undefined;
     const fresh = momentCandidates(state, p, sid, day).filter(s => {
       const k = memo.kinds[s.kind], n = memo.npcs[s.giver.id];
@@ -301,8 +326,9 @@ export function bornMoment(state: GameState, day: number, roll = hashRand(state,
     step: 'offre', createdTime: state.time, choices: [], amount: seed.amount, businessId: seed.businessId, questId: seed.questId, loanId: seed.loanId,
     showFrom: dayStart(day) + hour * 60,
     deadline: loan ? dayStart(loan.nextDueDay) : dayStart(day + MOMENTS.extraDays[seed.kind]) + 22 * 60,
-    variant: Math.floor(hashRand(state, day, 3) * 2),
+    variant: nextVariant(state, seed.kind, day), echo: seed.echo,
   };
+  if (seed.echo) consumeTraces(state, seed.echo);
   all.push(a);
   memo.kinds[seed.kind] = day;
   memo.npcs[seed.giver.id] = day;
@@ -319,7 +345,10 @@ export function advanceMoment(state: GameState, a: Affair): void {
     || (a.kind === 'creance' && state.loans.find(l => l.id === a.loanId)?.status !== 'active')
     || (a.kind === 'cession' && state.businesses[a.businessId ?? '']?.ownerId !== a.giverId)
     || !momentCard(state, a); // plus rien à décider (gages payés, fièvre tombée…)
-  if (gone) { a.step = 'close'; a.later = undefined; a.outcome = { ok: false, text: 'L’occasion est passée.', time: state.time }; }
+  if (!gone) return;
+  // une rancune sans réponse se dit quand même (story 017) ; le reste se perd sans reproche
+  const said = state.time >= a.deadline && a.playerId === state.playerId ? expireEcho(state, a) : undefined;
+  a.step = 'close'; a.later = undefined; a.outcome = { ok: false, text: said ?? 'L’occasion est passée.', time: state.time };
 }
 
 // ── Cartes ───────────────────────────────────────────────────
@@ -376,17 +405,24 @@ function partnerAt(state: GameState, p: Character, sid: string, except: string[]
 export function momentCard(state: GameState, a: Affair): DecisionCard | undefined {
   const g = state.characters[a.giverId], t = state.characters[a.targetId];
   const p = player(state);
-  if (!g || !t || a.step !== 'offre') return undefined;
+  // une personne morte entre-temps ne vient plus te trouver, et l'on ne prend pas parti pour un mort (playtest du
+  // 13 décembre, story 017, C1 : une miche portée au chevet d'un mort) ; le deuil, lui, parle d'un défunt
+  const withTarget = a.kind === 'querelle' || a.kind === 'noces' || a.kind === 'salaire';
+  if (!g?.alive || !t || (withTarget && !t.alive) || a.step !== 'offre') return undefined;
   const kicker = `Une affaire · ${MOMENT_NAMES[a.kind as MomentKind]}`;
   const v = a.variant ?? 0;
   const card = (title: string, text: string, options: DecisionCard['options']): DecisionCard => ({ affairId: a.id, kicker, title, text, options });
   switch (a.kind) {
+    case 'merci': case 'rancune': {
+      const c = echoCard(state, a);
+      return c && card(c.title, c.text, c.options);
+    }
     case 'pret': {
       const b = state.businesses[a.businessId ?? ''], amount = a.amount ?? 0;
       if (!b) return undefined;
       const { totalDue } = loanDue(amount);
       const gift = round5(amount * MOMENTS.gifts.loanGiftShare);
-      const text = v === 0
+      const text = v % 2 === 0
         ? `${fullName(g)} vient te trouver, le bonnet à la main. ${LeLieu(b.name)} n’a plus de quoi payer ses ouvriers cette semaine. « Prête-moi ${amount} d : je t’en rendrai ${totalDue} en quatre semaines, sur ma parole. »`
         : `« Je ne te le demanderais pas si j’avais le choix. » ${fullName(g)} te montre la caisse ${deLieu(b.name)}, presque vide : il lui faut ${amount} d pour tenir. ${Il(g)} t’en rendrait ${totalDue} en quatre semaines.`;
       return card(`${g.firstName} a besoin d’argent`, text, [
@@ -397,7 +433,7 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
     }
     case 'aumone': {
       const bread = qty(p.inventory, 'bread') > 0;
-      const text = v === 0
+      const text = v % 2 === 0
         ? `${fullName(g)} t’arrête au coin de la rue. ${Il(g)} n’a pas mangé depuis hier, et sa bourse est vide. « Ce que tu pourras, ${p.firstName}. Dieu te le rendra. »`
         : `Tu reconnais ${fullName(g)}, assis${e(g)} contre un mur, les traits tirés par la faim. ${Il(g)} te regarde passer sans oser rien demander.`;
       return card(`${g.firstName} a faim`, text, [
@@ -416,7 +452,7 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
       ]);
     }
     case 'querelle': {
-      const text = v === 0
+      const text = v % 2 === 0
         ? `${fullName(g)} et ${fullName(t)} se sont disputé${g.sex === 'F' && t.sex === 'F' ? 'es' : 's'}, et tout le quartier l’a entendu. ${g.firstName} vient te prendre à témoin : « Dis-${le(t)}, toi, qui a raison ! » ${t.firstName} attend ta réponse, les bras croisés.`
         : `On ne parle que de la brouille entre ${fullName(g)} et ${fullName(t)}. ${g.firstName} t’attrape par la manche : « Toi, on t’écoute. Dis-${le(t)} devant tout le monde, qui a raison. »`;
       return card(`${g.firstName} contre ${t.firstName}`, text, [
@@ -428,7 +464,7 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
     case 'noces': {
       const gift = a.amount ?? MOMENTS.gifts.wedding;
       const partner = partnerAt(state, p, a.settlementId, [g.id, t.id]);
-      const text = v === 0
+      const text = v % 2 === 0
         ? `${fullName(g)} épouse ${fullName(t)}. On danse déjà sur la place, et ${g.firstName} t’a fait dire que tu serais ${p.sex === 'F' ? 'la bienvenue' : 'le bienvenu'} au banquet.`
         : `Les cloches sonnent pour ${g.firstName} et ${t.firstName}. Une place t’attend à leur table, si tu veux bien la prendre.`;
       return card(`Les noces ${de(g.firstName)} et ${t.firstName}`, text, [
@@ -458,9 +494,13 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
     }
     case 'des': {
       const { small, big } = MOMENTS.dice;
-      const text = v === 0
-        ? `La journée finie, ${fullName(g)} sort trois dés de sa bourse et te défie : « Une partie, pour voir si la chance t’aime ? »`
-        : `« Tu as l’air d’avoir la main heureuse ce soir. » ${fullName(g)} fait rouler ses dés sur la table et pose une pièce à côté.`;
+      // quatre façons de proposer la partie : la carte la plus fréquente avec la fête (story 017, C2)
+      const text = [
+        `La journée finie, ${fullName(g)} sort trois dés de sa bourse et te défie : « Une partie, pour voir si la chance t’aime ? »`,
+        `« Tu as l’air d’avoir la main heureuse ce soir. » ${fullName(g)} fait rouler ses dés sur la table et pose une pièce à côté.`,
+        `${fullName(g)} secoue trois dés dans un gobelet de corne, l’air de s’ennuyer ferme. « Personne ne veut jouer avec moi ce soir. Toi, peut-être ? »`,
+        `Des éclats de rire montent d’un coin où l’on joue. ${fullName(g)} te fait signe d’approcher et pousse les dés vers toi : « À toi de lancer, si tu as du cran. »`,
+      ][v % 4];
       return card(`${g.firstName} te défie aux dés`, text, [
         { id: 'petite', label: `Miser ${small} d`, detail: 'Le plus gros total gagne la mise.', disabled: p.money < small ? `Il te faut ${small} d.` : undefined },
         { id: 'grosse', label: `Miser ${big} d`, detail: hasTrait(g, 'colerique') ? `${g.firstName} n’aime pas perdre.` : 'Gros jeu, grosse prise.', disabled: p.money < big ? `Il te faut ${big} d.` : g.money < big ? `${g.firstName} n’a pas de quoi miser autant.` : undefined },
@@ -468,7 +508,7 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
       ]);
     }
     case 'rixe': {
-      const text = v === 0
+      const text = v % 2 === 0
         ? `${fullName(g)} te barre le chemin, les poings serrés. « Toi… ça fait longtemps que j’attends ça. » Les badauds s’arrêtent pour voir.`
         : `${fullName(g)} a bu, et ${il(g)} t’a vu${e(p)}. ${Il(g)} crache par terre devant toi et lance, assez fort pour que tout le monde entende : « Alors, on fait moins ${p.sex === 'F' ? 'la fière' : 'le fier'} ? »`;
       return card(`${g.firstName} te cherche`, text, [
@@ -556,8 +596,17 @@ function witnessed(state: GameState, ev: WorldEvent, except: string[]): void {
   for (const w of ev.witnesses) if (!except.includes(w)) applyBeliefEffect(state, w, ev);
 }
 
-/** Une petite affaire se tranche : le choix agit, la carte se referme et reste au Journal. */
+/**
+ * Une petite affaire se tranche : le choix agit, la carte se referme et reste au Journal. Un choix réussi laisse une
+ * trace chez la personne qu'il touche, qui pourra revenir en écho (story 017).
+ */
 export function chooseMoment(state: GameState, a: Affair, optionId: string): ActionResult {
+  const r = settleMoment(state, a, optionId);
+  if (r.ok) markChoice(state, a, optionId);
+  return r;
+}
+
+function settleMoment(state: GameState, a: Affair, optionId: string): ActionResult {
   const gd = guard(state); if (gd) return gd;
   const card = momentCard(state, a);
   const opt = card?.options.find(o => o.id === optionId);
@@ -574,6 +623,7 @@ export function chooseMoment(state: GameState, a: Affair, optionId: string): Act
     return ok(message, minutes);
   };
   switch (a.kind) {
+    case 'merci': case 'rancune': return chooseEcho(state, a, optionId, done);
     case 'pret': {
       const b = state.businesses[a.businessId ?? ''], amount = a.amount ?? 0;
       if (optionId === 'preter') {
@@ -732,6 +782,7 @@ export function chooseMoment(state: GameState, a: Affair, optionId: string): Act
           modifyRelation(state, g.id, p.id, -10, -6);
           logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
             text: `${fullName(g)} accuse ${fullName(p)} d’avoir triché aux dés.` });
+          remember(state, a, g, -1, 'tricheur');
           return done(`Tes ${mine} contre ses ${theirs} : tu gagnes ${paid} d. ${g.firstName} renverse la table et t’accuse d’avoir triché devant tout le monde.`, MOMENTS.minutes.dice);
         }
         modifyRelation(state, g.id, p.id, -2, 0);
@@ -767,6 +818,7 @@ export function chooseMoment(state: GameState, a: Affair, optionId: string): Act
         text: won ? `${fullName(p)} rosse ${fullName(g)}, qui l’avait provoqué${e(p)}.` : `${fullName(g)} rosse ${fullName(p)} devant tout le monde.` });
       if (won) {
         modifyRelation(state, g.id, p.id, -3, 6);
+        remember(state, a, g, -1, 'rosse');
         for (const w of here) if (w !== g.id) modifyRelation(state, w, p.id, 1, 2);
         return done(`${opened}Les coups pleuvent. ${g.firstName} finit au sol, et les badauds t’applaudissent (santé −${myLoss}).`, MOMENTS.minutes.brawl);
       }

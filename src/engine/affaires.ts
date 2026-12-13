@@ -7,6 +7,7 @@
 // ─────────────────────────────────────────────────────────────
 import { P, transferMoney } from './economy';
 import { chronicle, logEvent } from './events';
+import { markChoice } from './echos';
 import { collectDebt, collectInKind, inKindValue, recordIOU, SEIZE_BUSINESS_MIN } from './finance';
 import { finish, guard } from './kernel';
 import { chance } from './rng';
@@ -15,7 +16,7 @@ import { MIN_PER_DAY, START_OFFSET_MIN, toDate } from './time';
 import type { ActionResult, Affair, Character, GameState, Loan } from './types';
 import { charactersAt, de, fullName, hasTrait, newId, player, settlementIdOf } from './util';
 import { ouLieu } from './grammaire';
-import { advanceMoment, bornMoment, byDay, chooseMoment, dayName, momentCard, momentJournal } from './moments';
+import { advanceMoment, bornMoment, bornThisWeek, byDay, chooseMoment, dayName, momentCard, momentJournal, MOMENTS } from './moments';
 
 /** Réglages des affaires : valeurs de départ de la fiche, mesurées par simulation (story 013). */
 export const AFFAIRS = {
@@ -84,6 +85,9 @@ export function dailyAffairs(state: GameState): void {
   if (!p?.alive || state.observer || state.affairOfferDay === day) return;
   const known = new Set(state.affairs.map(a => a.loanId));
   if (affairsOf(state).filter(a => a.kind === 'dette' && a.step === 'offre').length >= AFFAIRS.maxOffers) { if (bornMoment(state, day)) state.affairOfferDay = day; return; }
+  // story 017 : La dette partage le plafond des petites affaires (au plus `weeklyMax` nouvelles sur sept jours) ;
+  // l'offre n'est pas perdue, elle peut naître un autre jour tant que l'échéance reste manquée
+  if (bornThisWeek(state, p.id, day) >= MOMENTS.weeklyMax) { if (bornMoment(state, day)) state.affairOfferDay = day; return; }
   const busy = new Set(state.affairs.filter(a => a.step !== 'close').map(a => a.giverId));
   for (const loan of state.loans) {
     if (loan.status !== 'active' || loan.missed !== 1 || loan.nextDueDay <= day + 1 || known.has(loan.id)) continue;
@@ -292,6 +296,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
       logEvent(state, { type: 'argument', actorId: target.id, targetId: p.id, importance: 2, locationId: p.locationId,
         text: `${fullName(target)} envoie promener ${fullName(p)}, venu${e(p)} réclamer une dette devant tout le monde.`, witnesses });
       conclude(state, a, false, `${fullName(target)} t’envoie promener devant tout le monde et ne lâche pas un denier. ${a.mode === 'rachat' ? 'La créance reste à toi : l’échéance dira le reste.' : `${giver.firstName} devra s’en remettre à l’échéance.`}`);
+      markChoice(state, a, optionId); // story 017 : le débiteur s'en souviendra
       finish(state, p, AFFAIRS.minutes.demand);
       return ok(`${target.firstName} t’envoie promener.`, AFFAIRS.minutes.demand);
     }
@@ -307,6 +312,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
       ? `${fullName(target)} vide ses poches devant toi : rien. ${Il(target)} t’en veut d’avoir été humilié${e(target)} pour rien.`
       : `${fullName(target)} paie ${paid} d${rest > 0 ? ` et doit encore ${rest} d` : ', tout ce qu’' + il(target) + ' devait'}.${shareText} ${Il(target)} ne te salue plus.`;
     conclude(state, a, paid > 0, text);
+    markChoice(state, a, optionId);
     if (paid >= 30) chronicle(state, `${fullName(p)} fait payer à ${fullName(target)} une dette de ${paid} d.`);
     finish(state, p, AFFAIRS.minutes.demand);
     return ok(paid ? `${target.firstName} paie ${paid} d.` : `${target.firstName} n’a rien.`, AFFAIRS.minutes.demand);
@@ -318,6 +324,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     logEvent(state, { type: 'loan', actorId: p.id, targetId: target.id, importance: 2, locationId: p.locationId,
       text: `${fullName(target)} cède ${goods.join(', ')} pour sa dette envers ${loan.lenderId === p.id ? fullName(p) : fullName(lender)}.`, witnesses });
     conclude(state, a, value > 0, `${fullName(target)} cède ${goods.join(', ')}, pour ${value} d${loan.remaining > 0 ? ` ; ${il(target)} doit encore ${loan.remaining} d` : ''}.${shareText}`);
+    markChoice(state, a, optionId);
     finish(state, p, AFFAIRS.minutes.inKind);
     return ok(`${target.firstName} cède ${goods.join(', ')}.`, AFFAIRS.minutes.inKind);
   }
@@ -331,6 +338,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     if (a.mode === 'mandat') modifyRelation(state, giver.id, p.id, -4, -4);
     logEvent(state, { type: 'loan', actorId: p.id, targetId: target.id, importance: 1, locationId: p.locationId,
       text: `${fullName(p)} accorde ${AFFAIRS.delayDays} jours à ${fullName(target)} pour sa dette.`, witnesses });
+    markChoice(state, a, optionId);
     finish(state, p, AFFAIRS.minutes.delay);
     return ok(`Tu accordes ${AFFAIRS.delayDays} jours à ${target.firstName}. ${Il(target)} te remercie, les yeux baissés.`, AFFAIRS.minutes.delay);
   }

@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   createWorld, player, residents, settlementIdOf, toDate, ensureRelation, getRelation, checkIntegrity, advanceTime,
   businessesIn, liveDays, logEvent, createLoan, transferBusiness, bornMoment, momentCandidates, momentCard, recordIOU, fireEmployee,
-  pendingAffairCard, chooseAffair, affairJournal, dailyAffairs, MOMENTS, STORY_CHAPTERS,
+  pendingAffairCard, chooseAffair, affairJournal, dailyAffairs, killCharacter, kin, fullName, MOMENTS, STORY_CHAPTERS,
 } from '../src/engine';
 import type { Affair, Business, Character, GameState, MomentKind } from '../src/engine';
 
-const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete'];
+const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune'];
 
 interface Scene { s: GameState; p: Character; sid: string; day: number }
 
@@ -24,9 +24,10 @@ function scene(): Scene {
   return { s, p, sid, day: toDate(s.time).day };
 }
 
-/** Seule cette sorte peut naître aujourd'hui : les autres viennent « d'être vues » (délai de retour en cours). */
+/** Seule cette sorte peut naître aujourd'hui : les autres viennent « d'être vues » (délai de retour en cours) ;
+ *  la rotation des textes, elle, se poursuit. */
 function only(s: GameState, kind: MomentKind, day: number): void {
-  s.momentMemo = { kinds: Object.fromEntries(KINDS.filter(k => k !== kind).map(k => [k, day])), npcs: {} };
+  s.momentMemo = { kinds: Object.fromEntries(KINDS.filter(k => k !== kind).map(k => [k, day])), npcs: {}, turns: s.momentMemo?.turns };
 }
 
 /** Un patron de la place, dont la caisse ne paie plus les ouvriers, qui connaît le joueur et l'apprécie. */
@@ -314,6 +315,25 @@ describe('Story 016 : la langue des cartes (playtest du 13 décembre, C1 et C2)'
     expect(seen.length).toBeGreaterThan(1);
     for (const m of seen) expect(m).toMatch(/^(Tes \d+ contre ses \d+ : tu|Ses \d+ contre tes \d+ : |\d+ partout)/);
   });
+
+  it('quatre défis aux dés de suite s\'ouvrent sur quatre phrases différentes (playtest du 13 décembre, story 017, C2)', () => {
+    // Arrange : des défis qui se suivent, lancés par des joueurs différents
+    const sc = scene();
+    const openings: string[] = [];
+    // Act
+    for (let d = sc.day; d < sc.day + 60 && openings.length < 4; d++) {
+      only(sc.s, 'des', d);
+      sc.s.affairs = [];
+      const a = bornMoment(sc.s, d, 0);
+      if (!a) continue;
+      expect(texts(sc.s, a)).not.toMatch(BAD);
+      const g = sc.s.characters[a.giverId];
+      openings.push(momentCard(sc.s, a)!.text.split(fullName(g)).join('X').replace(/\b(Il|Elle|il|elle)\b/g, '·'));
+    }
+    // Assert : le même défi ne revient pas avant les trois autres
+    expect(openings).toHaveLength(4);
+    expect(new Set(openings).size).toBe(4);
+  });
 });
 
 describe('Story 016 : le rythme (fiche § v1.1)', () => {
@@ -374,5 +394,29 @@ describe('Story 016 : le rythme (fiche § v1.1)', () => {
     expect(sc.s.time).toBeLessThan(a.deadline);
     expect(a.choices).toEqual([]);
     expect(pendingAffairCard(sc.s)?.affairId).toBe(a.id);
+  });
+});
+
+describe('Story 016 : une carte ne parle jamais d\'un mort comme d\'un vivant (playtest du 13 décembre, story 017, C1)', () => {
+  it('un malade mort avant que sa carte s\'ouvre : plus de carte, plus d\'arrêt du pilote, et la miche reste dans ta besace', () => {
+    // Arrange : un voisin qui t'apprécie a la fièvre ; la carte « X est malade » est née ce matin
+    const sc = scene();
+    const n = residents(sc.s, sc.sid).find(c => c.alive && !c.isPlayer && c.age >= 18 && c.age < 60 && !kin(sc.s, sc.p, c))!;
+    n.sick = 30;
+    ensureRelation(sc.s, n.id, sc.p.id).affinity = 10;
+    logEvent(sc.s, { type: 'sickness', actorId: n.id, locationId: sc.p.locationId, importance: 1, witnesses: [], text: 'fièvre' });
+    sc.p.inventory.bread = 2;
+    only(sc.s, 'malade', sc.day);
+    const a = bornMoment(sc.s, sc.day, 0)!;
+    expect(a.kind).toBe('malade');
+    expect(momentCard(sc.s, a)).toBeDefined();
+    // Act : la fièvre l'emporte avant le soir
+    killCharacter(sc.s, n, 'de maladie');
+    sc.s.time = a.showFrom!;
+    // Assert
+    expect(momentCard(sc.s, a)).toBeUndefined();
+    expect(pendingAffairCard(sc.s)?.affairId).not.toBe(a.id);
+    expect(chooseAffair(sc.s, a.id, 'pain').ok).toBe(false);
+    expect(sc.p.inventory.bread).toBe(2);
   });
 });

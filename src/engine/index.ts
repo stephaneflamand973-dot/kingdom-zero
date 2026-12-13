@@ -43,4 +43,5 @@ export * from './escort';
 export * from './story';
 export * from './affaires';
 export * from './moments';
+export * from './echos';
 export * from './grammaire';

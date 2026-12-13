@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 398 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 413 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -78,6 +78,9 @@ src/engine/        moteur pur TypeScript — aucune dépendance à React, testab
   fief.ts          gouverner son fief : impôt, aménagements, audiences ; chantiers des seigneurs (phase 12)
   tourney.ts       tournois de saison, assauts courtois du joueur (phase 12)
   mastery.ts       savoir-faire : effets des compétences du propriétaire, commandement (phase 14)
+  affaires.ts      affaires en cartes de décision : naissance, étapes, délais ; La dette (stories 013 à 015)
+  moments.ts       petites affaires : 14 cartes à une étape nées des faits du jour (story 016)
+  echos.ts         échos : un choix revient des semaines plus tard, en présent ou en rancune (story 017)
 src/ui/            interface React (carte SVG, panneaux, dialogues, sauvegarde)
   audio.ts         ambiance sonore procédurale (Web Audio, aucun fichier)
   a11y.ts, prefs.ts  fenêtres accessibles (focus, Échap), préférences (son, texte, mouvement, contraste)
@@ -2069,6 +2072,52 @@ En 4 semaines de jeu, le joueur a vu 2 chapitres et 6 sortes de cartes :
 Preuves : `production/qa/evidence/story-016-*.png` (390 × 844) : les cartes des dés, du prêt, de la requête, de la
 place perdue et de la fête, le choix du prêt, la tournée, puis Journal → Affaires plein et vide.
 
+## Les échos (story 017, 13 décembre)
+
+En v1.1, une petite affaire se refermait sans suite : prêter ou refuser ne changeait rien à ce qui venait ensuite.
+Avec les **échos** (`src/engine/echos.ts`, fiche `design/gdd/quetes-en-cartes.md` § v1.2), la ville se souvient.
+
+- Un choix laisse une **trace** sur la personne qu'il touche. Elle est favorable si tu as prêté, donné, accordé un
+  délai, veillé un malade… Elle est défavorable si tu as refusé un prêt, exigé ta créance, donné tort à quelqu'un,
+  rossé quelqu'un…
+- Entre 14 et 56 jours plus tard, la trace peut revenir en carte :
+  - « **Un bienfait rendu** » : la personne t'apporte ce que produit son atelier, quelque chose de son sac ou
+    quelques pièces, pour environ 15 d. Tu l'acceptes, ou tu la remercies sans rien prendre, ce qui la touche
+    davantage ;
+  - « **Une vieille rancune** » : elle raconte partout que tu es « un usurier », « une brute »… Tu peux lui
+    parler (selon ta diplomatie et ton charisme), réparer (10 à 25 d) ou laisser dire. Laissé à lui-même, le
+    ragot touche jusqu'à 8 de ses proches. Tes amis n'y croient pas, et c'est le colporteur qu'ils estiment moins.
+- Une trace ne revient qu'une fois. Les échos et La dette entrent dans le plafond des petites affaires : au plus 2
+  nouvelles cartes sur 7 jours. Leur naissance ne touche pas au hasard du monde.
+
+**Mesures** (2 ans, graines 42, 7 et 11) :
+
+- décisions par semaine : 1,25 / 1,41 / 1,34 ;
+- semaines sans décision : 16 / 13 / 25 % ;
+- au plus 3 à 4 décisions en une semaine. Avant que La dette partage le plafond, la graine 11 montait à 7 ;
+- échos : 13 à 15 % des cartes. Ce sont surtout des bienfaits, avec 1 rancune en 2 ans ;
+- intégrité 0, et 27,4 ms par jour simulé (30,2 ms sans les échos, graine 42).
+
+Les sauvegardes d'avant les échos se chargent et continuent sans écart.
+
+### Playtest du 13 décembre, échos — profil débutant, téléphone
+
+Aélis prête 35 d à Aldric Ferrand pour sa forge. Seize jours plus tard, la carte « Aldric n'a pas oublié » s'ouvre :
+« Il y a deux semaines, tu lui as prêté 35 d quand il ne pouvait plus payer ses ouvriers… » Aldric apporte deux
+fagots de bois. Elle les accepte, ils arrivent dans sa besace, et le Journal note le présent.
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| C1 | Bug | 2 | La carte « Bertrand est malade » s'ouvre après la mort de Bertrand. Aélis laisse une miche « à son chevet » | Une carte ne s'ouvre plus si la personne venue te trouver est morte, ni, pour une querelle, des noces ou des gages, si l'autre personne l'est | corrigé, couvert par un test (vu en échec), pas rejoué en jeu |
+| C2 | Ennui | 3 | 3 cartes de dés sur 5, deux fois avec la même phrase d'ouverture | Quatre ouvertures pour les dés. Chaque sorte fait tourner ses textes : deux cartes de même sorte ne s'ouvrent jamais de suite sur les mêmes mots | corrigé, couvert par un test (vu en échec), pas revu en jeu ; mesure inchangée |
+| — | Point fort | — | Le prêt revient deux semaines plus tard sous forme de présent, et la carte rappelle le geste | — | — |
+
+La besace montrait 4 fagots : le pilote en avait acheté 2, parce qu'il achète du bois quand le sac est vide
+(vérifié par simulation). Ce n'est pas un bug.
+
+Preuves : `production/qa/evidence/story-017-*.png` (390 × 844) : la carte d'Aldric, le présent accepté, la besace
+et le Journal.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -2109,8 +2158,9 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
 - Relations affinité/confiance asymétriques, influence sur les prix, refus de commercer motivés
   par des faits connus (« Aldric Ferrand refuse… Depuis que tu l’as insulté… »), apaisement avec le temps.
 - Succession économique : à la mort d’un propriétaire, l’employé le plus compétent reprend l’affaire.
-- Affaires en cartes de décision : La dette (stories 013 à 015) et 14 petites affaires nées des faits du jour
-  (story 016), soit environ une décision par semaine au pilote automatique.
+- Affaires en cartes de décision : La dette (stories 013 à 015), 14 petites affaires nées des faits du jour
+  (story 016), et leurs échos des semaines plus tard, en présent ou en rancune (story 017). Cela fait 1,25 à 1,41
+  décision par semaine au pilote automatique.
 - Sauvegarde : six emplacements, une sauvegarde rapide et une automatique quotidienne, export/import JSON, versionnement, somme de
   contrôle, contrôle d’intégrité au chargement.
 - Déterminisme complet (même graine + mêmes actions = même monde, testé).

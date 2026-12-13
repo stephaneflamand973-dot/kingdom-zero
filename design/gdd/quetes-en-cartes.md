@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.1
+# Affaires en cartes — fiche v1.2
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -6,6 +6,8 @@
 > Demande : « D'accord pour les quêtes en cartes de décision, fais la fiche » (13/12/2026).
 > **v1.1 (13/12/2026)** : ajout des *petites affaires* (§ v1.1, story 016) après « le jeu est toujours trop
 > monotone ». Décidé sans attendre, sur l'autorisation de Stéphane de décider seul ; **à relire par lui**.
+> **v1.2 (13/12/2026)** : ajout des *échos* (§ v1.2, story 017) : un choix revient des semaines plus tard, en
+> présent ou en rancune. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -211,12 +213,14 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 014 | La carte de décision sur téléphone, et l'onglet Journal → Affaires | UI |
 | 015 | Les affaires et le pilote automatique, la chronique et l'héritier | Integration |
 | 016 | Les petites affaires : quatorze cartes à une étape, nées des faits du jour (v1.1) | Logic |
-| 017 | Le fils perdu | Logic |
-| 018 | La pénurie disputée et la brouille (reprise des requêtes de la phase 7) | Logic |
-| 019 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
+| 017 | Les échos : un choix revient des semaines plus tard, en présent ou en rancune (v1.2) | Logic |
+| 018 | Le fils perdu, né de sources plus larges (§ v1.2) | Logic |
+| 019 | La pénurie disputée et la brouille (reprise des requêtes de la phase 7) | Logic |
+| 020 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
-montré un jeu trop calme (§ v1.1) : on a corrigé d'abord, et la numérotation a glissé d'un cran.
+montré un jeu trop calme (§ v1.1) : on a corrigé d'abord, et la numérotation a glissé d'un cran. Les échos (v1.2)
+l'ont fait glisser d'un cran encore.
 
 ## Mesure de la source de « La dette » (13/12/2026)
 
@@ -295,6 +299,132 @@ un test vu en échec avant la correction :
 - C4 : « avant dans 10 jours » (revu en jeu : « à tenir d'ici 10 jours ») ;
 - C5 : la recommandation disparaissait sans explication (revu en jeu : grisée, avec la raison).
 
+## v1.2 — Les échos (13/12/2026)
+
+**Pourquoi.** En v1.1, chaque petite affaire se referme sur elle-même : prêter, refuser ou tricher aux dés ne
+change rien à ce qui vient ensuite. Le joueur ne sent pas que la ville se souvient de lui. Les échos font revenir
+un choix des semaines plus tard, en bien ou en mal, sous la forme d'une nouvelle carte (story 017).
+
+**Règles.**
+
+- Un choix laisse une **trace** sur la personne qu'il touche. Elle est **favorable** si tu as prêté, donné,
+  accordé un délai, fait l'aumône, apporté un présent aux noces, aidé un endeuillé, payé ou avancé des gages,
+  obtenu d'un patron qu'il les paie, embauché quelqu'un qui avait perdu sa place (ou l'as fait embaucher, ou
+  aidé), veillé un malade, donné raison à quelqu'un, ou réconcilié deux voisins. Elle est **défavorable** si tu
+  as refusé un prêt, exigé ta créance ou l'as saisie en nature, donné tort à quelqu'un, promis des gages sans les
+  payer, renvoyé un ouvrier qui réclamait, rossé quelqu'un dans une bagarre, ou gagné gros aux dés contre un
+  colérique qui t'a accusé d'avoir triché. La personne touchée est le débiteur pour La dette, celui qui t'est venu
+  trouver pour les autres cartes ; une querelle marque les deux voisins, chacun selon le parti que tu as pris.
+- La personne doit être en vie, habiter ta localité et ne pas être de ta famille. La trace reste attachée au
+  joueur qui a fait le choix ; ton héritier n'en hérite pas.
+- Entre **14 et 56 jours** plus tard, une trace peut revenir :
+  - « **Un bienfait rendu** », si la personne t'apprécie encore (affinité ≥ 0, ou si elle est loyale) et a de quoi
+    donner. Elle t'offre un présent qui vaut environ **15 d** (× 1,5 si elle est généreuse, × 0,5 si elle est
+    avare). Elle le prend dans cet ordre :
+    1. ce que produit son atelier, s'il ne vaut pas plus de deux fois la valeur visée ;
+    2. son sac, en gardant 2 miches et 2 boisseaux de grain ;
+    3. sa bourse : le présent visé arrondi à 5 d (10, 15 ou 25 d), sans dépasser le quart de sa bourse, si elle a
+       60 d ou plus ; 5 d si elle a 20 d ou plus ; sinon ses derniers deniers, 3 au plus.
+
+    Tu acceptes le présent, et les objets ou les pièces changent de mains. Tu peux aussi la remercier sans rien
+    prendre, et ce refus la touche davantage.
+  - « **Une vieille rancune** », si elle t'en veut (affinité < 0, ou < 20 si elle est rancunière). Elle raconte
+    partout que tu es « un usurier », « une brute », « vendu à Untel »… Tu choisis :
+    - lui parler : la chance est calculée par une formule (voir plus bas). Si tu échoues, la dispute repart et le
+      ragot circule ;
+    - réparer : 10 d, ou le montant des gages perdus jusqu'à 25 d ;
+    - laisser dire : le ragot circule.
+
+    Une carte laissée sans réponse fait circuler le ragot.
+- Un **ragot** touche au plus **8 proches** de la personne. Ceux qui le croient perdent 4 d'affinité et 8 de
+  confiance envers toi. Un ami à toi (affinité ≥ 30) n'y croit pas, et c'est le colporteur qu'il estime moins
+  (−3 / −6).
+- Une trace ne revient qu'une fois. Les traces s'effacent après 56 jours ; on en garde au plus 40, et les plus
+  anciennes s'effacent d'abord. Un écho ne revient pas plus d'une fois en 7 jours (merci) ou en 10 jours (rancune).
+  Il se montre à 17 h (merci) ou à midi (rancune). Il reste ouvert jusqu'au surlendemain soir (merci) ou au
+  lendemain soir (rancune).
+- Les échos **comptent dans le plafond** des petites affaires : au plus 2 nouvelles cartes sur 7 jours.
+  **La dette partage désormais ce plafond.** La mesure a montré une semaine à 7 décisions sur la graine 11, quand
+  La dette naissait sans plafond (jours 217 à 223 : cinq étapes de La dette, un écho et la fête). Une Dette qui ne
+  peut pas naître n'est pas perdue : elle naît un autre jour, tant que l'échéance reste manquée.
+- Comme toutes les naissances de cartes, celle d'un écho ne touche pas au hasard du monde : elle est tirée d'un
+  hachage. Seul un choix du joueur peut changer le cours du monde.
+
+**Formules.**
+
+| Valeur | Formule | Bornes | Exemple |
+|---|---|---|---|
+| présent visé | `15 × (1,5 généreux ; 0,5 avare ; 1 sinon)` | 7,5 à 22,5 d | généreux : 22,5 d |
+| pièces rendues | `min(max(5, arrondi à 5 du présent visé), ⌊bourse / 4⌋)` si bourse ≥ 60 ; `5` si ≥ 20 ; `min(bourse, 3)` sinon | 1 à 25 d | bourse 80 d : min(15, 20) = 15 d ; généreux, bourse 200 d : min(25, 50) = 25 d |
+| chance de « lui parler » | `clamp(0,25 + diplomatie / 150 + (charisme − 5) × 0,05 − 0,15 si rancunier, 0,1, 0,85)` | 10 à 85 % | diplomatie 30, charisme 6, pas rancunier : 0,25 + 0,2 + 0,05 = 50 % |
+| réparation | `10`, ou `clamp(arrondi à 5 des gages, 5, 25)` pour des gages | 5 à 25 d | gages de 18 d : 20 d |
+| âge du souvenir dit | `clamp(arrondi(jours écoulés / 7), 2, 8)` | « Il y a deux semaines » … « huit » | 16 jours : arrondi(2,3) = « deux semaines » |
+
+**Leviers** (`ECHOS`, `src/engine/echos.ts`) :
+
+- `minDays` et `maxDays` (14 et 56 jours) : fenêtre de retour. En dessous de 14 jours, ce n'est plus un souvenir.
+- `giftValue` (15 d, plage sûre 5 à 30) : valeur d'un présent, petite devant une bourse de 1 400 à 3 000 d.
+- `thanks`, `reconcile`, `quarrel` et `slander` : effets sur les relations, de l'ordre de ceux de `trySlander`.
+- `listeners` (8) : portée d'un ragot.
+- `kindCooldownDays.merci` et `kindCooldownDays.rancune` (7 et 10 jours, dans `MOMENTS`).
+
+**Mesure.** Comme en v1.1 : 2 ans, « Vivre une semaine » en boucle, réponses en tournant sur les options (graines 42,
+7 et 11 ; `measure2.mts`, hors dépôt).
+
+| | v1.1 | v1.2 (échos, plafond partagé) |
+|---|---|---|
+| décisions par semaine | 1,19 / 1,38 / 1,41 | 1,25 / 1,41 / 1,34 |
+| semaines sans décision | 25 / 9 / 22 % | 16 / 13 / 25 % |
+| au plus en une semaine | 4 / 3 / 4 | 3 / 3 / 4 |
+| échos | — | 5 merci / 5 merci et 1 rancune / 5 merci et 1 rancune (13 à 15 % des cartes) |
+| intégrité (argent et objets) | 0 | 0 |
+| temps d'un jour simulé | 30,2 ms (graine 42) | 27,4 ms (graine 42, mesuré à la suite) |
+
+Les rancunes sont rares (1 en 2 ans), parce que la plupart des personnes lésées gardent une affinité positive. Si
+les playtests montrent que le joueur ne sent jamais le poids d'un refus, on pourra élargir la condition, par
+exemple à une affinité < 10 au lieu de < 0, en le mesurant d'abord. Les sauvegardes d'avant les échos (commit
+afb2950, graines 7 et 42) se chargent, vivent 8 semaines, gardent des traces, et se sauvegardent de nouveau sans
+écart d'intégrité.
+
+**Playtest (13/12/2026, téléphone 390 × 844, profil débutant).** Personnage : Aélis, avec l'atout « Petit pécule ».
+Le 27 Printemps, elle prête 35 d à Aldric Ferrand pour sa forge. Seize jours plus tard, la carte « Aldric n'a pas
+oublié » s'ouvre : « Il y a deux semaines, tu lui as prêté 35 d quand il ne pouvait plus payer ses ouvriers… » Aldric
+lui apporte deux fagots de bois. Elle les accepte. Les fagots sont dans sa besace, et le Journal note « Aldric
+Ferrand offre deux fagots de bois à Aélis de Nulle-Part, en souvenir d'un service rendu ». La besace en montre
+quatre : le pilote en avait acheté deux, parce qu'il achète du bois quand le sac est vide (vérifié par simulation
+sur 3 graines). Constats :
+
+- **C1 (bug, gravité 2)** : la carte « Bertrand est malade » s'est ouverte après la mort de Bertrand, et Aélis a
+  laissé une miche à son chevet. *Corrigé* : une carte ne s'ouvre plus si la personne venue te trouver est morte,
+  ni, pour une querelle, des noces ou des gages, si l'autre personne l'est. Test vu en échec avant la correction ;
+  la situation n'a pas été rejouée en jeu.
+- **C2 (ennui, gravité 3)** : 3 cartes de dés sur 5, deux fois avec la même phrase d'ouverture. *Corrigé* : les
+  dés ont maintenant quatre ouvertures. Chaque sorte fait tourner ses textes, si bien que deux cartes de même sorte
+  ne s'ouvrent jamais de suite sur les mêmes mots. Test vu en échec (2 ouvertures différentes sur 4 défis) ; la
+  mesure est identique au chiffre près, puisque seul le texte change. Pas revu en jeu. La fréquence des dés (6 à 8
+  en 2 ans, autant que la fête) n'a pas changé ; elle reste à surveiller.
+- Revus en jeu, venant de la v1.1 : le total des dés dit qui gagne (« Ses 12 contre tes 10 : Mathilde
+  empoche… ») ; « Ermengarde Vasseur est morte de vieillesse » ; « tu en seras avertie ».
+
+**« Le fils perdu » : la source mesurée est trop rare.** Avant d'écrire cette affaire, on a compté sa source : un
+habitant recruté par une bande alors qu'un de ses parents vit dans la même localité. Sur 16 ans, sans joueur, on
+trouve 0, 1 et 0 cas (graines 42, 7 et 11), soit 63 à 64 saisons sur 64 sans aucun. On a donc compté, par saison et
+pour tout le royaume, ce qui arrive aux jeunes de 16 à 30 ans qui ont un parent en ville (`freq-jeunes.mts`, hors
+dépôt) :
+
+| | graine 42 | graine 7 | graine 11 |
+|---|---|---|---|
+| renvoyé de sa place | 0,61 | 0,27 | 0,41 |
+| quitte sa place | 0,27 | 0,25 | 0,20 |
+| gages impayés | 1,13 | — | 0,14 |
+| ne rembourse pas une dette | 0,16 | 0,08 | 0,30 |
+| prend part à une dispute | 0,08 | 0,23 | 0,14 |
+
+Décision : « Le fils perdu » devient la story 018 et naîtra de ces sources plus larges. C'est le parent qui vient
+trouver le joueur, et la bande n'est plus qu'une issue possible. Les montants et la fréquence seront mesurés avant
+livraison. La numérotation glisse encore d'un cran : 019 pour la pénurie disputée et la brouille, 020 pour les
+chapitres et les initiatives.
+
 ## Risques et questions ouvertes
 
 - **Remplacer ou compléter la phase 7 ?** Je propose de remplacer : les 5 requêtes deviennent des premières étapes
@@ -303,7 +433,13 @@ un test vu en échec avant la correction :
   ne jamais apparaître dans une partie. Il faudra mesurer par simulation avant d'écrire les textes, et prévoir
   plusieurs sources par affaire.
 - **Textes** : chaque étape demande 3 à 6 variantes pour ne pas lasser. C'est le vrai coût de production. Les
-  dialogues par IA pourraient le réduire plus tard.
+  dialogues par IA pourraient le réduire plus tard. Depuis la v1.2, chaque sorte fait tourner ses textes : deux
+  cartes de même sorte ne se suivent jamais avec les mêmes mots. Les dés en ont quatre, les autres sortes deux au
+  plus ; ce sont les prochaines à enrichir si un playtest les trouve répétitives.
+- **Présents et pilote** : le pilote achète du bois quand le sac est vide. Dès 4 fagots, il les revend tous sauf
+  un, comme un habitant (lu dans `npc.ts`, pas observé en jeu). Un présent en fagots peut donc repartir au marché
+  à la prochaine semaine vécue au pilote. C'est un détail (gravité 4) ; on le laisse tant qu'aucun joueur ne s'en
+  plaint.
 - **Accords** : tous les textes s'accordent au sexe du joueur, du donneur et de la cible. Les playtests ont relevé
   ce défaut plusieurs fois (C2, C119, C3).
 - **Performance** : la naissance des affaires se calcule une fois par jour, sur les événements du jour, pas à chaque
