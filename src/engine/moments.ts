@@ -28,10 +28,10 @@ import { acceptedQuests, acceptQuest, declineQuest, openOffers, QUEST_NAMES } fr
 import { chance, randInt } from './rng';
 import { gainXp } from './skills';
 import { applyBeliefEffect, localReputation, modifyRelation, REP_GOOD } from './social';
-import { MIN_PER_DAY, START_OFFSET_MIN, toDate, WEEKDAYS } from './time';
+import { MIN_PER_DAY, START_OFFSET_MIN, START_YEAR, toDate, WEEKDAYS } from './time';
 import type { DecisionCard } from './affaires';
 import type { ActionResult, Affair, Business, Character, GameState, Incident, IncidentKind, ItemId, Loan, MomentKind, MomentThreat, MomentTrace, Organization, WorldEvent } from './types';
-import { businessesIn, charactersAt, clamp, de, fullName, hasTrait, newId, player, qty, residents, settlementIdOf } from './util';
+import { addItem, businessesIn, charactersAt, clamp, de, fullName, hasTrait, newId, player, qty, residents, settlementIdOf } from './util';
 
 /** Réglages des petites affaires (story 016) : valeurs mesurées par simulation, voir la fiche § v1.1. */
 export const MOMENTS = {
@@ -57,6 +57,11 @@ export const MOMENTS = {
   sickbed: { contagion: 1 / 6, relief: 0.25 },
   /** Tournée à la fête : au plus ce nombre de chopes payées. */
   roundMax: 12,
+  /**
+   * La fête raconte la saison (story 020) : elle rappelle le fait marquant des `factDays` derniers jours (la saison
+   * écoulée) et ne pleure que les défunts d'au moins `mournAge` ans.
+   */
+  feast: { factDays: 28, mournAge: 14 },
   /** Un foyer sans feu (story 018) : fagots portés ou achetés pour le voisin, pièces données. */
   cold: { wood: 2, coins: 10 },
   /** Un atelier brûlé (story 018) : heures passées à déblayer (et l'énergie qu'elles coûtent), somme donnée pour rebâtir. */
@@ -588,6 +593,147 @@ function partnerAt(state: GameState, p: Character, sid: string, except: string[]
     .sort((x, y) => aff(y, p) - aff(x, p) || (x.id < y.id ? -1 : 1))[0];
 }
 
+// ── La fête de saison (story 020) ────────────────────────────
+
+/**
+ * Les mots de la fête (story 020, fiche § v1.5) : pour chaque saison (printemps, été, automne, hiver) et chaque année
+ * de jeu, une scène, une soirée écourtée, un lieu de danse et un vœu de tournée, qui ne reviennent qu'au bout de trois
+ * ans ; puis la saison d'un fait (« mort en hiver »).
+ */
+const FEAST = {
+  scenes: [
+    ['Les aubépines sont en fleur, et l’on a planté sur la place un mai tout enrubanné.',
+      'Les semailles sont faites, et les filles ont tressé des couronnes de primevères pour les danseurs.',
+      'Les hirondelles sont revenues, les agneaux gambadent dans les prés, et l’on a sorti les tables au soleil couchant.'],
+    ['On a dressé le grand feu de la Saint-Jean sur la place, et les jeunes gens s’apprêtent à sauter par-dessus.',
+      'Les foins sont rentrés, la soirée est chaude, et l’on a pendu des lanternes aux branches du tilleul.',
+      'Le soleil se couche à peine sur les blés, et l’on a dressé les tables dehors, sous la treille.'],
+    ['On a mis en perce le cidre nouveau, et l’odeur des pommes pressées flotte jusque sur la place.',
+      'Le bois est rentré pour l’hiver, les feuilles roussissent, et l’on a pendu une gerbe de blé au-dessus des portes.',
+      'Les nuits fraîchissent ; on a sorti les noix et le fromage, et les anciens racontent les histoires d’autrefois.'],
+    ['Le froid est tombé, mais on se serre autour de l’âtre, où grillent les châtaignes.',
+      'Il a gelé cette nuit, les toits sont blancs, et le grand feu crépite : on chante les vieilles chansons d’hiver.',
+      'La neige couvre les toits, mais on entend chanter jusque dans la rue.'],
+  ],
+  home: [
+    ['Tu rentres tôt. Par la fenêtre ouverte, tu entends encore chanter autour du mai.',
+      'Tu rentres tôt. On chante encore quand tu t’endors.',
+      'Tu rentres tôt. Des rires montent encore de la place quand tu souffles la chandelle.'],
+    ['Tu rentres tôt. Tard dans la nuit, les lueurs du feu de la Saint-Jean dansent encore sur les murs.',
+      'Tu rentres tôt. La nuit est chaude, et la musique te berce jusqu’au sommeil.',
+      'Tu rentres tôt. Les grillons et les chansons se répondent jusqu’à minuit.'],
+    ['Tu rentres tôt, l’odeur des pommes pressées dans tes habits. Les chansons te suivent jusqu’à ta porte.',
+      'Tu rentres tôt. Le vent fait claquer les volets, et couvre à peine les chansons.',
+      'Tu rentres tôt. Des éclats de rire te parviennent encore, étouffés par la pluie.'],
+    ['Tu rentres tôt dans le froid. Sous ta couverture, tu entends encore chanter, au loin.',
+      'Tu rentres tôt, les pieds gelés. Les chansons d’hiver résonnent tard dans la nuit.',
+      'Tu rentres tôt, tes pas crissent dans la neige. La fête continue sans toi.'],
+  ],
+  dance: [
+    ['autour du mai', 'en ronde sur la place', 'entre les tables'],
+    ['autour du feu', 'sous les lanternes', 'sous la treille'],
+    ['entre les tonneaux', 'sur l’aire de battage', 'au coin du feu'],
+    ['près de l’âtre', 'autour du grand feu', 'dans la salle bondée'],
+  ],
+  cheers: [
+    ['au printemps qui revient', 'aux semailles', 'aux beaux jours'],
+    ['au feu de la Saint-Jean', 'aux foins rentrés', 'aux blés qui mûrissent'],
+    ['au cidre nouveau', 'aux récoltes rentrées', 'à la santé des anciens'],
+    ['au retour des beaux jours', 'au printemps qui viendra', 'à la fonte des neiges'],
+  ],
+  seasonIn: ['au printemps', 'en été', 'en automne', 'en hiver'],
+} as const;
+
+/** La saison d'une fête et son année de jeu (0 pour 1247). */
+function feastTurn(time: number): { season: number; year: number } {
+  const d = toDate(time);
+  return { season: d.season, year: d.year - START_YEAR };
+}
+
+/** Les mots de l'année dans une liste : chaque liste tourne sur sa propre longueur (on peut en allonger une seule). */
+function ofYear<T>(list: readonly T[], year: number): T {
+  return list[year % list.length];
+}
+
+/** « ton père », « ta sœur »… : le lien de `c` avec le joueur, s'il est de sa famille proche. */
+function kinWord(p: Character, c: Character): string | undefined {
+  const f = c.sex === 'F';
+  if (p.parentIds.includes(c.id)) return f ? 'ta mère' : 'ton père';
+  if (c.parentIds.includes(p.id)) return f ? 'ta fille' : 'ton fils';
+  if (p.spouseId === c.id || c.spouseId === p.id) return f ? 'ta femme' : 'ton mari';
+  if (c.parentIds.some(id => p.parentIds.includes(id))) return f ? 'ta sœur' : 'ton frère';
+  return undefined;
+}
+
+/**
+ * Le fait marquant de la saison écoulée dans la localité, s'il y en a un, et un seul, dans cet ordre : un deuil (on ne
+ * pleure ni un enfant ni qui est tombé sous tes coups), des noces, une naissance, puis le plus récent des aléas.
+ */
+function feastFact(state: GameState, p: Character, sid: string, day: number): string | undefined {
+  const since = dayStart(day - MOMENTS.feast.factDays + 1);
+  const when = (time: number) => (toDate(time).day === day ? 'aujourd’hui même' : FEAST.seasonIn[toDate(time).season]);
+  const who = (id?: string): Character | undefined => (id ? state.characters[id] : undefined);
+  const home = (c?: Character): c is Character => !!c && settlementIdOf(state, c.homeId) === sid;
+  const death = findSince(state, since, ev => {
+    const d = ev.type === 'death' ? who(ev.actorId) : undefined;
+    return home(d) && !d.alive && d.age >= MOMENTS.feast.mournAge && !ev.text.includes(`par ${fullName(p)}`);
+  });
+  if (death) {
+    const d = who(death.actorId)!, k = kinWord(p, d);
+    return `On boit à la mémoire ${k ? `de ${k}, ${fullName(d)}` : de(fullName(d))}, mort${e(d)} ${when(death.time)}.`;
+  }
+  const wedding = findSince(state, since, ev => ev.type === 'wedding' && !!ev.locationId && settlementIdOf(state, ev.locationId) === sid
+    && !!who(ev.actorId)?.alive && !!who(ev.targetId)?.alive);
+  if (wedding) {
+    const a = who(wedding.actorId)!, b = who(wedding.targetId)!;
+    if (a.id === p.id || b.id === p.id) return `On boit encore à tes noces avec ${(a.id === p.id ? b : a).firstName}, célébrées ${when(wedding.time)}.`;
+    return `On boit encore à la santé ${de(a.firstName)} et ${b.firstName}, marié${a.sex === 'F' && b.sex === 'F' ? 'es' : 's'} ${when(wedding.time)}.`;
+  }
+  const birth = findSince(state, since, ev => ev.type === 'birth' && !!who(ev.actorId)?.alive && home(who(ev.targetId)) && who(ev.targetId)!.alive);
+  if (birth) {
+    const child = who(birth.actorId)!, mother = who(birth.targetId)!;
+    const born = `${child.firstName}, né${e(child)} ${when(birth.time)}`;
+    if (child.parentIds.includes(p.id)) return `Tout le monde veut voir ${child.sex === 'F' ? 'ta fille' : 'ton fils'}, ${born}.`;
+    return `${mother.firstName} montre à tous ${child.sex === 'F' ? 'sa fille' : 'son fils'}, ${born}.`;
+  }
+  const inc = (state.incidents ?? []).filter(i => i.settlementId === sid && i.fromDay <= day && i.toDay > day - MOMENTS.feast.factDays)
+    .sort((x, y) => y.fromDay - x.fromDay)[0];
+  return inc && incidentFact(state, inc, day);
+}
+
+/** Ce qu'on dit à la fête d'un aléa de la saison, fini ou encore en cours. */
+function incidentFact(state: GameState, inc: Incident, day: number): string | undefined {
+  const town = state.settlements[inc.settlementId].name, on = inc.toDay >= day;
+  switch (inc.kind) {
+    case 'incendie': {
+      const b = state.businesses[inc.businessId ?? ''];
+      return b && `On parle encore de l’incendie ${deLieu(b.name)}, et de la chaîne des seaux jusqu’au puits.`;
+    }
+    case 'epidemie': return on ? `La fièvre court encore à ${town}, et l’on boit à la santé des malades.` : `La fièvre a quitté ${town} : on boit à ceux qu’elle a épargnés.`;
+    case 'grand_froid': return on ? `Le grand froid ne lâche pas ${town} : on boit pour se réchauffer.` : 'On se remet à peine du grand froid, qui a gelé jusqu’aux puits.';
+    case 'secheresse': return on ? 'La sécheresse dure encore, et l’on ne parle que du prix du grain.'
+      : `On parle encore de la sécheresse, qui a brûlé les champs ${FEAST.seasonIn[toDate(dayStart(inc.fromDay)).season]}.`;
+    case 'recolte': return 'On fête aussi la belle récolte : pour une fois, les greniers sont pleins.';
+    case 'foire': return on ? 'La foire bat son plein, et des marchands venus de loin se mêlent à la fête.' : 'On parle encore de la foire, et des marchands venus de loin.';
+  }
+}
+
+/**
+ * Un voisin à qui tu as rendu service cette saison, et qui t'en sait encore gré, lève sa chope vers toi (pas un parent :
+ * la famille ne trinque pas à un voisin) ; si c'est l'hôte de la fête, on ne le renomme pas. La tournée de la fête
+ * d'avant, offerte il y a une saison pile, n'en est pas.
+ */
+function feastToast(state: GameState, p: Character, host: Character, sid: string, day: number): string | undefined {
+  const ev = findSince(state, dayStart(day - MOMENTS.feast.factDays + 1), x => {
+    if ((x.type !== 'help' && x.type !== 'gift') || x.actorId !== p.id) return false;
+    const n = state.characters[x.targetId ?? ''];
+    return !!n?.alive && !n.isPlayer && n.age >= 16 && settlementIdOf(state, n.homeId) === sid && !kin(state, p, n) && aff(n, p) > 0;
+  });
+  if (!ev) return undefined;
+  const n = state.characters[ev.targetId!];
+  return `${n.id === host.id ? Il(n) : n.firstName} lève déjà sa chope vers toi : « À ${p.firstName}, ${ev.type === 'gift' ? 'qui a le cœur sur la main' : 'qui ne laisse pas tomber ses voisins'} ! »`;
+}
+
 /** La carte d'une petite affaire en attente. */
 export function momentCard(state: GameState, a: Affair): DecisionCard | undefined {
   const g = state.characters[a.giverId], t = state.characters[a.targetId];
@@ -757,7 +903,12 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
       if (!tavern) return undefined;
       const round = roundCost(state, tavern);
       const fest = state.festivals.find(f => f.day === today(state) && f.settlementId === a.settlementId);
-      return card(fest?.name ?? 'La fête de saison', `C’est jour de fête à ${state.settlements[a.settlementId].name}${fest?.alePaid ? ' : l’intendance offre la bière' : ''}. ${fullName(g)} a sorti les tonneaux ${aLieu(tavern.name)}, on chante déjà, et on te fait signe d’entrer.`, [
+      // story 020 : la scène de la saison, le fait marquant de la saison écoulée, et un voisin qui te sait gré
+      const { season, year } = feastTurn(a.createdTime), day = toDate(a.createdTime).day;
+      const text = [`C’est jour de fête à ${state.settlements[a.settlementId].name}.`, ofYear(FEAST.scenes[season], year), feastFact(state, p, a.settlementId, day),
+        `${fullName(g)} a sorti les tonneaux ${aLieu(tavern.name)}${fest?.alePaid ? ', et l’intendance offre la bière' : ''}.`,
+        feastToast(state, p, g, a.settlementId, day) ?? 'On te fait signe d’entrer.'].filter(Boolean).join(' ');
+      return card(fest?.name ?? 'La fête de saison', text, [
         { id: 'tournee', label: `Payer une tournée (${round.cost} d)`, detail: `${round.n} chope${round.n > 1 ? 's' : ''} pour l’assistance : on boira à ta santé.`, disabled: round.n === 0 ? 'Les tonneaux sont vides.' : p.money < round.cost ? `Il te faut ${round.cost} d.` : undefined },
         { id: 'danser', label: 'Danser et chanter', detail: 'Deux heures de fête, sans dépenser un denier.' },
         { id: 'rentrer', label: 'Rentrer tôt', detail: 'Demain, on travaille.' },
@@ -1207,7 +1358,8 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
       return done(`Tu gardes tes distances.`, 0, false);
     }
     case 'fete': {
-      if (optionId === 'rentrer') return done(`Tu rentres tôt. On chante encore quand tu t’endors.`, 0, false);
+      const { season, year } = feastTurn(a.createdTime);
+      if (optionId === 'rentrer') return done(ofYear(FEAST.home[season], year), 0, false);
       const tavern = state.businesses[a.businessId ?? ''];
       if (tavern && p.locationId !== tavern.locationId) { const r = moveTo(state, tavern.locationId); if (!r.ok) return r; }
       p.needs.social = clamp(p.needs.social + 30, 0, 100);
@@ -1215,17 +1367,21 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
       if (optionId === 'tournee' && tavern) {
         const round = roundCost(state, tavern);
         if (!round.n || !transferMoney(state, P.c(p.id), P.b(tavern.id), round.cost)) return no(`Il te faut ${round.cost} d.`);
-        tavern.stock.ale = Math.max(0, qty(tavern.stock, 'ale') - round.n);
+        // la bière de la tournée est bue, et comptée comme telle (comme au comptoir, npc.ts) : sans quoi le bilan matière
+        // du monde perdait ces chopes (story 020)
+        const drunk = Math.min(round.n, qty(tavern.stock, 'ale'));
+        addItem(tavern.stock, 'ale', -drunk);
+        addItem(state.ledger.consumed, 'ale', drunk);
         for (const c of crowd) modifyRelation(state, c, p.id, 3, 1);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: crowd,
           text: `${fullName(p)} paie une tournée ${aLieu(tavern.name)} pour la fête.` });
         witnessed(state, ev, []);
-        return done(`Tu paies ${round.n} chope${round.n > 1 ? 's' : ''} (${round.cost} d). ${crowd.length > 1 ? 'Toute la salle' : 'Le tavernier'} boit à ta santé.`, MOMENTS.minutes.feast);
+        return done(`Tu paies ${round.n} chope${round.n > 1 ? 's' : ''} (${round.cost} d). ${crowd.length > 1 ? 'Toute la salle' : g.sex === 'F' ? 'La tavernière' : 'Le tavernier'} boit à ta santé, et ${ofYear(FEAST.cheers[season], year)}.`, MOMENTS.minutes.feast);
       }
       for (const c of crowd.slice(0, 4)) modifyRelation(state, c, p.id, 2, 0);
       const partner = partnerAt(state, p, a.settlementId, [g.id]);
       if (partner) { modifyRelation(state, partner.id, p.id, 6, 2); modifyRelation(state, p.id, partner.id, 6, 2); }
-      return done(`Tu danses et tu chantes jusqu’à la nuit${partner ? `, et ${fullName(partner)} danse surtout avec toi` : ''}.`, MOMENTS.minutes.feast);
+      return done(`Tu danses et tu chantes ${ofYear(FEAST.dance[season], year)} jusqu’à la nuit${partner ? `, et ${fullName(partner)} danse surtout avec toi` : ''}.`, MOMENTS.minutes.feast);
     }
     case 'froid': {
       const { wood, coins } = MOMENTS.cold;

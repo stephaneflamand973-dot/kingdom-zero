@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 448 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 462 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -79,7 +79,7 @@ src/engine/        moteur pur TypeScript — aucune dépendance à React, testab
   tourney.ts       tournois de saison, assauts courtois du joueur (phase 12)
   mastery.ts       savoir-faire : effets des compétences du propriétaire, commandement (phase 14)
   affaires.ts      affaires en cartes de décision : naissance, étapes, délais ; La dette (stories 013 à 015)
-  moments.ts       petites affaires : 19 cartes à une étape nées des faits du jour, des aléas et du racket (stories 016, 018, 019)
+  moments.ts       petites affaires : 19 cartes à une étape nées des faits du jour, des aléas et du racket ; la fête qui raconte la saison (stories 016, 018 à 020)
   echos.ts         échos : un choix revient des semaines plus tard, en présent ou en rancune (story 017)
 src/ui/            interface React (carte SVG, panneaux, dialogues, sauvegarde)
   audio.ts         ambiance sonore procédurale (Web Audio, aucun fichier)
@@ -2204,6 +2204,49 @@ Raoul finit au sol (santé −11). Graine 7 : les 40 d rendus à Aldric passent 
 Preuves : `production/qa/evidence/story-019-*.png` (390 × 844) : les deux cartes, la plainte, la bagarre dans le
 récit, le Journal, Raoul dans les relations, les 40 d rendus et la paix achetée.
 
+## La fête raconte la saison (story 020, 13 décembre)
+
+Mesurée après la story 019, la fête de saison faisait presque toutes les redites : quatre fois par an la même carte,
+le même paragraphe et les mêmes dénouements. Elle a maintenant ses mots (`src/engine/moments.ts`, fiche
+`design/gdd/quetes-en-cartes.md` § v1.5), et ses effets ne changent pas :
+
+- une **scène de saison** : le mai enrubanné, le feu de la Saint-Jean, le cidre nouveau, les châtaignes sous la
+  neige… Il y en a trois par saison, choisies par l'année : la même ne revient qu'au bout de trois ans. « Rentrer
+  tôt », le lieu de la danse et le vœu de la tournée changent de la même façon ;
+- au plus **un fait de la saison écoulée** dans la localité : un deuil (« On boit à la mémoire d'Ermengarde
+  Vasseur, morte au printemps. »), des noces, une naissance, ou un aléa (« Le grand froid ne lâche pas Valcendre :
+  on boit pour se réchauffer. »). La famille du joueur est dite comme la sienne (« ta mère », « tes noces »,
+  « ton fils ») ;
+- **un voisin que tu as aidé** cette saison, et qui t'apprécie encore, lève sa chope vers toi : « À Aélis, qui ne
+  laisse pas tomber ses voisins ! ».
+
+En passant, la bière de la tournée est désormais comptée comme bue. Avant, elle sortait du tonneau sans être comptée,
+et le bilan matière du monde perdait 48 à 60 chopes en 2 ans. Ce registre ne sert qu'aux contrôles.
+
+**Mesures** (2 ans au pilote, graines 42, 7 et 11) :
+
+- cartes relues mot pour mot : 0 / 0 / 1 (3 / 3 / 5 avant), dont la fête : 0 (3 / 3 / 4 avant) ;
+- dénouements relus mot pour mot : 1 / 2 / 1 (6 / 5 / 7 avant), dont la fête : 0 (5 / 3 / 6 avant) ;
+- bourse du joueur à la fin identique au denier près : le monde suit le même cours qu'avant ;
+- bilan matière juste sur les trois graines.
+
+### Playtest du 13 décembre, fêtes — téléphone
+
+Deux fêtes jouées au doigt dans le jeu construit, sur des parties vécues au pilote (graine 42). À la fête de l'été,
+on boit à la mémoire d'Ermengarde Vasseur, et l'aubergiste Mathilde trinque à Aélis : au printemps, Aélis lui avait
+rendu les 30 d qu'un chef de bande lui avait extorqués. La danse se fait « autour du feu », avec Clément Ancelin, et
+le Journal → Affaires la garde. Au printemps 1248, la carte dit le grand froid, que l'en-tête affiche aussi, et
+Bertrand trinque ; la tournée de 12 chopes coûte 36 d. Après un rechargement, la carte ne revient pas. Aucune erreur
+dans la console.
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| — | Point fort | — | La fête rappelle ce que le joueur a fait (l'argent rendu à l'aubergiste) et ce qu'a vécu le village (un deuil, le grand froid) | — | — |
+| — | Lisibilité | 4 | Pendant la fête d'été, une épidémie était en cours, mais la carte parle du deuil, qui passe avant : la fête ne dit qu'un fait | aucune : c'est la règle ; à revoir si un joueur le trouve étrange | ouvert |
+
+Preuves : `production/qa/evidence/story-020-*.png` (390 × 844) : les deux fêtes, la danse, la tournée, le Journal et
+le rechargement.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -2247,7 +2290,8 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
 - Affaires en cartes de décision : La dette (stories 013 à 015), 14 petites affaires nées des faits du jour
   (story 016), leurs échos des semaines plus tard, en présent ou en rancune (story 017), et trois cartes nées des
   aléas du monde : le froid, l'incendie, les champs (story 018), et le racket avec ses représailles (story 019).
-  Cela fait 1,34 à 1,50 décision par semaine au pilote automatique.
+  Cela fait 1,34 à 1,50 décision par semaine au pilote automatique. La fête de saison raconte la saison écoulée,
+  avec d'autres mots chaque saison et chaque année (story 020).
 - Sauvegarde : six emplacements, une sauvegarde rapide et une automatique quotidienne, export/import JSON, versionnement, somme de
   contrôle, contrôle d’intégrité au chargement.
 - Déterminisme complet (même graine + mêmes actions = même monde, testé).

@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.4
+# Affaires en cartes — fiche v1.5
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -13,6 +13,10 @@
 > **v1.4 (13/12/2026)** : la story 019 devient *Le racket* (§ v1.4) : un voisin rançonné par une bande, puis les
 > représailles du chef si tu as porté plainte. La pénurie disputée et la brouille attendent une source suffisante
 > (mesure au § v1.4). Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
+> **v1.5 (13/12/2026)** : la story 020 devient *La fête raconte la saison* (§ v1.5) : la fête de saison, presque
+> seule source de textes relus mot pour mot, change de mots avec la saison et l'année, dit le fait marquant de la
+> saison écoulée, et un voisin aidé trinque au joueur. Ses effets ne changent pas. Les chapitres et les initiatives
+> passent à la story 021. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -221,12 +225,13 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 017 | Les échos : un choix revient des semaines plus tard, en présent ou en rancune (v1.2) | Logic |
 | 018 | Les aléas du monde en cartes : un foyer sans feu, un incendie, les travaux des champs (v1.3 ; la fièvre a déjà « Un malade ») | Logic |
 | 019 | Le racket : un voisin rançonné, puis les représailles du chef (v1.4 ; la pénurie disputée et la brouille attendent une source suffisante) | Logic |
-| 020 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
+| 020 | La fête raconte la saison : ses mots changent avec la saison et l'année, elle dit le fait marquant de la saison écoulée, un voisin aidé trinque au joueur (v1.5 ; effets inchangés) | Logic |
+| 021 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
 | — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
 montré un jeu trop calme (§ v1.1) : on a corrigé d'abord, et la numérotation a glissé d'un cran. Les échos (v1.2)
-l'ont fait glisser d'un cran encore.
+l'ont fait glisser d'un cran encore, puis la fête (v1.5).
 
 ## Mesure de la source de « La dette » (13/12/2026)
 
@@ -713,6 +718,98 @@ Constats :
 - **Ouvert (gravité 4)** : le guet arrête rarement le chef (voir plus haut). La plainte rapporte surtout l'estime du
   voisin et des témoins.
 
+## v1.5 — La fête raconte la saison (13/12/2026)
+
+**Pourquoi.** Après la story 019, j'ai mesuré ce que le joueur relit mot pour mot (`redites.mts`, hors dépôt : 2 ans
+de « Vivre une semaine » au pilote, réponses en tournant, graines 42, 7 et 11). Presque toutes les redites venaient
+de la fête de saison : quatre fois par an la même carte, le même paragraphe et les mêmes dénouements.
+
+| sur 2 ans, avant la story 020 | graine 42 | graine 7 | graine 11 |
+|---|---|---|---|
+| cartes relues mot pour mot, toutes sortes | 3 sur 41 | 3 sur 46 | 5 sur 45 |
+| … dont la fête | 3 sur 7 | 3 sur 7 | 4 sur 8 |
+| dénouements relus mot pour mot, toutes sortes | 6 | 5 | 7 |
+| … dont la fête | 5 sur 7 | 3 sur 7 | 6 sur 8 |
+
+J'ai aussi compté les faits de chaque saison écoulée dans la localité du joueur (`faits-saison.mts`, hors dépôt, 8
+fêtes par graine) : 0 ou 1 noces, 0 ou 1 deuil, aucune naissance, et un aléa dans 1 à 3 fêtes sur 8. La plupart des
+fêtes n'ont pas de grand fait : le changement doit d'abord venir de la saison elle-même.
+
+Décision : la story 020 donne ses mots à la fête. Ses effets ne changent pas. Les chapitres et les initiatives des
+PNJ, prévus sous ce numéro, passent à la story 021.
+
+**Règles.** La carte se lit dans cet ordre :
+
+1. « C'est jour de fête à Valcendre. »
+2. La scène de la saison : trois par saison, choisies par l'année de jeu. La même saison ne revient avec les mêmes
+   mots qu'au bout de trois ans. « Rentrer tôt », le lieu de la danse et le vœu de la tournée suivent la même règle
+   (douze de chaque).
+3. Au plus un fait de la saison écoulée, dans la localité, dans cet ordre :
+
+| Fait | Ce qui compte | Ce qu'on en dit |
+|---|---|---|
+| un deuil | un habitant mort depuis la fête d'avant, d'au moins 14 ans, qui n'est pas tombé sous les coups du joueur | « On boit à la mémoire d'Ermengarde Vasseur, morte au printemps. » ; pour la famille : « … de ta mère, … » |
+| des noces | célébrées sur la place de la localité ; les deux époux sont vivants | « On boit encore à la santé d'Aude et Enguerran, mariés en été. » ; « … à tes noces avec … » |
+| une naissance | la mère habite la localité ; la mère et l'enfant sont vivants | « Agnès montre à tous sa fille, Jeanne, née en hiver. » ; « Tout le monde veut voir ton fils, … » |
+| un aléa | le plus récent de la saison, fini ou encore en cours | « La fièvre court encore à Valcendre, et l'on boit à la santé des malades. » ; « On parle encore de l'incendie de la Ferme des Lebrun… » |
+
+4. L'hôte, qui a sorti les tonneaux, et l'intendance, si elle offre la bière.
+5. Un voisin qui trinque : le dernier habitant de la localité à qui le joueur a rendu service (un fait « aide » ou
+   « don ») depuis la fête d'avant. Il est vivant, a au moins 16 ans, n'est pas de la famille du joueur, et l'apprécie
+   encore (affinité > 0) : « Bertrand lève déjà sa chope vers toi : « À Aélis, qui ne laisse pas tomber ses
+   voisins ! » ». Pour un don, il dit « qui a le cœur sur la main ». Si c'est l'hôte, la carte dit « Elle » ou « Il »
+   sans le renommer. Sans voisin : « On te fait signe d'entrer. »
+
+- Le fait et le voisin se lisent dans le journal des faits, sans tirage : la carte ne touche pas au hasard du monde.
+- Les effets ne changent pas : la tournée (prix, chopes, relations, fait « don »), la danse (deux heures, une
+  partenaire ou un partenaire), « Rentrer tôt » (rien).
+- Une correction en passant : la bière de la tournée est désormais comptée comme bue, comme au comptoir. Avant, elle
+  sortait du tonneau sans être comptée, et le bilan matière du monde perdait 48 à 60 chopes en 2 ans. Ce registre ne
+  sert qu'aux contrôles : rien ne change dans le jeu.
+
+**Formules.**
+
+- Fenêtre des faits : du jour de la fête − 27 au jour de la fête (`factDays` = 28, une saison). La tournée de la fête
+  d'avant, offerte 28 jours plus tôt, n'en fait donc pas partie.
+- Tour de l'année : `tour = (année − 1247) mod 3` ; la scène est `scènes[saison][tour]`, de même pour « Rentrer tôt »,
+  la danse et le vœu. Exemple : la fête du printemps 1248 prend le tour 1, celle de 1249 le tour 2, celle de 1250 le
+  tour 0.
+- Deuil : âge au décès ≥ `mournAge` (14).
+- Saison d'un fait : celle de son jour (« au printemps », « en été », « en automne », « en hiver »), ou « aujourd'hui
+  même » s'il date du jour de la fête.
+
+**Leviers** (`MOMENTS.feast`, `src/engine/moments.ts`) :
+
+- `factDays` (28) : plus court, la fête oublie le début de la saison ; plus long, elle reparle de la saison d'avant.
+- `mournAge` (14) : en dessous, un décès n'est pas porté à la fête.
+- Les textes sont dans `FEAST`, à côté. On peut en ajouter pour chaque saison : le tour suit leur nombre.
+
+**Mesure** (`redites.mts` et `fetes20.mts`, hors dépôt ; 2 ans au pilote, graines 42, 7 et 11) :
+
+| sur 2 ans | avant (story 019) | après (story 020) |
+|---|---|---|
+| cartes relues mot pour mot | 3 / 3 / 5 | 0 / 0 / 1 (une aumône) |
+| … dont la fête | 3 / 3 / 4 | 0 / 0 / 0 |
+| dénouements relus mot pour mot | 6 / 5 / 7 | 1 / 2 / 1 |
+| … dont la fête | 5 / 3 / 6 | 0 / 0 / 0 |
+| bourse du joueur à la fin | 2121 / 1809 / 2031 d | identique |
+| bilan matière du monde | bière −60 / −48 / −48 | juste |
+
+La bourse est la même au denier près : à choix égaux, le monde suit le même cours qu'avant.
+
+**Playtest (13/12/2026, téléphone 390 × 844).** Profil méthodique. Les parties ont été préparées au pilote (graine
+42), puis chargées dans le jeu construit :
+
+- Fête de l'Été 1247 : le grand feu de la Saint-Jean, le deuil d'Ermengarde Vasseur, et l'aubergiste Mathilde
+  Ancelin qui trinque à Aélis. Au printemps, Aélis lui avait rendu les 30 d qu'un chef de bande lui avait extorqués :
+  le Journal le montre. « Danser et chanter » : « autour du feu », avec Clément Ancelin. Journal → Affaires garde le
+  choix et son dénouement. Après un rechargement, la carte ne revient pas.
+- Fête du Printemps 1248 : le grand froid, que l'en-tête affiche aussi, et Bertrand qui trinque. « Payer une
+  tournée » : 12 chopes, 36 d, « et aux semailles ».
+- Aucune erreur dans la console. Un constat mineur (gravité 4) : pendant la fête d'été, une épidémie était en cours
+  (l'en-tête l'affiche), mais la carte parle du deuil, qui passe avant. C'est la règle d'un seul fait ; voir les
+  risques.
+
 ## Risques et questions ouvertes
 
 - **Remplacer ou compléter la phase 7 ?** Je propose de remplacer : les 5 requêtes deviennent des premières étapes
@@ -754,3 +851,10 @@ Constats :
   lieu dans la localité. Le fait de racket n'en a pas, donc il ne pèse jamais. Lui en donner un ajouterait 1,5 point
   d'agitation par racket des 28 derniers jours, soit 7 à 15 rackets par an à Valcendre. C'est un changement
   d'équilibre, à mesurer d'abord : *décision de Stéphane*. La story 019 ne l'a pas fait.
+- **La fête ne dit qu'un fait (v1.5)** : un deuil, des noces ou une naissance passent avant un aléa, même en cours.
+  Au playtest, une épidémie en cours n'a pas été dite, parce qu'un deuil passait avant. Si un joueur le trouve
+  étrange, on peut faire passer un aléa en cours avant les faits passés. La carte gagnerait une phrase dans les
+  rares fêtes qui ont les deux.
+- **Le bilan matière (v1.5)** : la tournée de la fête tirait ses chopes du tonneau sans les compter comme bues. Elle
+  les compte depuis la story 020 ; le bilan de 2 ans au pilote est juste sur trois graines. Les autres cartes passent
+  par les échanges du moteur (`transferItem`, `trade`) et n'avaient pas ce défaut.

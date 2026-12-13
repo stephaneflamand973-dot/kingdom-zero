@@ -150,7 +150,7 @@ export function startFestival(state: GameState, settlementId = 'valcendre'): voi
   const adults = residents(state, settlementId).filter(c => c.age >= 14).length + 1;
   const price = Math.max(1, Math.round(askPrice(state, tavern, 'ale') * 0.8));
   const n = Math.max(0, Math.min(adults, qty(tavern.stock, 'ale'), Math.floor(Math.max(0, manor.treasury - 250) / price)));
-  const name = ['Fête du Printemps', "Fête de l'Été", "Fête de l'Automne", "Fête de l'Hiver"][d.season];
+  const name = ['Fête du Printemps', 'Fête de l’Été', 'Fête de l’Automne', 'Fête de l’Hiver'][d.season];
   if (n > 0) transferMoney(state, P.b(manor.id), P.b(tavern.id), n * price);
   state.festivals.push({ day: d.day, alePaid: n, name, settlementId });
   logEvent(state, {
