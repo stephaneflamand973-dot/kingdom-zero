@@ -9,7 +9,7 @@ import {
 } from '../src/engine';
 import type { Affair, Business, Character, GameState, IncidentKind, MomentKind } from '../src/engine';
 
-const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs'];
+const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs', 'racket', 'represailles'];
 /** Le premier jour de l'hiver de 1247 (saison 3) ; le jour suivant n'est pas jour de fête. */
 const WINTER = 85;
 const dayStart = (day: number): number => day * MIN_PER_DAY - START_OFFSET_MIN;

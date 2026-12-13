@@ -249,7 +249,7 @@ function racket(state: GameState, g: Organization, leader: Character): void {
     modifyRelation(state, owner.id, leader.id, -10, -15);
     logEvent(state, { type: 'racket', actorId: leader.id, targetId: owner.id, businessId: b.id, importance: 2,
       text: `${fullName(leader)} exige ${demand} d ${de(fullName(owner))} pour « protéger » ${leLieu(b.name)} ; ${owner.firstName} paie, la peur au ventre.`,
-      witnesses: [owner.id, leader.id] });
+      witnesses: [owner.id, leader.id], data: { gang: g.id, demand } });
     return;
   }
   // Refus : saccage nocturne d'une partie du stock (biens détruits), et plainte contre le chef

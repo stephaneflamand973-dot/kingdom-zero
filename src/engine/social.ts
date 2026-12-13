@@ -75,11 +75,23 @@ export function compatibility(a: Character, b: Character): number {
 }
 
 /** Effet d'un événement appris sur l'opinion du témoin envers l'acteur. */
+/** Le témoin est-il visé par ce geste ? `data.against` nomme la personne visée, `data.gang` sa bande (story 019). */
+function isAgainst(state: GameState, knowerId: string, ev: WorldEvent): boolean {
+  if (ev.data?.against === knowerId) return true;
+  const gang = typeof ev.data?.gang === 'string' ? state.orgs[ev.data.gang] : undefined;
+  return !!gang?.members.includes(knowerId);
+}
+
 export function applyBeliefEffect(state: GameState, knowerId: string, ev: WorldEvent): void {
   if (!ev.actorId || ev.actorId === knowerId) return;
   switch (ev.type) {
     case 'theft_caught': modifyRelation(state, knowerId, ev.actorId, -10, -22); break;
-    case 'help': case 'gift': if (ev.targetId !== knowerId) modifyRelation(state, knowerId, ev.actorId, 4, 3); break;
+    case 'help': case 'gift':
+      if (ev.targetId === knowerId) break;
+      // un geste fait contre quelqu'un (story 019 : une plainte, une somme rendue) : la personne visée et sa bande le prennent mal
+      if (isAgainst(state, knowerId, ev)) modifyRelation(state, knowerId, ev.actorId, -4, -3);
+      else modifyRelation(state, knowerId, ev.actorId, 4, 3);
+      break;
     case 'insult': if (ev.targetId !== knowerId) modifyRelation(state, knowerId, ev.actorId, -3, -1); break;
     case 'fire': modifyRelation(state, knowerId, ev.actorId, -2, -1); break;
     case 'unpaid': modifyRelation(state, knowerId, ev.actorId, -2, -4); break;

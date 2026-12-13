@@ -7,6 +7,8 @@
 // simulation : une à deux décisions par semaine vécue, sans jamais en empiler.
 // Les aléas du monde (story 018, § v1.3) en ajoutent trois : un voisin qui grelotte sans bois en hiver, un atelier qui a
 // brûlé, un fermier qui cherche des bras pendant une sécheresse ou une belle récolte.
+// Le racket (story 019, § v1.4) en chaîne deux : un voisin rançonné par une bande, puis, si tu as porté plainte, les
+// représailles du chef.
 // ─────────────────────────────────────────────────────────────
 import { autoBattle, fighterOf } from './combat';
 import { gearBonus } from './gear';
@@ -17,16 +19,18 @@ import { chronicle, logEvent } from './events';
 import { kin } from './family';
 import { activeLoans, businessInTrouble, createLoan, debtOf, MAX_DEBT, ownedBusinesses, SEIZE_BUSINESS_MIN, transferBusiness } from './finance';
 import { accord, aLieu, deLieu, leLieu, LeLieu, ouLieu } from './grammaire';
-import { chooseEcho, consumeTraces, echoCard, echoSeeds, expireEcho, markChoice, NUMBERS, pruneTraces, remember } from './echos';
+import { chooseEcho, consumeTraces, echoCard, echoSeeds, expireEcho, markChoice, NUMBERS, pruneTraces, que, remember } from './echos';
 import { eatFood, finish, guard } from './kernel';
 import { canWork, dayWageOffer, moveTo, work } from './player';
+import { addWanted, wantedFor } from './justice';
+import { houseOf, isJailed, orgList } from './orgs';
 import { acceptedQuests, acceptQuest, declineQuest, openOffers, QUEST_NAMES } from './quests';
 import { chance, randInt } from './rng';
 import { gainXp } from './skills';
 import { applyBeliefEffect, localReputation, modifyRelation, REP_GOOD } from './social';
 import { MIN_PER_DAY, START_OFFSET_MIN, toDate, WEEKDAYS } from './time';
 import type { DecisionCard } from './affaires';
-import type { ActionResult, Affair, Business, Character, GameState, Incident, IncidentKind, ItemId, Loan, MomentKind, MomentTrace, WorldEvent } from './types';
+import type { ActionResult, Affair, Business, Character, GameState, Incident, IncidentKind, ItemId, Loan, MomentKind, MomentThreat, MomentTrace, Organization, WorldEvent } from './types';
 import { businessesIn, charactersAt, clamp, de, fullName, hasTrait, newId, player, qty, residents, settlementIdOf } from './util';
 
 /** Réglages des petites affaires (story 016) : valeurs mesurées par simulation, voir la fiche § v1.1. */
@@ -38,7 +42,7 @@ export const MOMENTS = {
   /** Une même personne ne revient pas avant ce nombre de jours. */
   npcCooldownDays: 14,
   /** Une même sorte de carte ne revient pas avant ce nombre de jours. */
-  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10, froid: 10, incendie: 7, champs: 10 } as Record<MomentKind, number>,
+  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10, froid: 10, incendie: 7, champs: 10, racket: 28, represailles: 7 } as Record<MomentKind, number>,
   /** Un fait (dispute, noces, décès) n'est plus d'actualité après ce nombre de jours. */
   freshDays: 2,
   /** Prêt demandé par un patron à court : bornes, et taux de 5 % par semaine sur 4 semaines (comme `lendMoney`). */
@@ -59,6 +63,12 @@ export const MOMENTS = {
   fire: { hours: 3, coins: 15, energy: 18 },
   /** Les travaux des champs (story 018) : heures de travail proposées, boisseaux de grain ajoutés aux gages d'une belle récolte. */
   fields: { hours: 6, harvestGift: 2 },
+  /**
+   * Le racket (story 019) : la prime d'une plainte (celle d'une dénonciation au seigneur) ; les représailles viennent
+   * entre `minDays` et `maxDays` après la plainte, tant que le joueur a la santé de se battre (`minHealth`) ; la paix
+   * s'achète `peace` deniers, et un chef vainqueur se sert dans la bourse du joueur, `robMax` au plus.
+   */
+  racket: { bounty: 40, minDays: 3, maxDays: 28, peace: 20, robMax: 20, minHealth: 40 },
   /** Un voisin hostile au-delà de ce seuil ne vient pas demander d'aide (aumône, froid, incendie, champs). */
   helpAffinity: -10,
   /** Hostilité à partir de laquelle un habitant cherche querelle. */
@@ -66,9 +76,9 @@ export const MOMENTS = {
   /** Temps passé (minutes) selon le choix. */
   minutes: { short: 10, talk: 20, dice: 30, brawl: 20, feast: 120 },
   /** Heure à laquelle chaque sorte de carte se présente. */
-  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12, froid: 9, incendie: 8, champs: 7 } as Record<MomentKind, number>,
+  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12, froid: 9, incendie: 8, champs: 7, racket: 10, represailles: 18 } as Record<MomentKind, number>,
   /** Délai de réponse : jusqu'à ce soir (0) ou ce nombre de jours de plus. */
-  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1, froid: 1, incendie: 1, champs: 1 } as Record<MomentKind, number>,
+  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1, froid: 1, incendie: 1, champs: 1, racket: 1, represailles: 0 } as Record<MomentKind, number>,
 } as const;
 
 /** Le nom de chaque sorte, pour la carte et le Journal. */
@@ -78,6 +88,7 @@ export const MOMENT_NAMES: Record<MomentKind, string> = {
   salaire: 'Des gages impayés', renvoi: 'Une place perdue', malade: 'Un malade', fete: 'La fête',
   merci: 'Un bienfait rendu', rancune: 'Une vieille rancune',
   froid: 'Un foyer sans feu', incendie: 'Un incendie', champs: 'Les travaux des champs',
+  racket: 'Un voisin rançonné', represailles: 'Les représailles',
 };
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
@@ -206,6 +217,34 @@ const aff = (c: Character, p: Character): number => c.relations[p.id]?.affinity 
 /** Connaît-elle le joueur, en bien ? */
 const knowsWell = (c: Character, p: Character, min = 5): boolean => !!c.relations[p.id] && aff(c, p) >= min;
 
+/** La bande d'un chef : celle que nomme le racket, sinon celle qu'il mène (story 019). */
+function gangOf(state: GameState, boss: Character, gangId?: string | number): Organization | undefined {
+  const g = typeof gangId === 'string' ? state.orgs[gangId] : undefined;
+  return g?.kind === 'gang' ? g : orgList(state, 'gang').find(o => o.leaderId === boss.id || o.members.includes(boss.id));
+}
+/** La somme exigée par un racket : notée avec le fait, sinon lue dans son texte (rackets d'avant la story 019). */
+function demandOf(ev: WorldEvent): number {
+  const d = ev.data?.demand;
+  return typeof d === 'number' ? d : Number(/exige (\d+) d/.exec(ev.text)?.[1] ?? 0);
+}
+/** La menace née de la plainte de ce joueur contre ce chef, s'il y en a une. */
+function threatOf(state: GameState, bossId: string, playerId: string): MomentThreat | undefined {
+  return state.momentMemo?.threats?.find(t => t.npcId === bossId && t.playerId === playerId);
+}
+/** Un homme de main qui accompagne le chef : un membre libre de sa bande, s'il y en a un. */
+function cronyOf(state: GameState, gang: Organization | undefined, boss: Character): Character | undefined {
+  return gang?.members.map(id => state.characters[id]).find(c => c?.alive && c.id !== boss.id && !c.isPlayer && !isJailed(state, c) && c.activity.kind !== 'travel');
+}
+/** Un geste fait contre le chef et sa bande : ceux qui l'apprennent par la rumeur le prennent mal (voir `applyBeliefEffect`). */
+function against(boss: Character, gang: Organization | undefined): Record<string, string> {
+  return gang ? { against: boss.id, gang: gang.id } : { against: boss.id };
+}
+/** La menace s'éteint : le chef a eu sa revanche, sa paix, ou le joueur a filé. */
+function endThreat(state: GameState, bossId: string, playerId: string): void {
+  const memo = state.momentMemo;
+  if (memo?.threats) memo.threats = memo.threats.filter(t => !(t.npcId === bossId && t.playerId === playerId));
+}
+
 /** Les candidats du jour, par sorte : chacun repose sur un fait réel du moteur. */
 export function momentCandidates(state: GameState, p: Character, sid: string, day: number): Seed[] {
   const out: Seed[] = [];
@@ -327,6 +366,18 @@ export function momentCandidates(state: GameState, p: Character, sid: string, da
       if (needsHands(state, b, p)) out.push({ kind: 'champs', giver: o, target: o, businessId: b.id });
     }
   }
+  // 16. un voisin rançonné (story 019) : une bande a rançonné, hier ou aujourd'hui, l'atelier d'un habitant qui
+  // t'apprécie ; le chef est libre, et tu n'es pas de sa bande
+  const since = dayStart(day - MOMENTS.freshDays + 1);
+  for (let i = state.events.length - 1; i >= 0 && state.events[i].time >= since; i--) {
+    const ev = state.events[i];
+    if (ev.type !== 'racket') continue;
+    const b = state.businesses[ev.businessId ?? ''];
+    const o = ev.targetId ? state.characters[ev.targetId] : undefined, boss = ev.actorId ? state.characters[ev.actorId] : undefined;
+    if (!b || !o || !boss || o.isPlayer || boss.isPlayer || !boss.alive || isJailed(state, boss) || settlementIdOf(state, b.locationId) !== sid) continue;
+    if (!locals.includes(o) || kin(state, p, o) || aff(o, p) < 0 || gangOf(state, boss, ev.data?.gang)?.members.includes(p.id)) continue;
+    out.push({ kind: 'racket', giver: o, target: boss, businessId: b.id, amount: demandOf(ev) });
+  }
   return out;
 }
 
@@ -348,6 +399,48 @@ function fireSeed(state: GameState, p: Character, sid: string, day: number): See
     return { kind: 'incendie', giver: o, target: o, businessId: b.id };
   }
   return undefined;
+}
+
+/**
+ * Les représailles (story 019) : un chef dénoncé par le joueur, libre et dans la localité, vient se venger entre
+ * `racket.minDays` et `racket.maxDays` après la plainte. Comme l'incendie : sans tirage, sous le plafond de la semaine.
+ */
+function revengeSeed(state: GameState, p: Character, sid: string, day: number): Seed | undefined {
+  const memo = state.momentMemo ??= { kinds: {}, npcs: {} };
+  const k = memo.kinds.represailles;
+  if (k !== undefined && day - k < MOMENTS.kindCooldownDays.represailles) return undefined;
+  if (p.health < MOMENTS.racket.minHealth) return undefined;
+  for (const t of memo.threats ?? []) {
+    const age = day - t.day;
+    if (t.playerId !== p.id || t.settlementId !== sid || age < MOMENTS.racket.minDays || age > MOMENTS.racket.maxDays) continue;
+    const boss = state.characters[t.npcId], owner = state.characters[t.ownerId];
+    if (!boss?.alive || !owner || !localsOf(state, sid).includes(boss) || kin(state, p, boss)) continue;
+    const n = memo.npcs[boss.id];
+    if (n !== undefined && day - n < MOMENTS.npcCooldownDays) continue;
+    return { kind: 'represailles', giver: boss, target: owner };
+  }
+  return undefined;
+}
+
+/**
+ * Chaque jour (story 019) : les menaces trop anciennes s'éteignent ; quand le guet arrête un chef dénoncé par le
+ * joueur, celui-ci l'apprend dans son Journal, et la chronique le garde. La menace reste : à sa sortie de prison, le
+ * chef peut encore venir se venger, tant que la plainte a moins de `racket.maxDays` jours.
+ */
+export function followThreats(state: GameState, day: number): void {
+  const memo = state.momentMemo;
+  if (!memo?.threats?.length) return;
+  memo.threats = memo.threats.filter(t => day - t.day <= MOMENTS.racket.maxDays && state.characters[t.npcId]?.alive);
+  for (const t of memo.threats) {
+    const boss = state.characters[t.npcId], p = state.characters[t.playerId];
+    if (t.jailed || !isJailed(state, boss)) continue;
+    t.jailed = true;
+    if (!p?.alive) continue;
+    const gang = t.gangId ? state.orgs[t.gangId] : undefined;
+    logEvent(state, { type: 'jail', actorId: boss.id, targetId: p.id, importance: 2, witnesses: [p.id],
+      text: `${fullName(boss)} est en prison : ta plainte a porté.` });
+    chronicle(state, `Sur la plainte ${de(fullName(p))}, ${fullName(boss)}${gang ? `, chef ${deLieu(gang.name)},` : ''} est jeté${e(boss)} en prison.`);
+  }
 }
 
 /** La fête de saison (premier jour de chaque saison, le soir) : le tavernier t'y attend. Elle revient à date fixe. */
@@ -380,8 +473,8 @@ export function bornThisWeek(state: GameState, playerId: string, day: number): n
 
 /**
  * Chaque jour, après La dette : peut-être une petite affaire. Une créance manquée et la fête de saison viennent
- * d'abord (une conséquence, une date fixe), puis un incendie (sans tirage, sous le plafond de la semaine) ; sinon, une
- * chance par jour (`roll`, tiré par hachage, peut être imposé),
+ * d'abord (une conséquence, une date fixe), puis un incendie ou des représailles (sans tirage, sous le plafond de la
+ * semaine) ; sinon, une chance par jour (`roll`, tiré par hachage, peut être imposé),
  * une seule carte en attente à la fois, au plus `weeklyMax` sur sept jours, et parmi les sortes qui ont matière,
  * la moins récente. Renvoie l'affaire née, s'il y en a une.
  */
@@ -398,8 +491,8 @@ export function bornMoment(state: GameState, day: number, roll = hashRand(state,
   let seed = missedCredit(state, p, day) ?? (memo.kinds.fete === day ? undefined : feastSeed(state, sid, day));
   if (!seed) {
     if (bornThisWeek(state, p.id, day) >= MOMENTS.weeklyMax) return undefined;
-    // un incendie (story 018) vient sans tirage, mais sous le plafond de la semaine
-    seed = fireSeed(state, p, sid, day);
+    // un incendie (story 018) et les représailles d'une bande (story 019) viennent sans tirage, mais sous le plafond
+    seed = fireSeed(state, p, sid, day) ?? revengeSeed(state, p, sid, day);
   }
   if (!seed) {
     if (roll >= MOMENTS.dailyChance) return undefined;
@@ -501,7 +594,7 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
   const p = player(state);
   // une personne morte entre-temps ne vient plus te trouver, et l'on ne prend pas parti pour un mort (playtest du
   // 13 décembre, story 017, C1 : une miche portée au chevet d'un mort) ; le deuil, lui, parle d'un défunt
-  const withTarget = a.kind === 'querelle' || a.kind === 'noces' || a.kind === 'salaire';
+  const withTarget = a.kind === 'querelle' || a.kind === 'noces' || a.kind === 'salaire' || a.kind === 'racket';
   if (!g?.alive || !t || (withTarget && !t.alive) || a.step !== 'offre') return undefined;
   const kicker = `Une affaire · ${MOMENT_NAMES[a.kind as MomentKind]}`;
   const v = a.variant ?? 0;
@@ -730,6 +823,40 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
       return card(harvest ? `La moisson ${de(g.firstName)}` : `Les blés ${de(g.firstName)} ont soif`, text, [
         { id: 'travailler', label: `Travailler aux champs (${h} h)`, detail: `${chk.wage} d de l’heure, payés par la caisse ${deLieu(b.name)}${gift ? `, et ${NUMBERS[gift]} ${gift > 1 ? ITEMS.grain.plural : ITEMS.grain.name} en plus` : ''}.`, disabled: chk.ok ? undefined : chk.reason },
         { id: 'refuser', label: 'Refuser', detail: `${g.firstName} trouvera d’autres bras.` },
+      ]);
+    }
+    case 'racket': {
+      // g : le voisin rançonné ; t : le chef de la bande (story 019)
+      const b = state.businesses[a.businessId ?? ''];
+      const amount = a.amount ?? 0;
+      if (!b || isJailed(state, t)) return undefined;
+      const gang = gangOf(state, t);
+      const boss = `${fullName(t)}${gang ? `, ${t.sex === 'F' ? 'la meneuse' : 'le meneur'} ${deLieu(gang.name)},` : ''}`;
+      const text = v % 2 === 0
+        ? `${fullName(g)} referme la caisse ${deLieu(b.name)}, les mains tremblantes. ${boss} est passé${e(t)} « protéger » ${leLieu(b.name)} : ${amount} d, ou tout serait saccagé. « Ils reviendront la semaine prochaine, et celle d’après. Si personne ne leur tient tête… »`
+        : `${fullName(g)} t’attire à l’écart. « ${t.firstName} est encore passé${e(t)}, avec ses hommes. ${amount} d pour qu’il n’arrive rien ${aLieu(b.name)}… » ${Il(g)} jette un regard inquiet vers la rue. « Personne n’ose porter plainte. »`;
+      const { bounty } = MOMENTS.racket;
+      return card(`${LeLieu(b.name)} rançonné${accord(b.name)}`, text, [
+        { id: 'plainte', label: `Porter plainte contre ${t.firstName}`, detail: `Un avis de recherche, ${bounty} d de prime : le guet l’arrêtera s’il ${le(t)} croise. ${t.firstName} saura qui l’a dénoncé${e(t)}.`, disabled: houseOf(state, a.settlementId) ? undefined : 'Personne ici pour recevoir ta plainte.' },
+        { id: 'rendre', label: `Lui rendre ses ${amount} d`, detail: `De ta bourse à la sienne : ${il(g)} ne perdra rien cette semaine.`, disabled: p.money < amount ? `Il te faut ${amount} d.` : undefined },
+        { id: 'rien', label: 'Ne pas t’en mêler', detail: `${gang ? cap(leLieu(gang.name)) : 'Ils'} reviendront la semaine prochaine.` },
+      ]);
+    }
+    case 'represailles': {
+      // g : le chef dénoncé ; t : le voisin que tu as défendu (story 019)
+      const threat = threatOf(state, g.id, p.id);
+      if (!threat || isJailed(state, g)) return undefined;
+      const gang = gangOf(state, g, threat.gangId);
+      const crony = cronyOf(state, gang, g);
+      const { peace } = MOMENTS.racket;
+      const who = threat.jailed ? `À peine sorti${e(g)} de prison, ${fullName(g)}` : `Au détour d’une ruelle, ${fullName(g)}`;
+      const text = v % 2 === 0
+        ? `${who} te barre le chemin${crony ? `, ${crony.firstName} dans son dos` : ''}. « Alors comme ça, on court se plaindre au seigneur ? » ${Il(g)} fait craquer ses doigts. « On va régler ça entre nous. »`
+        : `${fullName(g)} t’attendait au coin de la place${crony ? `, avec ${crony.firstName}` : ''}. « On n’aime pas les mouchards, ${p.firstName}. Tu as voulu jouer ${p.sex === 'F' ? 'les protectrices' : 'les protecteurs'} pour ${t.firstName} ? »${threat.jailed ? ` La prison ne l’a pas calmé${e(g)}.` : ''}`;
+      return card(`${g.firstName} règle ses comptes`, text, [
+        { id: 'tenir', label: 'Faire front', detail: `Seul à seul contre ${g.firstName}, à mains nues${crony ? ` : ${crony.firstName} ne s’en mêlera pas` : ''}. ${Si(g)} a le dessus, ${il(g)} se servira dans ta bourse.`, disabled: p.health < MOMENTS.racket.minHealth ? 'Tu es trop mal en point.' : undefined },
+        { id: 'payer', label: `Acheter la paix (${peace} d)`, detail: `Versés ${gang ? aLieu(gang.name) : `à ${g.firstName}`} : ${g.firstName} te laissera tranquille.`, disabled: p.money < peace ? `Il te faut ${peace} d.` : undefined },
+        { id: 'fuir', label: 'Prendre la fuite', detail: 'Pas un coup, pas un denier : seulement des rires dans ton dos.' },
       ]);
     }
     case 'cession': {
@@ -1188,6 +1315,77 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
       }
       const res = done(`${r.message}${extra} ${g.firstName} te remercie : « Sans toi, ${harvest ? 'la moitié des gerbes serait restée aux champs' : 'les blés auraient séché sur pied'}. »`, 0);
       return { ...res, minutes: walk + r.minutes };
+    }
+    case 'racket': {
+      const b = state.businesses[a.businessId ?? ''];
+      const amount = a.amount ?? 0;
+      const gang = gangOf(state, t);
+      if (optionId === 'plainte') {
+        const before = wantedFor(state, t.id);
+        const w = addWanted(state, t.id, a.settlementId, 'racket', MOMENTS.racket.bounty);
+        if (!w) return no('Personne ici pour recevoir ta plainte.');
+        modifyRelation(state, g.id, p.id, 8, 10);
+        modifyRelation(state, t.id, p.id, -30, -40);
+        const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, businessId: b?.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} porte plainte contre ${fullName(t)}, qui rançonne ${b ? leLieu(b.name) : fullName(g)}.`, data: against(t, gang) });
+        witnessed(state, ev, [g.id, t.id]); // la bande, elle, le prend mal (`against`)
+        // le chef saura qui l'a dénoncé : la menace court jusqu'à ce qu'il se venge, ou que la plainte soit trop vieille
+        endThreat(state, t.id, p.id);
+        ((state.momentMemo ??= { kinds: {}, npcs: {} }).threats ??= []).push({ npcId: t.id, playerId: p.id, day: today(state), settlementId: a.settlementId, ownerId: g.id, gangId: gang?.id });
+        const notice = before ? `La prime sur sa tête monte à ${w.bounty} d.` : `Un avis de recherche est cloué sur la place : ${w.bounty} d de prime.`;
+        return done(`Tu portes plainte contre ${fullName(t)}. ${notice} ${g.firstName} te serre le bras : « Que Dieu te garde. » ${t.firstName}, ${lui(t)}, ne l’oubliera pas.`, MOMENTS.minutes.talk);
+      }
+      if (optionId === 'rendre') {
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), amount)) return no(`Il te faut ${amount} d.`);
+        modifyRelation(state, g.id, p.id, 10, 8);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} rend à ${fullName(g)} les ${amount} d ${que(fullName(t))} lui avait extorqués.`, data: against(t, gang) });
+        witnessed(state, ev, [g.id]);
+        return done(`Tu glisses ${amount} d dans la main ${de(g.firstName)}. « Tu n’étais pas obligé${e(p)}… » ${Il(g)} détourne les yeux, ému${e(g)}.`, MOMENTS.minutes.short);
+      }
+      modifyRelation(state, g.id, p.id, -2, 0);
+      return done(`Tu baisses les yeux. ${g.firstName} soupire : « Je comprends. Personne ne veut d’ennuis avec ${gang ? leLieu(gang.name) : t.firstName}. »`, 0, false);
+    }
+    case 'represailles': {
+      const threat = threatOf(state, g.id, p.id);
+      const gang = gangOf(state, g, threat?.gangId);
+      const crony = cronyOf(state, gang, g);
+      const purse = gang ? P.o(gang.id) : P.c(g.id);
+      if (optionId === 'payer') {
+        const { peace } = MOMENTS.racket;
+        if (!transferMoney(state, P.c(p.id), purse, peace)) return no(`Il te faut ${peace} d.`);
+        modifyRelation(state, g.id, p.id, 10, 5);
+        endThreat(state, g.id, p.id);
+        return done(`Tu lâches ${peace} d. ${g.firstName} les fait sauter dans sa main : « Voilà qui est raisonnable. Tâche de t’en souvenir. »`, MOMENTS.minutes.short, false);
+      }
+      if (optionId === 'fuir') {
+        for (const w of here) if (w !== g.id) modifyRelation(state, w, p.id, -1, 0);
+        endThreat(state, g.id, p.id);
+        return done(`Tu tournes les talons et tu détales sous ${crony ? 'leurs' : 'ses'} rires.`, 0, false);
+      }
+      // faire front : seul à seul et à mains nues, comme une provocation ; personne n'y meurt
+      const me = fighterOf(p), him = fighterOf(g);
+      for (const f of [me, him]) f.attack -= gearBonus(state.characters[f.id]).attack;
+      const r = autoBattle(state, [me], [him], 4);
+      const lost = (c: Character, f: typeof me) => Math.round((c.health - f.hp) / 2);
+      const myLoss = lost(p, me), hisLoss = lost(g, him);
+      p.health = Math.max(15, p.health - myLoss);
+      g.health = Math.max(15, g.health - hisLoss);
+      gainXp(state, p, 'combat', 2);
+      endThreat(state, g.id, p.id);
+      const won = r.winner === 'a' || (r.winner === 'none' && hisLoss > myLoss);
+      if (won) {
+        modifyRelation(state, g.id, p.id, -5, 6);
+        for (const w of here) if (w !== g.id) modifyRelation(state, w, p.id, 1, 2);
+        logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} rosse ${fullName(g)}, venu${e(g)} se venger d’une plainte.` });
+        return done(`Les coups pleuvent. ${g.firstName} finit au sol${crony ? `, et ${crony.firstName} l’emmène en jurant` : ''}. ${gang ? `${cap(leLieu(gang.name))} te laisseront` : `${Il(g)} te laissera`} tranquille (santé −${myLoss}).`, MOMENTS.minutes.brawl);
+      }
+      const robbed = Math.min(MOMENTS.racket.robMax, p.money);
+      if (robbed > 0) transferMoney(state, P.c(p.id), purse, robbed);
+      logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
+        text: `${fullName(g)} rosse ${fullName(p)}${robbed ? ` et lui prend ${robbed} d` : ''}.` });
+      return done(`Les coups pleuvent, et ${g.firstName} a le dessus. ${Il(g)} te laisse dans la boue${robbed ? `, ta bourse allégée de ${robbed} d` : ''} : « La prochaine fois, tiens ta langue. » (santé −${myLoss})`, MOMENTS.minutes.brawl, false);
     }
     case 'cession': {
       const b = state.businesses[a.businessId ?? ''], price = a.amount ?? 0;

@@ -214,7 +214,25 @@ export type AffairKind = 'dette' | MomentKind;
  * un fermier qui cherche des bras pendant une sécheresse ou une belle récolte (champs).
  */
 export type MomentKind = 'pret' | 'aumone' | 'creance' | 'querelle' | 'noces' | 'deuil' | 'requete' | 'des' | 'rixe' | 'cession'
-  | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune' | 'froid' | 'incendie' | 'champs';
+  | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune' | 'froid' | 'incendie' | 'champs' | 'racket' | 'represailles';
+/**
+ * Story 019 : une plainte contre le chef d'une bande qui rançonnait un voisin. Entre quelques jours et quatre semaines
+ * plus tard, le chef peut venir se venger (« Les représailles ») ; s'il est arrêté entre-temps, le joueur l'apprend.
+ */
+export interface MomentThreat {
+  /** Le chef dénoncé. */
+  npcId: string;
+  /** Le joueur qui a porté plainte (l'héritier n'hérite pas de la menace). */
+  playerId: string;
+  day: number;
+  settlementId: string;
+  /** Le voisin rançonné que le joueur a défendu. */
+  ownerId: string;
+  /** La bande du chef, au jour de la plainte. */
+  gangId?: string;
+  /** Le chef a été arrêté depuis la plainte (le joueur en a été averti). */
+  jailed?: boolean;
+}
 /** Story 017 : ce qu'un choix laisse chez quelqu'un. Des semaines plus tard, la trace peut revenir (un écho). */
 export interface MomentTrace {
   /** Celui ou celle qui s'en souvient. */
@@ -624,7 +642,7 @@ export interface GameState {
    * texte de chaque sorte, pour que deux cartes de même sorte ne s'ouvrent jamais de suite sur les mêmes mots
    * (story 017, C2).
    */
-  momentMemo?: { kinds: Partial<Record<MomentKind, number>>; npcs: Record<string, number>; traces?: MomentTrace[]; turns?: Partial<Record<MomentKind, number>> };
+  momentMemo?: { kinds: Partial<Record<MomentKind, number>>; npcs: Record<string, number>; traces?: MomentTrace[]; turns?: Partial<Record<MomentKind, number>>; threats?: MomentThreat[] };
   /** Chronique de la lignée du joueur (phase 7). */
   chronicle?: ChronicleEntry[];
   chronicleSeq?: number;

@@ -8,7 +8,7 @@ import {
 } from '../src/engine';
 import type { Affair, Business, Character, GameState, MomentKind } from '../src/engine';
 
-const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs'];
+const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs', 'racket', 'represailles'];
 
 interface Scene { s: GameState; p: Character; sid: string; day: number }
 

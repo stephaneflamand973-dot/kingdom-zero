@@ -16,7 +16,7 @@ import { MIN_PER_DAY, START_OFFSET_MIN, toDate } from './time';
 import type { ActionResult, Affair, Character, GameState, Loan } from './types';
 import { charactersAt, de, fullName, hasTrait, newId, player, settlementIdOf } from './util';
 import { ouLieu } from './grammaire';
-import { advanceMoment, bornMoment, bornThisWeek, byDay, chooseMoment, dayName, momentCard, momentJournal, MOMENTS } from './moments';
+import { advanceMoment, bornMoment, bornThisWeek, byDay, chooseMoment, dayName, followThreats, momentCard, momentJournal, MOMENTS } from './moments';
 
 /** Réglages des affaires : valeurs de départ de la fiche, mesurées par simulation (story 013). */
 export const AFFAIRS = {
@@ -82,6 +82,8 @@ export function dailyAffairs(state: GameState): void {
   const p = player(state);
   for (const a of state.affairs) advanceAffair(state, a, day);
   state.affairs = state.affairs.filter(a => a.step !== 'close' || day - toDate(a.outcome?.time ?? a.createdTime).day < AFFAIRS.keepDoneDays);
+  // story 019 : une plainte qui a porté (le chef dénoncé est en prison) s'apprend le jour même
+  followThreats(state, day);
   if (!p?.alive || state.observer || state.affairOfferDay === day) return;
   const known = new Set(state.affairs.map(a => a.loanId));
   if (affairsOf(state).filter(a => a.kind === 'dette' && a.step === 'offre').length >= AFFAIRS.maxOffers) { if (bornMoment(state, day)) state.affairOfferDay = day; return; }

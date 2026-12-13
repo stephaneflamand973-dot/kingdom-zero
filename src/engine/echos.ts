@@ -61,6 +61,7 @@ export const ECHOS = {
     froid: { bois: 1, pieces: 1 },
     incendie: { deblayer: 1, donner: 1 },
     champs: { travailler: 1 },
+    racket: { plainte: 1, rendre: 1 },
   } as Partial<Record<AffairKind, Record<string, 1 | -1 | 'ok'>>>,
 } as const;
 
@@ -78,7 +79,7 @@ const e = (c: Character) => (c.sex === 'F' ? 'e' : '');
 const aff = (c: Character, p: Character): number => c.relations[p.id]?.affinity ?? 0;
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 /** « que Martin », mais « qu’Aude », « qu’il », « qu’elle » (même règle que `de`). */
-const que = (w: string) => (/^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊÎÔÛ]/.test(w) ? `qu’${w}` : `que ${w}`);
+export const que = (w: string) => (/^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊÎÔÛ]/.test(w) ? `qu’${w}` : `que ${w}`);
 /** Les nombres de zéro à dix, en toutes lettres (« trois miches », « deux fagots »). */
 export const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
 
@@ -114,7 +115,7 @@ export function markChoice(state: GameState, a: Affair, optionId: string): void 
   const mark = ECHOS.marks[a.kind]?.[optionId];
   if (mark === undefined || (mark === 'ok' && !a.outcome?.ok)) return;
   const who = a.kind === 'dette' ? t : g;
-  const other = a.kind === 'deuil' || (a.kind === 'salaire' && t.id !== g.id && !t.isPlayer) ? t.id : undefined;
+  const other = a.kind === 'deuil' || a.kind === 'racket' || (a.kind === 'salaire' && t.id !== g.id && !t.isPlayer) ? t.id : undefined;
   remember(state, a, who, mark === 'ok' ? 1 : mark, optionId, other);
 }
 
@@ -236,6 +237,8 @@ export function echoMemory(state: GameState, tr: MomentTrace): string {
     case 'incendie:deblayer': return `tu l’as aidé${e(n)} à déblayer les ruines après l’incendie`;
     case 'incendie:donner': return `tu l’as aidé${e(n)} à rebâtir après l’incendie`;
     case 'champs:travailler': return `tu es venu${e(p)} lui prêter tes bras aux champs`;
+    case 'racket:plainte': return `tu as porté plainte contre ${other}, qui ${le(n)} rançonnait`;
+    case 'racket:rendre': return `tu lui as rendu les ${x} d ${que(other)} lui avait extorqués`;
   }
   return tr.sign > 0 ? 'tu lui as rendu service' : 'tu lui as fait du tort';
 }

@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 431 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 448 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -79,7 +79,7 @@ src/engine/        moteur pur TypeScript — aucune dépendance à React, testab
   tourney.ts       tournois de saison, assauts courtois du joueur (phase 12)
   mastery.ts       savoir-faire : effets des compétences du propriétaire, commandement (phase 14)
   affaires.ts      affaires en cartes de décision : naissance, étapes, délais ; La dette (stories 013 à 015)
-  moments.ts       petites affaires : 17 cartes à une étape nées des faits du jour et des aléas (stories 016, 018)
+  moments.ts       petites affaires : 19 cartes à une étape nées des faits du jour, des aléas et du racket (stories 016, 018, 019)
   echos.ts         échos : un choix revient des semaines plus tard, en présent ou en rancune (story 017)
 src/ui/            interface React (carte SVG, panneaux, dialogues, sauvegarde)
   audio.ts         ambiance sonore procédurale (Web Audio, aucun fichier)
@@ -2159,6 +2159,51 @@ six heures aux champs rapportent 12 d.
 Preuves : `production/qa/evidence/story-018-*.png` (390 × 844) : les trois cartes, l'achat des fagots, le Journal,
 le déblaiement et la journée aux champs.
 
+## Le racket en cartes (story 019, 13 décembre)
+
+La bande de Valcendre rançonne les ateliers de la localité 7 à 15 fois par an, et le joueur ne le voyait jamais.
+Deux petites affaires en chaîne en naissent désormais (`src/engine/moments.ts`, fiche
+`design/gdd/quetes-en-cartes.md` § v1.4) :
+
+- « **Un voisin rançonné** » : un habitant qui t'apprécie vient de payer la bande. Tu portes plainte contre le chef
+  (un avis de recherche, 40 d de prime), tu lui rends la somme de ta bourse, ou tu ne t'en mêles pas ;
+- « **Les représailles** » : 3 à 28 jours après ta plainte, le chef te barre la route. Tu fais front, seul à seul et
+  à mains nues (s'il gagne, il prend jusqu'à 20 d dans ta bourse), tu achètes la paix pour 20 d, ou tu prends la
+  fuite. Quelle que soit l'issue, il ne revient pas pour cette plainte.
+
+Si le guet arrête le chef pendant ce temps, tu l'apprends dans ton Journal : « ta plainte a porté ». Plainte et
+somme rendue laissent une trace que les échos peuvent faire revenir. La pénurie disputée et la brouille, prévues
+d'abord sous ce numéro, attendent une source suffisante : mesurées, elles n'arrivent presque jamais dans la
+localité du joueur.
+
+**Mesures** (2 ans, graines 42, 7 et 11) :
+
+- décisions par semaine : 1,34 / 1,50 / 1,47 (1,28 / 1,51 / 1,38 avant) ;
+- semaines sans décision : 16 / 9 / 13 % (16 / 12 / 19 % avant) ;
+- au plus 3 à 4 décisions en une semaine, comme avant ;
+- 2 à 4 voisins rançonnés en 2 ans, et 0 à 1 représailles en répondant au hasard ;
+- un joueur qui porte plainte à chaque fois subit des représailles après 50 à 100 % de ses plaintes, et gagne
+  4 bagarres sur 7 ;
+- intégrité 0, et 27,0 à 33,4 ms par jour simulé (31,0 à 35,2 ms avant, mesurés en alternance, graine 42).
+
+Le guet arrête rarement les bandes : une seule plainte sur neuf a mené à une arrestation. La carte promet donc
+seulement que le guet arrêtera le chef « s'il le croise ».
+
+### Playtest du 13 décembre, racket — téléphone
+
+Les deux cartes ont été jouées au doigt dans le jeu construit, sur des parties vécues au pilote. Graine 42 :
+plainte contre Raoul pour l'Auberge du Sanglier Gris. Trois jours plus tard, Raoul et Colin barrent la ruelle, et
+Raoul finit au sol (santé −11). Graine 7 : les 40 d rendus à Aldric passent de bourse à bourse. Un double clic sur
+« Acheter la paix » ne paie qu'une fois, et la carte ne revient pas après un rechargement.
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| C1 | Bug | 3 | Après la plainte, Raoul pense de mieux en mieux du joueur (−28, puis −23 trois jours plus tard) : il apprend la plainte par la rumeur, qui la compte comme un service rendu à l'aubergiste | Un geste fait contre quelqu'un nomme sa cible et sa bande, qui le prennent mal ; les autres habitants l'apprécient toujours | corrigé, couvert par un test (vu en échec), revu en jeu : Raoul « Rival » à −33 |
+| — | Équilibrage | 4 | Le guet arrête rarement le chef : la plainte rapporte surtout l'estime du voisin et des témoins | aucune : la ronde du guet relève de la justice, à décider par Stéphane | ouvert |
+
+Preuves : `production/qa/evidence/story-019-*.png` (390 × 844) : les deux cartes, la plainte, la bagarre dans le
+récit, le Journal, Raoul dans les relations, les 40 d rendus et la paix achetée.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -2201,8 +2246,8 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
 - Succession économique : à la mort d’un propriétaire, l’employé le plus compétent reprend l’affaire.
 - Affaires en cartes de décision : La dette (stories 013 à 015), 14 petites affaires nées des faits du jour
   (story 016), leurs échos des semaines plus tard, en présent ou en rancune (story 017), et trois cartes nées des
-  aléas du monde : le froid, l'incendie, les champs (story 018). Cela fait 1,28 à 1,51 décision par semaine au
-  pilote automatique.
+  aléas du monde : le froid, l'incendie, les champs (story 018), et le racket avec ses représailles (story 019).
+  Cela fait 1,34 à 1,50 décision par semaine au pilote automatique.
 - Sauvegarde : six emplacements, une sauvegarde rapide et une automatique quotidienne, export/import JSON, versionnement, somme de
   contrôle, contrôle d’intégrité au chargement.
 - Déterminisme complet (même graine + mêmes actions = même monde, testé).

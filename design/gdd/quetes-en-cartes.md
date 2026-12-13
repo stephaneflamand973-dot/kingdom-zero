@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.3
+# Affaires en cartes — fiche v1.4
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -10,6 +10,9 @@
 > présent ou en rancune. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
 > **v1.3 (13/12/2026)** : ajout des *aléas du monde en cartes* (§ v1.3, story 018) : un foyer sans feu, un
 > incendie, les travaux des champs. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
+> **v1.4 (13/12/2026)** : la story 019 devient *Le racket* (§ v1.4) : un voisin rançonné par une bande, puis les
+> représailles du chef si tu as porté plainte. La pénurie disputée et la brouille attendent une source suffisante
+> (mesure au § v1.4). Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -217,7 +220,7 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 016 | Les petites affaires : quatorze cartes à une étape, nées des faits du jour (v1.1) | Logic |
 | 017 | Les échos : un choix revient des semaines plus tard, en présent ou en rancune (v1.2) | Logic |
 | 018 | Les aléas du monde en cartes : un foyer sans feu, un incendie, les travaux des champs (v1.3 ; la fièvre a déjà « Un malade ») | Logic |
-| 019 | La pénurie disputée et la brouille (reprise des requêtes de la phase 7) | Logic |
+| 019 | Le racket : un voisin rançonné, puis les représailles du chef (v1.4 ; la pénurie disputée et la brouille attendent une source suffisante) | Logic |
 | 020 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
 | — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
 
@@ -563,6 +566,153 @@ Constats :
 - **Ouvert (équilibrage, gravité 4)** : 12 d pour 6 heures aux champs, c'est peu à côté des 10 d qu'on donne d'un geste
   au voisin transi. C'est la paie ordinaire d'un débutant dans cette ferme, que la story 018 ne change pas (§ Risques).
 
+## v1.4 — Le racket (13/12/2026)
+
+**Pourquoi.** La story 019 devait reprendre la pénurie disputée et la brouille. Leurs sources ont été mesurées avant
+d'écrire, et elles manquent là où vit le joueur. Mesure sur 2 ans au pilote, par an, dans la localité du joueur
+(graines 42, 7 et 11 ; `sources19.mts` et `racket19.mts`, hors dépôt) :
+
+| par an, dans la localité du joueur | graine 42 | graine 7 | graine 11 |
+|---|---|---|---|
+| requêtes de livraison | 0,5 | 1,5 | 3,5 |
+| … dont un concurrent local manque du même bien (la pénurie disputée) | 0 | 0 | 0 |
+| réconciliations demandées par un habitant (la brouille) | 1,5 | 1,5 | 0 |
+| disputes entre habitants | 2,5 | 6,5 | 1,5 |
+| rackets d'une bande | 15 | 15 | 7,5 |
+
+La pénurie disputée n'a aucune source. La brouille en a une ou deux par an, et aucune dans la graine 11. Le racket,
+lui, frappe la localité 7 à 15 fois par an, et le joueur ne le voyait jamais : le patron paie et le Journal ne dit
+rien. C'est toujours un habitant qui paie, et presque toujours quelqu'un qui apprécie le joueur. Les rackets chez
+un patron d'affinité ≥ 5 sont 13,5 / 13,5 / 6,5 par an, chez 7, 7 et 5 patrons différents. L'atelier du joueur n'a
+jamais été rançonné. Les sommes exigées vont de 30 à 45 d, et aucun refus n'a mené à un saccage.
+
+Décision : la story 019 fait du racket deux petites affaires en chaîne. La pénurie disputée et la brouille attendent
+une source suffisante, comme « Le fils perdu ».
+
+**Règles.** Ce sont des petites affaires (§ v1.1) : même carte, même Journal → Affaires, même plafond.
+
+| Carte | Naît de | Choix |
+|---|---|---|
+| Un voisin rançonné | une bande a rançonné, hier ou aujourd'hui, l'atelier d'un habitant de ta localité ; il ne t'est pas hostile (affinité ≥ 0) et n'est pas de ta famille ; le chef est libre et tu n'es pas de sa bande | porter plainte contre le chef / lui rendre la somme extorquée / ne pas t'en mêler |
+| Les représailles | ta plainte a entre 3 et 28 jours ; le chef est libre, dans ta localité, et tu as au moins 40 de santé | faire front (seul à seul, à mains nues) / acheter la paix (20 d) / prendre la fuite |
+
+- Le voisin rançonné passe par le tirage du jour, comme les autres petites affaires. Son délai de retour est de
+  28 jours : une fois par mois au plus.
+- **Porter plainte** affiche un avis de recherche contre le chef, au nom du seigneur de la localité. La prime est de
+  40 d, comme une dénonciation au seigneur (`denounce`, `playerPower.ts`). Si le chef est déjà recherché, sa prime
+  monte, jusqu'à 300 d. Le guet l'arrêtera s'il le croise. Le voisin t'en sait gré (affinité / confiance +8 / +10).
+  Le chef t'en veut (−30 / −40) et saura qui l'a dénoncé.
+- **Rendre la somme** fait passer l'argent de ta bourse à celle du voisin, au denier près (+10 / +8). **Ne pas t'en
+  mêler** coûte 2 points d'affinité, sans laisser de trace.
+- La plainte et la somme rendue sont des gestes vus par les témoins, puis colportés. Ceux qui les apprennent t'en
+  estiment davantage (+4 / +3), sauf le chef et sa bande, qui le prennent mal (−4 / −3 ; voir le constat C1).
+- Les deux laissent une **trace favorable** (§ v1.2) : « tu as porté plainte contre Raoul, qui le rançonnait »,
+  « tu lui as rendu les 35 d que Raoul lui avait extorqués ».
+- **Les représailles viennent sans tirage**, comme l'incendie. Elles restent sous le plafond de 2 cartes sur 7 jours
+  et sous le délai de retour de la personne (14 jours). Une nouvelle plainte contre le même chef remplace la menace
+  en cours.
+- Si le chef est en prison, les représailles attendent sa sortie (« À peine sorti de prison… »), tant que la plainte
+  a moins de 28 jours. Passé ce délai, la menace s'éteint.
+- **Faire front** est une bagarre comme celle de la provocation (v1.1) : seul à seul, à mains nues (les armes ne
+  comptent pas), en 4 passes. Chacun perd la moitié des points de vie perdus au combat, sans descendre sous 15 de
+  santé. Si tu gagnes, le chef finit au sol : il t'aime encore moins mais te respecte un peu (−5 / +6), et les
+  témoins t'en estiment (+1 / +2). Si tu perds, il prend jusqu'à 20 d dans ta bourse, versés au trésor de sa bande.
+  Dans les deux cas, le combat rapporte 2 points d'expérience.
+- **Acheter la paix** verse 20 d au trésor de la bande, et le chef s'adoucit (+10 / +5). **Prendre la fuite** ne
+  coûte rien, mais les témoins te jugent (−1).
+- Quelle que soit l'issue, la menace s'éteint : le chef ne revient pas pour cette plainte.
+- **Si le guet arrête le chef** pendant que la menace court, le joueur l'apprend le jour même dans son Journal
+  (« Raoul Cassegrain est en prison : ta plainte a porté. »), et la chronique le garde.
+- Le racket du monde ne change pas (`gangs.ts`). Le fait garde maintenant la bande et la somme exigée (`data`), que
+  la carte lit.
+
+**Formules.**
+
+| Valeur | Formule | Exemple |
+|---|---|---|
+| somme exigée | `10 + 5 × membres libres de la bande` (`gangs.ts`, inchangé) | 4 membres libres : 30 d |
+| prime de la plainte | `racket.bounty` (40 d) ; si le chef est déjà recherché, `min(300, prime + 40)` | Raoul déjà à 50 d : 90 d |
+| fenêtre des représailles | `racket.minDays ≤ jours depuis la plainte ≤ racket.maxDays` | plainte le 15 : du 18 au 43 |
+| santé perdue en faisant front | `arrondi((santé avant − points de vie après le combat) / 2)`, santé finale ≥ 15 | 8 à 14 au pilote |
+| bourse prise par un chef vainqueur | `min(racket.robMax, bourse du joueur)` | 20 d |
+
+**Leviers** (`MOMENTS.racket`, `src/engine/moments.ts`) :
+
+- `bounty` (40 d) : la même prime qu'une dénonciation au seigneur. Plage sûre : 20 à 80 d.
+- `minDays` / `maxDays` (3 / 28 jours) : le temps que met le chef à venir, et combien de temps il garde sa rancune.
+  Plage sûre : 2 à 7 / 14 à 42 jours.
+- `peace` (20 d) : moins que la somme rendue (30 à 45 d), pour que la paix reste une vraie option. Plage sûre : 10 à
+  40 d.
+- `robMax` (20 d) : ce que coûte une défaite. Plage sûre : 10 à 40 d.
+- `minHealth` (40) : sous ce seuil, ni représailles ni bagarre. Plage sûre : 30 à 60.
+- `kindCooldownDays` : racket 28 jours, représailles 7. `hour` : 10 h et 18 h. `extraDays` : 1 et 0.
+
+**Le combat, mesuré avant d'écrire** (`fight19.mts`, hors dépôt). Un joueur du pilote (combat 10, force 5) affronte
+Raoul à mains nues. Seul à seul, il gagne dans 26 % des cas (graine 42), 31 à 51 % (graine 7) et 39 % (graine 11),
+pour 10 à 13 points de santé. Contre Raoul et Colin ensemble, il gagne dans 0 à 3 % des cas. Décision : les
+représailles se règlent seul à seul, et l'homme de main regarde.
+
+**Rythme**, mesuré comme en v1.3 :
+
+| | v1.3 | v1.4 (racket) |
+|---|---|---|
+| décisions par semaine | 1,28 / 1,51 / 1,38 | 1,34 / 1,50 / 1,47 |
+| semaines sans décision | 16 / 12 / 19 % | 16 / 9 / 13 % |
+| au plus en une semaine | 3 / 3 / 4 | 3 / 3 / 4 |
+| cartes du racket en 2 ans | — | 2 / 2 / 4 voisins rançonnés ; 1 / 1 / 0 représailles |
+| intégrité (argent et objets) | 0 | 0 |
+| temps d'un jour simulé (graine 42, trois mesures en alternance, seul sur la machine) | 31,0 à 35,2 ms | 27,0 à 33,4 ms |
+
+Le plafond tient. Le temps d'un jour ne bouge pas au-delà du bruit de mesure : les deux versions ont été mesurées en
+alternance, le même jour. Quand aucune carte du racket ne naît, le monde reste identique à la v1.3 : même bourse au
+denier près après 2 ans, avec la source coupée.
+
+**Un joueur qui porte plainte à chaque fois.** Sur 2 ans, il porte plainte à chaque racket et fait front aux
+représailles ; pour le reste, il répond en tournant sur les options (`plainte19.mts`, hors dépôt) :
+
+| | graine 42 | graine 7 | graine 11 |
+|---|---|---|---|
+| plaintes | 3 | 2 | 4 |
+| représailles (jours après la plainte) | 3 (3, 10, 11) | 2 (5, 3) | 2 (8, 8) |
+| bagarres gagnées / perdues | 2 / 1 | 1 / 1 | 1 / 1 |
+| arrestations apprises | 1 | 0 | 0 |
+
+Les représailles suivent 50 à 100 % des plaintes, 3 à 11 jours plus tard. Le joueur du pilote a gagné 4 bagarres
+sur 7. Dans la graine 42, Raoul a été arrêté le jour même de la troisième plainte, et il est venu se venger
+11 jours plus tard.
+
+**Le guet arrête rarement les bandes.** Une seule plainte sur neuf a mené à une arrestation. Le guet patrouille la
+place et la halle ; le chef travaille, dort et boit ailleurs. Dans le monde observé sans joueur (2 ans, graines 42 et
+7), il y a eu 0 à 5 mises en prison en tout, presque toutes d'un même brigand. Les chefs de bande restent recherchés,
+et leur prime monte jusqu'à 300 d. La carte ne promet donc que « s'il le croise ». Un joueur soldat peut lui-même
+arrêter un recherché croisé en patrouille et toucher la prime (`patrol`, `playerPower.ts`).
+
+**Playtest (13/12/2026, téléphone 390 × 844).** Les parties ont été préparées au pilote, puis chargées dans le jeu
+construit et jouées au doigt. Graine 42 : le racket de l'Auberge du Sanglier Gris, le 15 Printemps 1247. Graine 7 :
+la Forge d'Aldric, le 9 Été 1247.
+
+- *Débutant* (graine 42) : plainte contre Raoul. L'avis de recherche est à 40 d, et la nouvelle circule. « Vivre une
+  semaine » s'arrête trois jours plus tard : Raoul et Colin barrent la ruelle. Faire front : « Raoul finit au sol, et
+  Colin l'emmène en jurant » (santé −11). Le Journal garde la plainte et la bagarre, et l'onglet Affaires les deux
+  cartes.
+- *Pressé* (graine 7) : « Lui rendre ses 40 d » fait passer la bourse de 495 à 455 d.
+- *Casseur* (graine 42) : un double clic sur « Acheter la paix » ne paie qu'une fois (324 → 304 d) ; le second clic
+  ouvre la fiche de la personne qui était sous la carte. Après un rechargement, la carte ne revient pas. Deux
+  semaines plus tard, Raoul non plus.
+
+Constats :
+
+- **C1 (bug, gravité 3)** : après la plainte, Raoul pensait de mieux en mieux du joueur : −28 le jour même, −23 trois
+  jours plus tard. Il apprenait la plainte par la rumeur, et la règle des rumeurs la lisait comme un service rendu à
+  l'aubergiste (+4 / +3 à quiconque l'apprend). *Corrigé* : un geste fait contre quelqu'un nomme sa cible
+  (`data.against`) et sa bande (`data.gang`), et elles le prennent mal (−4 / −3 ; `applyBeliefEffect`,
+  `social.ts`). Aucun autre événement ne porte ces champs : rien ne change ailleurs. Le test a été vu en échec avant
+  la correction. Revu en jeu : Raoul finit « Rival » à −33, au lieu de « Méfiant » à −28.
+- **Point fort** : la chaîne se lit comme une histoire. La plainte, la nouvelle, la ruelle trois jours plus tard,
+  puis le Journal.
+- **Ouvert (gravité 4)** : le guet arrête rarement le chef (voir plus haut). La plainte rapporte surtout l'estime du
+  voisin et des témoins.
+
 ## Risques et questions ouvertes
 
 - **Remplacer ou compléter la phase 7 ?** Je propose de remplacer : les 5 requêtes deviennent des premières étapes
@@ -597,3 +747,10 @@ Constats :
   d'un novice dans cette ferme (`dayWageOffer`), pas un choix de la carte. Un joueur peut trouver qu'une journée de
   travail rapporte à peine plus que les 10 d qu'il donnerait d'un geste. Une prime de saison changerait l'économie
   du travail : *décision de Stéphane*, à mesurer d'abord.
+- **Le guet et les bandes (v1.4)** : les gardes patrouillent la place et la halle, où les chefs de bande ne passent
+  guère. Ils restent recherchés, et leur prime monte jusqu'à 300 d. Pour que les plaintes portent plus souvent, il
+  faudrait revoir la ronde du guet, ce qui relève de la justice et se mesure d'abord : *décision de Stéphane*.
+- **Le racket ne compte pas dans l'agitation (v1.4)** : `computeUnrest` (`nobility.ts`) compte les rackets qui ont un
+  lieu dans la localité. Le fait de racket n'en a pas, donc il ne pèse jamais. Lui en donner un ajouterait 1,5 point
+  d'agitation par racket des 28 derniers jours, soit 7 à 15 rackets par an à Valcendre. C'est un changement
+  d'équilibre, à mesurer d'abord : *décision de Stéphane*. La story 019 ne l'a pas fait.
