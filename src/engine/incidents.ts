@@ -13,6 +13,7 @@ import { DAYS_PER_WEEK, MIN_PER_DAY, toDate, WEEKDAYS } from './time';
 import type { Business, GameState, GrainConvoy, IncidentKind, ItemId } from './types';
 import { hireNpcEscorts } from './escort';
 import { addItem, aliveCharacters, businessesIn, fullName, hasIncident, jobless, qty, residents, roadPath, settlementIdOf } from './util';
+import { aLieu, leLieu, LeLieu } from './grammaire';
 
 export const INCIDENT_NAMES: Record<IncidentKind, string> = {
   secheresse: 'Sécheresse', recolte: 'Récolte abondante', grand_froid: 'Grand froid',
@@ -88,7 +89,7 @@ export function burn(state: GameState, sid: string, b: Business): number {
   }
   const owner = b.ownerId ? state.characters[b.ownerId] : undefined;
   start(state, sid, 'incendie', 1,
-    `Le feu prend à ${b.name}${owner ? ` (${fullName(owner)})` : ''}${parts.length ? ` : ${parts.join(', ')} partent en fumée` : ''}.`, b.id);
+    `Le feu prend ${aLieu(b.name)}${owner ? ` (${fullName(owner)})` : ''}${parts.length ? ` : ${parts.join(', ')} partent en fumée` : ''}.`, b.id);
   return lost;
 }
 
@@ -167,7 +168,7 @@ export function grainConvoy(state: GameState, sid: string, routine = false): num
     logEvent(state, { type: 'caravan', importance: urgent ? 2 : 1, locationId: st.squareId, businessId: market.id,
       text: urgent
         ? `Un convoi d'urgence de ${what}${gift > 0 ? ` (dont ${gift} donnés par charité)` : ''} part de ${state.settlements[from].name} pour ${st.name} (${hours} h de route).`
-        : `${market.name} commande ${what} à ${state.settlements[from].name} : le convoi partira ${WEEKDAYS[toDate(departTime).weekday].toLowerCase()} à l’aube (${hours} h de route).`,
+        : `${LeLieu(market.name)} commande ${what} à ${state.settlements[from].name} : le convoi partira ${WEEKDAYS[toDate(departTime).weekday].toLowerCase()} à l’aube (${hours} h de route).`,
       witnesses: pop.map(c => c.id) });
     need -= n; sent += n;
   }
@@ -212,7 +213,7 @@ export function processConvoys(state: GameState): void {
     for (const [k, v] of Object.entries(c.cargo)) addItem(market.stock, k as ItemId, v!);
     c.cargo = {};
     logEvent(state, { type: 'caravan', importance: c.urgent ? 2 : 1, locationId: market.locationId, businessId: market.id,
-      text: `Le convoi de ${state.settlements[c.from].name} arrive : ${what} garnissent ${market.name}.`,
+      text: `Le convoi de ${state.settlements[c.from].name} arrive : ${what} garnissent ${leLieu(market.name)}.`,
       witnesses: residents(state, c.to).map(x => x.id) });
   }
 }
@@ -233,7 +234,7 @@ export function weeklyStewardship(state: GameState): void {
     if (!pick) continue;
     transferBusiness(state, b, pick);
     logEvent(state, { type: 'inheritance', actorId: pick.id, businessId: b.id, importance: 2, locationId: b.locationId,
-      text: `L'intendance de ${state.settlements[sid].name} confie ${b.name} en gérance à ${fullName(pick)}.`, witnesses: residents(state, sid).map(c => c.id) });
+      text: `L'intendance de ${state.settlements[sid].name} confie ${leLieu(b.name)} en gérance à ${fullName(pick)}.`, witnesses: residents(state, sid).map(c => c.id) });
   }
 }
 
@@ -304,7 +305,7 @@ export function weeklyPublicWorks(state: GameState): void {
     const grant = Math.min(Math.floor((house.treasury - 120) * 0.5), Math.max(0, want - Math.max(0, manor.treasury - 100)));
     if (grant > 0 && transferMoney(state, P.o(house.id), P.b(manor.id), grant)) {
       logEvent(state, { type: 'help', importance: 1, locationId: st.squareId, businessId: manor.id,
-        text: `${house.name} verse ${grant} d à ${manor.name} pour ouvrir des ateliers publics (${idle} sans travail).` });
+        text: `${LeLieu(house.name)} verse ${grant} d ${aLieu(manor.name)} pour ouvrir des ateliers publics (${idle} sans travail).` });
     }
   }
 }

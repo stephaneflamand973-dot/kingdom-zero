@@ -6,6 +6,7 @@ import { logEvent } from './events';
 import type { Character, GameState, OrgKind, OrgRole, Organization } from './types';
 import { aliveCharacters, fullName, settlementIdOf, de } from './util';
 
+import { deLieu, leLieu, LeLieu } from './grammaire';
 export function orgList(state: GameState, kind?: OrgKind): Organization[] {
   return (state.orgOrder ?? []).map(id => state.orgs[id]).filter(o => !o.dissolved && (!kind || o.kind === kind));
 }
@@ -37,7 +38,7 @@ export function leaveOrg(state: GameState, o: Organization, c: Character): void 
   o.members = o.members.filter(id => id !== c.id);
   delete o.roles[c.id];
   delete o.service[c.id];
-  if (o.leaderId === c.id) succession(state, o, `${fullName(c)} a quitté ${o.name}`);
+  if (o.leaderId === c.id) succession(state, o, `${fullName(c)} a quitté ${leLieu(o.name)}`);
 }
 
 export function isJailed(state: GameState, c: Character): boolean {
@@ -77,7 +78,7 @@ export function succession(state: GameState, o: Organization, cause: string): Ch
   if (o.kind === 'house') heir.profession = 'seigneur';
   logEvent(state, {
     type: 'succession', actorId: heir.id, locationId: state.settlements[o.seatId]?.squareId, importance: 3,
-    text: `${cause} : ${fullName(heir)} prend la tête de ${o.name}.`,
+    text: `${cause} : ${fullName(heir)} prend la tête ${deLieu(o.name)}.`,
     witnesses: o.kind === 'gang' ? o.members.slice() : aliveCharacters(state).map(c => c.id),
   });
   return heir;
@@ -88,7 +89,7 @@ export function dissolve(state: GameState, o: Organization, cause: string): void
   o.leaderId = null;
   logEvent(state, {
     type: 'succession', importance: o.kind === 'gang' ? 2 : 3, locationId: state.settlements[o.seatId]?.squareId,
-    text: `${o.name} disparaît (${cause}).`,
+    text: `${LeLieu(o.name)} disparaît (${cause}).`,
     witnesses: o.kind === 'gang' ? o.members.slice() : aliveCharacters(state).map(c => c.id),
   });
   // Les terres d'une maison éteinte reviennent à la maison vivante qui en a le moins (puis la plus riche) :

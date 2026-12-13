@@ -30,6 +30,7 @@ import { LIFESTYLES, wearGear } from './gear';
 import { alliesAtHand, escortFactor, garrison, retinue, RETINUE_PAY } from './warband';
 import { convoyRepelled, encounterEscorts, loseEscortedConvoy, settleEscort } from './escort';
 import { holdAudience } from './fief';
+import { aLieu, deLieu, leLieu } from './grammaire';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -83,9 +84,9 @@ export function rollTravelAmbush(state: GameState, from: string, to: string, min
       state.encounter = {
         kind: 'bandits', enemies: bandits.map(b => b.id), hp: Object.fromEntries(bandits.map(b => [b.id, Math.round(b.health)])),
         demand, orgId: gang.id, destination: to, remainingMinutes: Math.max(0, minutes - until), roadId: road.locationId,
-        log: [`Sur ${state.locations[road.locationId].name}, ${bandits.length} brigands masqués te barrent le chemin : « La bourse ou la vie ! ${demand} deniers, et tu passes. »`], round: 0,
+        log: [`Sur ${leLieu(state.locations[road.locationId].name)}, ${bandits.length} brigands masqués te barrent le chemin : « La bourse ou la vie ! ${demand} deniers, et tu passes. »`], round: 0,
       };
-      return { ok: true, message: `Embuscade sur ${state.locations[road.locationId].name} !`, minutes: until };
+      return { ok: true, message: `Embuscade sur ${leLieu(state.locations[road.locationId].name)} !`, minutes: until };
     }
     elapsed += road.hours * 60;
   }
@@ -341,7 +342,7 @@ function banditsRouted(state: GameState, foes: Fighter[], log: string[]): Action
     if (chance(state, 0.4 + p.attributes.perception * 0.04)) { addWanted(state, c.id, dest, 'brigandage', 40); notes.push(`tu as reconnu ${fullName(c)}`); }
   }
   logEvent(state, { type: 'ambush', actorId: e.enemies[0], targetId: p.id, locationId: e.roadId, importance: 3,
-    text: `${fullName(p)} met en fuite des brigands sur ${state.locations[e.roadId!].name}.`, witnesses: [p.id, ...e.enemies] });
+    text: `${fullName(p)} met en fuite des brigands sur ${leLieu(state.locations[e.roadId!].name)}.`, witnesses: [p.id, ...e.enemies] });
   const gang = state.orgs[e.orgId!];
   gang.heat += 20;
   e.convoySaved = true;
@@ -378,8 +379,8 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       p.title = 'ecuyer';
       joinOrg(state, house, p, 'vassal');
       modifyRelation(state, lord.id, p.id, 5, 10);
-      logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} fait ${de(fullName(p))} un écuyer de ${house.name}.`, witnesses: [lord.id] });
-      return done(`${lord.firstName} te fait écuyer de ${house.name}${worthy ? '' : ` (${fee} d de droits)`}. Tu es désormais ${p.sex === 'F' ? 'vassale' : 'vassal'} de la maison.`);
+      logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} fait ${de(fullName(p))} un écuyer ${deLieu(house.name)}.`, witnesses: [lord.id] });
+      return done(`${lord.firstName} te fait écuyer ${deLieu(house.name)}${worthy ? '' : ` (${fee} d de droits)`}. Tu es désormais ${p.sex === 'F' ? 'vassale' : 'vassal'} de la maison.`);
     }
     case 'conseiller': {
       if (p.title !== 'ecuyer' || !house.members.includes(p.id)) return no('Il faut d’abord être écuyer de cette maison.');
@@ -395,7 +396,7 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       if (r.trust < -10) return done(`${lord.firstName} ne veut pas de toi dans sa garnison.`, 10);
       joinOrg(state, house, p, 'soldat');
       p.profession = 'soldat';
-      return done(`Tu t'engages dans la garnison de ${house.name} : 40 d par semaine si tu patrouilles au moins 12 heures. Les soldats en patrouille peuvent arrêter les recherchés.`, 15);
+      return done(`Tu t'engages dans la garnison ${deLieu(house.name)} : 40 d par semaine si tu patrouilles au moins 12 heures. Les soldats en patrouille peuvent arrêter les recherchés.`, 15);
     }
     case 'denounce': {
       const reported: string[] = [];
@@ -432,8 +433,8 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
       if (!(losing || r.affinity >= 60)) return done(`${lord.firstName} veut encore se battre.`, 20);
       war.status = 'ended';
       war.outcome = `paix blanche négociée par ${fullName(p)}`;
-      logEvent(state, { type: 'peace', actorId: p.id, importance: 3, text: `Sur le conseil ${de(fullName(p))}, ${house.name} signe une paix blanche.`, witnesses: [lord.id] });
-      return done(`Ton conseil l'emporte : ${house.name} signe la paix.`, 30);
+      logEvent(state, { type: 'peace', actorId: p.id, importance: 3, text: `Sur le conseil ${de(fullName(p))}, ${leLieu(house.name)} signe une paix blanche.`, witnesses: [lord.id] });
+      return done(`Ton conseil l'emporte : ${leLieu(house.name)} signe la paix.`, 30);
     }
   }
 }
@@ -581,7 +582,7 @@ export function autoSteward(state: GameState, p: Character): string[] {
   if (p.money < low) {
     for (const b of ownedBusinesses(state, p).sort((x, y) => y.treasury - x.treasury || (x.id < y.id ? -1 : 1))) {
       const n = Math.min(target - p.money, b.treasury - reserveFor(b));
-      if (n > 0 && transferMoney(state, P.b(b.id), P.c(p.id), n)) { ownerFlow(state, b, n, true); done.push(`${n} d prélevés sur ${b.name} pour vivre`); }
+      if (n > 0 && transferMoney(state, P.b(b.id), P.c(p.id), n)) { ownerFlow(state, b, n, true); done.push(`${n} d prélevés sur ${leLieu(b.name)} pour vivre`); }
       if (p.money >= low) break;
     }
   }
@@ -593,19 +594,19 @@ export function autoSteward(state: GameState, p: Character): string[] {
   for (const b of ownedBusinesses(state, p).sort((x, y) => y.treasury - x.treasury || (x.id < y.id ? -1 : 1))) {
     const n = Math.min(keep - p.money, b.treasury);
     if (n <= 0) break;
-    if (transferMoney(state, P.b(b.id), P.c(p.id), n)) { ownerFlow(state, b, n, true); done.push(`${n} d pris sur ${b.name} pour la solde de tes hommes`); }
+    if (transferMoney(state, P.b(b.id), P.c(p.id), n)) { ownerFlow(state, b, n, true); done.push(`${n} d pris sur ${leLieu(b.name)} pour la solde de tes hommes`); }
   }
   // 2. la maison : de quoi solder la garnison un mois — d'abord sur la bourse, puis sur les bénéfices des affaires
   const h = orgList(state, 'house').find(o => o.leaderId === p.id);
   if (h) {
     const need = garrison(state, h).length * SOLDIER_PAY * 4 + 50;
     const give = Math.min(p.money - 100 - escort * 7, need - h.treasury);
-    if (give > 0 && transferMoney(state, P.c(p.id), P.o(h.id), give)) done.push(`${give} d de ta bourse versés au trésor de ${h.name} pour la solde`);
+    if (give > 0 && transferMoney(state, P.c(p.id), P.o(h.id), give)) done.push(`${give} d de ta bourse versés au trésor ${deLieu(h.name)} pour la solde`);
     for (const b of ownedBusinesses(state, p).sort((x, y) => y.treasury - x.treasury || (x.id < y.id ? -1 : 1))) {
       const short = need - h.treasury;
       if (short <= 0) break;
       const n = Math.min(short, b.treasury - reserveFor(b) - 50); // l'affaire garde sa réserve, et un peu plus
-      if (n > 0 && transferMoney(state, P.b(b.id), P.o(h.id), n)) { ownerFlow(state, b, n, true, true); done.push(`${n} d des bénéfices de ${b.name} versés au trésor de ${h.name} pour la solde`); }
+      if (n > 0 && transferMoney(state, P.b(b.id), P.o(h.id), n)) { ownerFlow(state, b, n, true, true); done.push(`${n} d des bénéfices ${deLieu(b.name)} versés au trésor ${deLieu(h.name)} pour la solde`); }
     }
   }
   // 3. comme tout patron du pays, on renfloue de ses deniers une affaire tombée sous sa réserve, tant qu'elle se
@@ -621,7 +622,7 @@ export function autoSteward(state: GameState, p: Character): string[] {
     const earned = !!last && last.sales + last.other - last.purchases - last.wages - last.taxes >= 0;
     if (!young && !earned) continue;
     const n = Math.min(reserve - b.treasury, p.money - target - 100);
-    if (n > 0 && transferMoney(state, P.c(p.id), P.b(b.id), n)) { ownerFlow(state, b, n, false); done.push(`${n} d de ta bourse versés à la caisse de ${b.name}`); }
+    if (n > 0 && transferMoney(state, P.c(p.id), P.b(b.id), n)) { ownerFlow(state, b, n, false); done.push(`${n} d de ta bourse versés à la caisse ${deLieu(b.name)}`); }
   }
   return done;
 }
@@ -653,7 +654,7 @@ function snapshot(state: GameState, p: Character): Snapshot {
     money: p.money, life: p.lifestyle ?? 'frugal', health: Math.round(p.health),
     biz: Object.fromEntries(ownedBusinesses(state, p).map(b => [b.id, b.treasury])),
     house: h ? { id: h.id, treasury: h.treasury, soldiers: garrison(state, h).length } : undefined,
-    job: k ? `${GRADE_LABEL[k.grade ?? 'compagnon']} à ${state.businesses[k.businessId].name}` : undefined,
+    job: k ? `${GRADE_LABEL[k.grade ?? 'compagnon']} ${aLieu(state.businesses[k.businessId].name)}` : undefined,
   };
 }
 const GRADE_LABEL: Record<string, string> = { apprenti: 'apprenti', compagnon: 'compagnon', maitre: 'maître', contremaitre: 'contremaître' };

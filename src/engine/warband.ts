@@ -20,6 +20,7 @@ import { getRelation, modifyRelation } from './social';
 import { DAYS_PER_YEAR, toDate } from './time';
 import type { ActionResult, Character, GameState, Organization } from './types';
 import { addItem, businessesIn, clamp, fullName, newId, qty, residents, settlementIdOf } from './util';
+import { aLieu, deLieu, leLieu } from './grammaire';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -53,8 +54,8 @@ export function joinGang(state: GameState, npcId: string): ActionResult {
   joinOrg(state, g, p, 'membre');
   for (const id of g.members) if (id !== p.id) modifyRelation(state, id, p.id, 8, 6);
   // secret : seuls les membres le savent
-  logEvent(state, { type: 'recruit', actorId: n.id, targetId: p.id, importance: 2, text: `${fullName(n)} fait entrer ${fullName(p)} dans ${g.name}.`, witnesses: g.members.slice() });
-  chronicle(state, `${fullName(p)} rejoint en secret ${g.name}.`);
+  logEvent(state, { type: 'recruit', actorId: n.id, targetId: p.id, importance: 2, text: `${fullName(n)} fait entrer ${fullName(p)} dans ${leLieu(g.name)}.`, witnesses: g.members.slice() });
+  chronicle(state, `${fullName(p)} rejoint en secret ${leLieu(g.name)}.`);
   finish(state, p, 30);
   return ok(`${n.firstName} te serre l’avant-bras : te voilà de la bande (${g.name}). Tu toucheras ta part du butin chaque lundi, la bande ne t’attaquera plus, et tu peux guetter les caravanes avec elle (depuis ${state.settlements[g.seatId]?.name ?? 'son repaire'}). Si l’on te reconnaît, tu seras ${p.sex === 'F' ? 'recherchée' : 'recherché'}.`, 30);
 }
@@ -66,8 +67,8 @@ export function leaveGang(state: GameState): ActionResult {
   if (!g) return no('Tu n’appartiens à aucune bande.');
   for (const id of g.members) if (id !== p.id) modifyRelation(state, id, p.id, -12, -20);
   leaveOrg(state, g, p);
-  chronicle(state, `${fullName(p)} quitte ${g.name}.`);
-  return ok(`Tu quittes ${g.name}. Tes anciens compagnons ne te le pardonnent pas vraiment.`, 0);
+  chronicle(state, `${fullName(p)} quitte ${leLieu(g.name)}.`);
+  return ok(`Tu quittes ${leLieu(g.name)}. Tes anciens compagnons ne te le pardonnent pas vraiment.`, 0);
 }
 
 /** Part hebdomadaire du joueur sur le trésor de la bande (appelée après le partage entre PNJ). */
@@ -115,10 +116,10 @@ export function gangRaid(state: GameState): ActionResult {
     mine = Math.floor(cash * 0.3);
     if (mine > 0) transferMoney(state, P.o(g.id), P.c(p.id), mine);
     g.heat += 20;
-    text = `Des brigands attaquent la caravane ${de(fullName(m))} sur ${state.locations[road.locationId].name} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
+    text = `Des brigands attaquent la caravane ${de(fullName(m))} sur ${leLieu(state.locations[road.locationId].name)} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
   } else {
     g.heat += 10;
-    text = `La caravane ${de(fullName(m))} repousse des brigands sur ${state.locations[road.locationId].name}.`;
+    text = `La caravane ${de(fullName(m))} repousse des brigands sur ${leLieu(state.locations[road.locationId].name)}.`;
   }
   // le marchand reconnaît-il le joueur sous son masque ?
   const known = m.alive && chance(state, (m.relations[p.id] !== undefined ? 0.3 : 0.12) + m.attributes.perception * 0.03);
@@ -260,7 +261,7 @@ export function hireSellsword(state: GameState, key: string): ActionResult {
   const inn = sellswordInn(state, sid);
   const o = sellswordsAt(state, sid).find(x => x.key === key);
   if (!inn || !o) return no('Ce mercenaire n’est plus là.');
-  if (p.locationId !== inn.locationId) return no(`Les mercenaires de passage logent à ${inn.name} : on les engage là-bas.`);
+  if (p.locationId !== inn.locationId) return no(`Les mercenaires de passage logent ${aLieu(inn.name)} : on les engage là-bas.`);
   if (retinue(state, p).length >= retinueCap(p, state)) return no(`Tu ne peux pas commander plus de ${retinueCap(p, state)} hommes${p.title || houseOfPlayer(state) ? '' : ' sans titre (un écuyer en mène quatre, un conseiller six)'}.`);
   if (p.money < MERC_BOUNTY + RETINUE_PAY) return no(`Il te faut ${MERC_BOUNTY} d de prime d’engagement et de quoi payer la première journée (${RETINUE_PAY} d).`);
   const id = newId(state, 'c');
@@ -398,7 +399,7 @@ export function muster(state: GameState, houseId: string): ActionResult {
   if (!house || !war) return no('Cette maison n’est pas en guerre.');
   state.muster = { houseId, day: toDate(state.time).day };
   const n = retinue(state, p).length;
-  return ok(`Tu promets ton épée à ${house.name}${n ? ` avec ${n} homme${n > 1 ? 's' : ''} d’armes` : ''} pour la prochaine bataille (lundi).`, 0);
+  return ok(`Tu promets ton épée ${aLieu(house.name)}${n ? ` avec ${n} homme${n > 1 ? 's' : ''} d’armes` : ''} pour la prochaine bataille (lundi).`, 0);
 }
 
 /** Combattants que le joueur apporte à un camp (lui-même et ses hommes), si sa promesse tient encore. */
@@ -423,7 +424,7 @@ export function afterBattle(state: GameState, houseId: string, won: boolean): vo
   const pay = Math.min(won ? 60 : 20, house.treasury);
   if (pay > 0) transferMoney(state, P.o(house.id), P.c(p.id), pay);
   if (lord?.alive) modifyRelation(state, lord.id, p.id, won ? 12 : 6, won ? 12 : 6);
-  const text = `${fullName(p)} combat pour ${house.name}${won ? ' et partage la victoire' : ''}${pay ? ` (${pay} d de récompense)` : ''}.`;
+  const text = `${fullName(p)} combat pour ${leLieu(house.name)}${won ? ' et partage la victoire' : ''}${pay ? ` (${pay} d de récompense)` : ''}.`;
   logEvent(state, { type: 'battle', actorId: p.id, importance: 3, text, witnesses: lord ? [lord.id, p.id] : [p.id] });
   chronicle(state, text);
 }
@@ -440,7 +441,7 @@ export function challengeGangLeader(state: GameState): ActionResult {
   const chief = g.leaderId ? state.characters[g.leaderId] : undefined;
   if (chief && (!chief.alive || isJailed(state, chief))) {
     g.leaderId = p.id; g.roles[p.id] = 'chef';
-    chronicle(state, `${fullName(p)} prend la tête de ${g.name}, son chef étant hors d'état.`);
+    chronicle(state, `${fullName(p)} prend la tête ${deLieu(g.name)}, son chef étant hors d'état.`);
     return ok(`${chief.firstName} n’est plus là pour mener la bande : tu en prends la tête.`, 0);
   }
   if (!chief) { g.leaderId = p.id; g.roles[p.id] = 'chef'; return ok(`La bande n’avait plus de chef : tu en prends la tête.`, 0); }
@@ -456,7 +457,7 @@ export function challengeGangLeader(state: GameState): ActionResult {
     g.leaderId = p.id; g.roles[p.id] = 'chef'; g.roles[chief.id] = 'membre';
     for (const id of g.members) if (id !== p.id && id !== chief.id) modifyRelation(state, id, p.id, 6, 4);
     modifyRelation(state, chief.id, p.id, -35, -20);
-    const text = `${fullName(p)} défie ${fullName(chief)} et prend la tête de ${g.name}.`;
+    const text = `${fullName(p)} défie ${fullName(chief)} et prend la tête ${deLieu(g.name)}.`;
     logEvent(state, { type: 'succession', actorId: p.id, targetId: chief.id, importance: 3, text, witnesses: g.members.slice() });
     chronicle(state, text);
     return ok(`Tu terrasses ${chief.firstName} : la bande est à toi. Tu touches désormais une double part, et la bande rançonne les commerces sur ton ordre.`, 30);
@@ -521,7 +522,7 @@ export function declareWar(state: GameState, targetSettlementId: string): Action
   state.wars.push({ id: `w${state.idSeq}`, attackerId: house.id, defenderId: def.id, targetSettlementId: st.id, startDay: toDate(state.time).day, victories: { attacker: 0, defender: 0 }, battles: 0, status: 'active' });
   house.relations[def.id] = -80; def.relations[house.id] = -80;
   const lord = def.leaderId ? state.characters[def.leaderId] : undefined;
-  const text = `${fullName(p)} déclare la guerre à ${def.name} et revendique ${st.name}.`;
+  const text = `${fullName(p)} déclare la guerre ${aLieu(def.name)} et revendique ${st.name}.`;
   logEvent(state, { type: 'war', actorId: p.id, targetId: lord?.id, locationId: st.squareId, importance: 3, text, witnesses: state.characterOrder.filter(id => state.characters[id].alive) });
   chronicle(state, text);
   return ok(`${text} Une bataille chaque lundi devant ${st.name} ; deux victoires emportent la place. Toi et tes soldats combattrez.`, 0);
@@ -543,12 +544,12 @@ export function houseTreasury(state: GameState, amount: number): ActionResult {
     const n = Math.min(amount, p.money);
     if (n <= 0) return no('Ta bourse est vide.');
     transferMoney(state, P.c(p.id), P.o(h.id), n);
-    return ok(`Tu verses ${n} d au trésor de ${h.name} (${h.treasury} d).`, 0);
+    return ok(`Tu verses ${n} d au trésor ${deLieu(h.name)} (${h.treasury} d).`, 0);
   }
   const n = Math.min(-amount, h.treasury);
   if (n <= 0) return no('Le trésor de ta maison est vide.');
   transferMoney(state, P.o(h.id), P.c(p.id), n);
-  return ok(`Tu prends ${n} d au trésor de ${h.name}.`, 0);
+  return ok(`Tu prends ${n} d au trésor ${deLieu(h.name)}.`, 0);
 }
 
 /** Localités que la maison du joueur peut revendiquer (son siège, ou voisines de ses terres). */
@@ -591,17 +592,17 @@ export function raiseSoldier(state: GameState, npcId: string): ActionResult {
   if (!c || !soldierRecruits(state).some(x => x.id === npcId)) return no('Cette personne ne peut pas s’engager dans ta garnison.');
   const n = garrison(state, house).length;
   if (n >= garrisonCap(state, house)) return no(`Ta garnison est au complet (${n}/${garrisonCap(state, house)}) : chaque terre tenue permet deux soldats de plus.`);
-  if (house.treasury < RETINUE_BOUNTY + SOLDIER_PAY) return no(`Le trésor de ${house.name} n’a que ${house.treasury} d : il faut ${RETINUE_BOUNTY} d de prime et de quoi payer la première solde (${SOLDIER_PAY} d). Verse de l’argent au trésor.`);
+  if (house.treasury < RETINUE_BOUNTY + SOLDIER_PAY) return no(`Le trésor ${deLieu(house.name)} n’a que ${house.treasury} d : il faut ${RETINUE_BOUNTY} d de prime et de quoi payer la première solde (${SOLDIER_PAY} d). Verse de l’argent au trésor.`);
   // il quitte sa place pour la garnison
   const job = c.employerId ? state.businesses[c.employerId] : undefined;
-  if (job) fireEmployee(state, job, c, `s'engage dans la garnison de ${house.name}`, true);
+  if (job) fireEmployee(state, job, c, `s'engage dans la garnison ${deLieu(house.name)}`, true);
   transferMoney(state, P.o(house.id), P.c(c.id), RETINUE_BOUNTY);
   joinOrg(state, house, c, 'soldat');
   c.profession = 'soldat';
   c.goal = { kind: 'servir' };
   modifyRelation(state, c.id, p.id, 8, 8);
   logEvent(state, { type: 'title', actorId: c.id, targetId: p.id, importance: 2, locationId: p.locationId,
-    text: `${fullName(c)} s'engage comme soldat de ${house.name} (${RETINUE_BOUNTY} d de prime, ${SOLDIER_PAY} d la semaine).`, witnesses: [c.id] });
+    text: `${fullName(c)} s'engage comme soldat ${deLieu(house.name)} (${RETINUE_BOUNTY} d de prime, ${SOLDIER_PAY} d la semaine).`, witnesses: [c.id] });
   finish(state, p, 20);
   return ok(`${c.firstName} entre dans ta garnison : ${RETINUE_BOUNTY} d de prime payés par le trésor, puis ${SOLDIER_PAY} d chaque lundi. Les soldats gardent tes terres, patrouillent les routes et combattent dans tes guerres.`, 20);
 }
@@ -614,6 +615,6 @@ export function dismissSoldier(state: GameState, npcId: string): ActionResult {
   leaveOrg(state, house, c);
   if (c.profession === 'soldat') c.profession = 'sans_emploi';
   c.goal = { kind: 'trouver_emploi' };
-  logEvent(state, { type: 'quit', actorId: c.id, targetId: state.playerId, importance: 1, text: `${fullName(c)} quitte la garnison de ${house.name}.`, witnesses: [c.id] });
+  logEvent(state, { type: 'quit', actorId: c.id, targetId: state.playerId, importance: 1, text: `${fullName(c)} quitte la garnison ${deLieu(house.name)}.`, witnesses: [c.id] });
   return ok(`Tu renvoies ${c.firstName} de ta garnison.`, 0);
 }

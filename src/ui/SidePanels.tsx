@@ -19,6 +19,7 @@ import { openChapter, storyLog } from '../engine';
 import { OwnerPanel } from './LocationPanel';
 import { Sellswords } from './Sellswords';
 import type { Game } from './useGame';
+import { leLieu, ouLieu } from '../engine';
 
 type Tab = 'perso' | 'famille' | 'inv' | 'affaires' | 'rel' | 'journal' | 'monde' | 'pouvoir' | 'requetes';
 const TABS: { id: Tab; label: string }[] = [
@@ -220,7 +221,7 @@ function Affaires({ game }: { game: Game }) {
       <h4>Commandes en cours</h4>
       {orders.length === 0 && <p className="muted small">Aucune. Le tableau des commandes est sur la Place du Puits.</p>}
       {orders.map(o => (
-        <div key={o.id} className="card-line"><div><b>{o.qty - o.delivered} {ITEMS[o.item].plural}</b> pour {state.businesses[o.businessId].name}<div className="muted small">{o.unitPrice} d pièce · à livrer sur place d’ici {Math.max(0, o.deadlineDay - day)} j · tu en as {qty(p.inventory, o.item)}</div></div></div>
+        <div key={o.id} className="card-line"><div><b>{o.qty - o.delivered} {ITEMS[o.item].plural}</b> pour {leLieu(state.businesses[o.businessId].name)}<div className="muted small">{o.unitPrice} d pièce · à livrer sur place d’ici {Math.max(0, o.deadlineDay - day)} j · tu en as {qty(p.inventory, o.item)}</div></div></div>
       ))}
       {past.length > 0 && <><h4>Historique</h4>{past.map(l => <p key={l.id} className="muted small">{l.borrowerId === p.id ? `Emprunt de ${l.principal} d à ${state.characters[l.lenderId].firstName}` : `Prêt de ${l.principal} d à ${state.characters[l.borrowerId].firstName}`} — {l.status === 'repaid' ? 'remboursé' : 'défaut'}</p>)}</>}
     </div>
@@ -373,7 +374,7 @@ function Rel({ state, onTalk }: { state: GameState; onTalk: (id: string) => void
         {known.map(({ c, r }) => (
           <li key={c.id}>
             <div className="rel-row-head">
-              <button className="link" onClick={() => c.locationId === p.locationId && onTalk(c.id)} disabled={c.locationId !== p.locationId} title={c.locationId === p.locationId ? 'Parler' : `Se trouve à ${state.locations[c.locationId].name}`}>{fullName(c)}</button>
+              <button className="link" onClick={() => c.locationId === p.locationId && onTalk(c.id)} disabled={c.locationId !== p.locationId} title={c.locationId === p.locationId ? 'Parler' : `Se trouve ${ouLieu(state.locations[c.locationId])}`}>{fullName(c)}</button>
               <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r, c.sex)}</span>
             </div>
             <div className="mini-bars"><span>Aff. <b className={r.affinity < 0 ? 'ko' : 'ok'}>{r.affinity}</b></span><span>Conf. <b className={r.trust < 0 ? 'ko' : 'ok'}>{r.trust}</b></span><span className="muted">{professionName(c)}</span></div>
@@ -438,7 +439,7 @@ function AffairsHere({ state, act, where }: { state: GameState; act: Game['act']
               <div className="quest-head"><span className="quest-kind">{r.title}</span></div>
               <div className="small">{r.status}</div>
               {r.hint && <div className="muted small">{r.hint}</div>}
-              {c && near && <button className="btn sm" onClick={() => act(s => moveTo(s, c.locationId))}>Aller à {where(c.id)}</button>}
+              {c && near && <button className="btn sm" onClick={() => act(s => moveTo(s, c.locationId))}>Aller {where(c.id)}</button>}
             </li>
           );
         })}
@@ -626,7 +627,7 @@ function Garrison({ state, game }: { state: GameState; game: Game }) {
           <p className="small">Disponibles à {here.name}{affordable ? '' : ` — le trésor (${house.treasury} d) ne suffit pas : verse-lui de l’argent`} :</p>
           <ul className="rel-list">
             {cands.slice(0, 6).map(c => (
-              <li key={c.id}><div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">{c.age} ans · combat {c.skills.combat} · force {c.attributes.force}{c.employerId ? ` · quittera ${state.businesses[c.employerId]?.name}` : ''}</span>
+              <li key={c.id}><div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">{c.age} ans · combat {c.skills.combat} · force {c.attributes.force}{c.employerId ? ` · quittera ${leLieu(state.businesses[c.employerId]?.name)}` : ''}</span>
                 <button className="btn sm" disabled={over || !affordable} onClick={() => act(s => raiseSoldier(s, c.id))}>Lever ({RETINUE_BOUNTY} d)</button></div></li>
             ))}
           </ul>
@@ -775,7 +776,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
           <Garrison state={state} game={game} />
           {lands.map(st => <Fief key={st.id} state={state} game={game} sid={st.id} />)}
           {!war && targets.length > 0 && <div className="save-row">{targets.map(id => (
-            <button key={id} className="btn sm danger" disabled={over || !!activeWar(state)} title={`Contre ${state.orgs[state.settlements[id].lordHouseId]?.name}`} onClick={() => act(s => declareWar(s, id))}>Revendiquer {state.settlements[id].name}</button>
+            <button key={id} className="btn sm danger" disabled={over || !!activeWar(state)} title={`Contre ${leLieu(state.orgs[state.settlements[id].lordHouseId]?.name)}`} onClick={() => act(s => declareWar(s, id))}>Revendiquer {state.settlements[id].name}</button>
           ))}</div>}
           <p className="muted small">Une bataille chaque lundi ; deux victoires prennent la place. Toi, tes soldats et tes hommes d’armes y combattez. Conquise, une terre paie tribut à ta maison — et son ancienne maison voudra la reprendre.</p>
         </>);
@@ -936,6 +937,14 @@ function Requetes({ state, onTalk, act }: { state: GameState; onTalk: (id: strin
     const town = sid !== settlementIdOf(state, p.locationId) ? state.settlements[sid]?.name : undefined;
     return `${state.locations[c.locationId]?.name ?? '?'}${town ? `, à ${town}` : ''}`;
   };
+  /** Comme `where`, dans une phrase : « à la Halle du Marché », « sur le Grand Chemin », « à l’Hostellerie du Lion d’Or, à Port-Morin » (C2). */
+  const whereAt = (id: string) => {
+    const c = state.characters[id];
+    if (!c) return 'quelque part';
+    const sid = settlementIdOf(state, c.locationId);
+    const town = sid !== settlementIdOf(state, p.locationId) ? state.settlements[sid]?.name : undefined;
+    return `${ouLieu(state.locations[c.locationId])}${town ? `, à ${town}` : ''}`;
+  };
   const who = (id: string) => {
     const c = state.characters[id];
     const here = c?.alive && c.locationId === p.locationId;
@@ -946,7 +955,7 @@ function Requetes({ state, onTalk, act }: { state: GameState; onTalk: (id: strin
       act(s => moveTo(s, c!.locationId));
       if (!state.encounter && state.characters[id]?.locationId === state.characters[state.playerId].locationId) onTalk(id);
     };
-    return <button className="link" disabled={!here && !near} onClick={() => here ? onTalk(id) : near && go()} title={here ? 'Lui parler' : near ? `Aller à ${where(id)} et lui parler` : `Se trouve à ${where(id)}`}>{c ? fullName(c) : '?'}</button>;
+    return <button className="link" disabled={!here && !near} onClick={() => here ? onTalk(id) : near && go()} title={here ? 'Lui parler' : near ? `Aller ${whereAt(id)} et lui parler` : `Se trouve ${whereAt(id)}`}>{c ? fullName(c) : '?'}</button>;
   };
   const left = (d: number) => d - day <= 0 ? 'dernier jour' : `${d - day} j restants`;
   const accepted = acceptedQuests(state);
@@ -961,7 +970,7 @@ function Requetes({ state, onTalk, act }: { state: GameState; onTalk: (id: strin
         {rank.next && <p className="small">Pour devenir <b>{rank.next.name.toLowerCase()}</b> : {rank.next.needs.join(' ; ')}.</p>}
         <p className="muted small">Promesses tenues : {state.questsKept ?? 0} · non tenues : {(state.chronicle ?? []).filter(c => c.text.includes('manque à sa parole')).length}</p>
       </div>
-      <AffairsHere state={state} act={act} where={where} />
+      <AffairsHere state={state} act={act} where={whereAt} />
       <h4>Engagements ({accepted.length}/3)</h4>
       {accepted.length === 0 ? <p className="muted small">Aucune promesse en cours. Les habitants qui ont besoin de toi sont listés ci-dessous : va leur parler.</p> : (
         <ul className="quest-list">

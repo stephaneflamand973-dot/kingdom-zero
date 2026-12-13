@@ -24,6 +24,7 @@ import { applyBeliefEffect, getRelation, modifyRelation, shareRumor } from './so
 import { formatDuration, minutesUntilHour, toDate } from './time';
 import type { ActionResult, Business, BusinessKind, Character, GameState, ItemId, SkillId } from './types';
 import { charactersAt, clamp, fullName, hasTrait, isOpen, player, qty, travelMinutes, businessesAt, businessSettlement, settlementIdOf } from './util';
+import { accord, aLieu, leLieu, LeLieu, ouLieu } from './grammaire';
 
 const ok = (message: string, minutes: number, eventIds?: string[]): ActionResult => ({ ok: true, message, minutes, eventIds });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -39,7 +40,7 @@ export function moveTo(state: GameState, locationId: string): ActionResult {
   // Sur les routes, des brigands peuvent surgir (phase 4)
   const ambush = travelEncounter(state, p.locationId, locationId, minutes);
   if (ambush) return ambush;
-  p.activity = { kind: 'travel', locationId: p.locationId, since: state.time, note: `En route vers ${state.locations[locationId].name}` };
+  p.activity = { kind: 'travel', locationId: p.locationId, since: state.time, note: `En route vers ${leLieu(state.locations[locationId].name)}` };
   const fromSettlement = settlementIdOf(state, p.locationId);
   p.locationId = locationId;
   finish(state, p, minutes);
@@ -54,7 +55,7 @@ export function moveTo(state: GameState, locationId: string): ActionResult {
   // changer de localité mérite d'être dit : « Tu te rends à Grand-Place » ne nommait pas la ville (playtest C57)
   if (toSettlement !== fromSettlement && state.settlements[toSettlement])
     return ok(`Tu arrives à ${state.settlements[toSettlement].name} (${state.locations[locationId].name}) après ${formatDuration(minutes)} de route.`, minutes);
-  return ok(`Tu te rends à ${state.locations[locationId].name} (${formatDuration(minutes)}).`, minutes);
+  return ok(`Tu te rends ${aLieu(state.locations[locationId].name)} (${formatDuration(minutes)}).`, minutes);
 }
 
 // ── Travail ─────────────────────────────────────────────────
@@ -77,19 +78,19 @@ export function canWork(state: GameState, b: Business, p: Character): WorkCheck 
   // Sous contrat : les heures sont garanties au salaire convenu
   const k = activeContract(state, p.id);
   if (k && k.businessId === b.id) {
-    if (!isOpen(b, d.hour)) return { ok: false, reason: `${b.name} est fermé (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage: k.wage, maxHours };
+    if (!isOpen(b, d.hour)) return { ok: false, reason: `${LeLieu(b.name)} est fermé${accord(b.name)} (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage: k.wage, maxHours };
     if (maxHours <= 0) return { ok: false, reason: p.hoursWorkedToday >= 10 ? "Tu as assez travaillé aujourd'hui." : 'La journée de travail touche à sa fin.', wage: k.wage, maxHours };
     if (p.needs.energy < 15) return { ok: false, reason: `Tu es trop épuisé${p.sex === 'F' ? 'e' : ''} pour travailler.`, wage: k.wage, maxHours };
     return { ok: true, wage: k.wage, maxHours };
   }
   if (b.ownerId === p.id) {
     // Travailler dans sa propre affaire : sans salaire, mais le travail produit
-    if (!isOpen(b, d.hour)) return { ok: false, reason: `${b.name} est fermé (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage: 0, maxHours };
+    if (!isOpen(b, d.hour)) return { ok: false, reason: `${LeLieu(b.name)} est fermé${accord(b.name)} (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage: 0, maxHours };
     if (maxHours <= 0 || p.needs.energy < 15) return { ok: false, reason: p.needs.energy < 15 ? `Tu es trop épuisé${p.sex === 'F' ? 'e' : ''} pour travailler.` : "Assez travaillé pour aujourd'hui.", wage: 0, maxHours };
     if (b.kind === 'market') return { ok: false, reason: 'Un comptoir ne demande pas de main-d’œuvre.', wage: 0, maxHours };
     return { ok: true, wage: 0, maxHours };
   }
-  if (!isOpen(b, d.hour)) return { ok: false, reason: `${b.name} est fermé (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage, maxHours };
+  if (!isOpen(b, d.hour)) return { ok: false, reason: `${LeLieu(b.name)} est fermé${accord(b.name)} (ouvert de ${b.openFrom}h à ${b.openTo}h).`, wage, maxHours };
   if (maxHours <= 0) return { ok: false, reason: p.hoursWorkedToday >= 10 ? "Tu as assez travaillé aujourd'hui." : 'La journée de travail touche à sa fin.', wage, maxHours };
   if (p.needs.energy < 15) return { ok: false, reason: `Tu es trop épuisé${p.sex === 'F' ? 'e' : ''} pour travailler.`, wage, maxHours };
   if (b.kind === 'market') return { ok: false, reason: `${owner ? fullName(owner) : 'Le marchand'} ne prend pas de commis.`, wage, maxHours };
@@ -109,9 +110,9 @@ export function canWork(state: GameState, b: Business, p: Character): WorkCheck 
   const r = RECIPES[b.kind];
   if (r) {
     const full = (Object.keys(r.outputs) as ItemId[]).every(it => qty(b.stock, it) >= outputCap(b, it));
-    if (full) return { ok: false, reason: `${b.name} croule sous les stocks : pas de travail aujourd'hui.`, wage, maxHours };
+    if (full) return { ok: false, reason: `${LeLieu(b.name)} croule sous les stocks : pas de travail aujourd'hui.`, wage, maxHours };
   }
-  if (b.treasury < wage * Math.min(maxHours, 4)) return { ok: false, reason: `${b.name} n'a pas de quoi te payer.`, wage, maxHours };
+  if (b.treasury < wage * Math.min(maxHours, 4)) return { ok: false, reason: `${LeLieu(b.name)} n'a pas de quoi te payer.`, wage, maxHours };
   return { ok: true, wage, maxHours };
 }
 
@@ -129,7 +130,7 @@ export function work(state: GameState, businessId: string, hours: number): Actio
   const workLoc = b.kind === 'manor' ? businessSettlement(state, b).squareId : b.locationId;
   const prevLoc = p.locationId;
   p.locationId = workLoc;
-  p.activity = { kind: 'work', locationId: workLoc, targetId: b.id, since: state.time, wage: chk.wage, note: `Travaille à ${b.name}` };
+  p.activity = { kind: 'work', locationId: workLoc, targetId: b.id, since: state.time, wage: chk.wage, note: `Travaille ${aLieu(b.name)}` };
   // Le temps avance : chaque heure franchie produit du travail réel et un salaire versé par la caisse.
   // h heures = exactement h frontières d'heure franchies = h heures de travail simulées.
   const minutes = h * 60;
@@ -141,11 +142,11 @@ export function work(state: GameState, businessId: string, hours: number): Actio
   if (b.ownerId) modifyRelation(state, b.ownerId, p.id, 2, 3);
   const ev = logEvent(state, {
     type: 'work', actorId: p.id, businessId: b.id, locationId: b.locationId, importance: 1,
-    text: `Tu travailles ${h} h à ${b.name} et gagnes ${earned} d.${unpaid ? ` ${unpaid} d restent impayés.` : ''}`,
+    text: `Tu travailles ${h} h ${aLieu(b.name)} et gagnes ${earned} d.${unpaid ? ` ${unpaid} d restent impayés.` : ''}`,
     data: { hours: h, earned },
   });
   const gained = p.skills[skill] - skillBefore;
-  return ok(`Tu travailles ${h} h à ${b.name}. Salaire perçu : ${earned} d${unpaid ? ` (${unpaid} d impayés)` : ''}.${gained ? ` ${SKILL_NAMES[skill]} +${gained}.` : ''}`, minutes, [ev.id]);
+  return ok(`Tu travailles ${h} h ${aLieu(b.name)}. Salaire perçu : ${earned} d${unpaid ? ` (${unpaid} d impayés)` : ''}.${gained ? ` ${SKILL_NAMES[skill]} +${gained}.` : ''}`, minutes, [ev.id]);
 }
 
 // ── Commerce ────────────────────────────────────────────────
@@ -155,8 +156,8 @@ export function buy(state: GameState, businessId: string, item: ItemId, n: numbe
   const p = player(state);
   const b = state.businesses[businessId];
   if (!b || p.locationId !== b.locationId) return no("Tu n'es pas sur place.");
-  if (!b.sells.includes(item)) return no(`${b.name} ne vend pas cela.`);
-  if (!isOpen(b, toDate(state.time).hour)) return no(`${b.name} est fermé.`);
+  if (!b.sells.includes(item)) return no(`${LeLieu(b.name)} ne vend pas cela.`);
+  if (!isOpen(b, toDate(state.time).hour)) return no(`${LeLieu(b.name)} est fermé${accord(b.name)}.`);
   if (tradeRefusal(state, b, p)) return no(refusalText(state, state.characters[b.ownerId!], 'te vendre quoi que ce soit'));
   if (qty(b.stock, item) < n) return no(`Il ne reste que ${qty(b.stock, item)} ${ITEMS[item].plural}.`);
   if (weightOf(p.inventory) + n * WEIGHT[item] > carryCapacity(p)) return no(`Ta besace est pleine (${weightOf(p.inventory)}/${carryCapacity(p)}). Range des biens dans un logement ou vends-en.`);
@@ -166,7 +167,7 @@ export function buy(state: GameState, businessId: string, item: ItemId, n: numbe
   gainXp(state, p, 'commerce', 0.5);
   if (b.ownerId) modifyRelation(state, b.ownerId, p.id, 1, 1);
   const ev = logEvent(state, { type: 'trade', actorId: p.id, businessId: b.id, importance: 1,
-    text: `Tu achètes ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} à ${b.name} pour ${price * n} d.` });
+    text: `Tu achètes ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} ${aLieu(b.name)} pour ${price * n} d.` });
   finish(state, p, 5);
   return ok(ev.text, 5, [ev.id]);
 }
@@ -180,17 +181,17 @@ export function sell(state: GameState, businessId: string, item: ItemId, n: numb
   const p = player(state);
   const b = state.businesses[businessId];
   if (!b || p.locationId !== b.locationId) return no("Tu n'es pas sur place.");
-  if (!b.buys.includes(item)) return no(`${b.name} n'achète pas de ${ITEMS[item].plural}.`);
-  if (!isOpen(b, toDate(state.time).hour)) return no(`${b.name} est fermé.`);
+  if (!b.buys.includes(item)) return no(`${LeLieu(b.name)} n'achète pas de ${ITEMS[item].plural}.`);
+  if (!isOpen(b, toDate(state.time).hour)) return no(`${LeLieu(b.name)} est fermé${accord(b.name)}.`);
   if (tradeRefusal(state, b, p)) return no(refusalText(state, state.characters[b.ownerId!], 'faire affaire avec toi'));
   if (qty(p.inventory, item) < n) return no("Tu n'as pas cette quantité.");
-  if (qty(b.stock, item) + n > outputCap(b, item)) return no(`${b.name} a déjà assez de ${ITEMS[item].plural}.`);
+  if (qty(b.stock, item) + n > outputCap(b, item)) return no(`${LeLieu(b.name)} a déjà assez de ${ITEMS[item].plural}.`);
   const price = sellOffer(state, b, p, item);
-  if (b.treasury < price * n) return no(`${b.name} n'a pas assez d'argent en caisse.`);
+  if (b.treasury < price * n) return no(`${LeLieu(b.name)} n'a pas assez d'argent en caisse.`);
   trade(state, P.b(b.id), P.c(p.id), item, n, price);
   gainXp(state, p, 'commerce', 0.5);
   const ev = logEvent(state, { type: 'trade', actorId: p.id, businessId: b.id, importance: 1,
-    text: `Tu vends ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} à ${b.name} pour ${price * n} d.` });
+    text: `Tu vends ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} ${aLieu(b.name)} pour ${price * n} d.` });
   finish(state, p, 5);
   return ok(ev.text, 5, [ev.id]);
 }
@@ -378,7 +379,7 @@ export function canTalk(state: GameState, npcId: string): string | null {
   const n = state.characters[npcId];
   if (!n || !n.alive) return "Cette personne n'est plus de ce monde.";
   // dire où la personne est allée : après deux heures de noces, « n'est pas ici » laissait le joueur sans piste (playtest C51)
-  if (n.locationId !== p.locationId) return `${n.firstName} n’est plus là : ${n.sex === 'F' ? 'elle' : 'il'} est à ${state.locations[n.locationId]?.name ?? 'quelque part'}${n.activity.note ? ` (${n.activity.note.charAt(0).toLowerCase()}${n.activity.note.slice(1)})` : ''}.`;
+  if (n.locationId !== p.locationId) return `${n.firstName} n’est plus là : ${n.sex === 'F' ? 'elle' : 'il'} est ${ouLieu(state.locations[n.locationId])}${n.activity.note ? ` (${n.activity.note.charAt(0).toLowerCase()}${n.activity.note.slice(1)})` : ''}.`;
   if (n.activity.kind === 'sleep') return `${n.firstName} dort.`;
   return null;
 }
@@ -439,7 +440,7 @@ export function talk(state: GameState, npcId: string, kind: TalkKind): ActionRes
       minutes = 5;
       modifyRelation(state, n.id, p.id, -18, -8);
       const ev = logEvent(state, { type: 'insult', actorId: p.id, targetId: n.id, locationId: p.locationId, importance: 2,
-        text: `${fullName(p)} insulte publiquement ${fullName(n)} à ${state.locations[p.locationId].name}.`, witnesses });
+        text: `${fullName(p)} insulte publiquement ${fullName(n)} ${ouLieu(state.locations[p.locationId])}.`, witnesses });
       for (const w of witnesses) if (w !== n.id) applyBeliefEffect(state, w, ev);
       events.push(ev.id);
       msg = `Tu insultes ${n.firstName}. (affinité -18, confiance -8)`;
@@ -634,7 +635,7 @@ export function steal(state: GameState, businessId: string, item: ItemId): Actio
   finish(state, p, 10);
   if (out.success) {
     learnEvent(state, p.id, out.event.id);
-    return ok(`Personne ne t'a vu${p.sex === 'F' ? 'e' : ''} : tu dérobes ${ITEMS[item].one} à ${b.name}.`, 10, [out.event.id]);
+    return ok(`Personne ne t'a vu${p.sex === 'F' ? 'e' : ''} : tu dérobes ${ITEMS[item].one} ${aLieu(b.name)}.`, 10, [out.event.id]);
   }
   const names = out.detectedBy.map(id => state.characters[id].firstName);
   const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0];
@@ -642,5 +643,5 @@ export function steal(state: GameState, businessId: string, item: ItemId): Actio
   // playtest C108 : « on te chasse » te met vraiment dehors, sur la place (on restait dans la boutique à revoler)
   if (out.chased) p.locationId = businessSettlement(state, b).squareId;
   const chased = out.fine ? ` Le garde t'inflige ${out.fine} d d'amende.` : out.chased ? ` On te jette dehors sans ménagement (santé -6) : te voilà sur la place, et recherch${p.sex === 'F' ? 'ée' : 'é'} pour vol.` : " Faute d'argent à saisir, le garde te jette une nuit au cachot.";
-  return ok(`Pris sur le fait ! ${who} ${seen}.${chased}${out.fired ? ` Tu perds ta place à ${b.name}.` : ''}`, 10, [out.event.id]);
+  return ok(`Pris sur le fait ! ${who} ${seen}.${chased}${out.fired ? ` Tu perds ta place ${aLieu(b.name)}.` : ''}`, 10, [out.event.id]);
 }

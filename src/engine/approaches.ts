@@ -15,6 +15,7 @@ import { chance, rand } from './rng';
 import { ensureRelation, getRelation, modifyRelation } from './social';
 import type { Character, GameState } from './types';
 import { charactersAt, clamp, fullName, hasTrait, qty } from './util';
+import { aLieu } from './grammaire';
 
 export type ApproachKind = 'share_food' | 'creditor' | 'provoke' | 'declare' | 'job_offer' | 'invite';
 
@@ -101,7 +102,7 @@ function perform(state: GameState, p: Character, { kind, npc: n }: Candidate): s
     case 'job_offer': {
       const b = ownedBusinesses(state, n).find(x => x.kind !== 'manor' && isHiring(state, x));
       if (!b) return undefined;
-      return say(`${fullName(n)} t'aborde : « Je cherche des bras à ${b.name}, ${b.wage} d de l'heure. Passe me voir si ça te dit. »`, 1);
+      return say(`${fullName(n)} t'aborde : « Je cherche des bras ${aLieu(b.name)}, ${b.wage} d de l'heure. Passe me voir si ça te dit. »`, 1);
     }
     case 'invite': {
       p.needs.social = clamp(p.needs.social + 15, 0, 100);

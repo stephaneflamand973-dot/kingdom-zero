@@ -10,6 +10,7 @@ import { SEASON_YIELD, toDate } from './time';
 import type { Books, Business, Character, GameState, Inventory, ItemId } from './types';
 import { addItem, allBusinesses, businessesIn, businessSettlement, clamp, fullName, hasTrait, hasWork, hereSettlement, incidentPrice, incidentYield, isOpen, jobless, ownerName, qty, settlementIdOf } from './util';
 import { getRelation, modifyRelation } from './social';
+import { aLieu, deLieu, leLieu, LeLieu } from './grammaire';
 
 export type Party = { t: 'c' | 'b' | 'o'; id: string };
 export const P = {
@@ -196,7 +197,7 @@ export function runProduction(state: GameState, b: Business): number {
         logEvent(state, {
           type: 'shortage', businessId: b.id, locationId: b.locationId, importance: 2,
           actorId: b.ownerId ?? undefined,
-          text: `${b.name} manque de ${ITEMS[missing].plural} : la production est à l'arrêt.`,
+          text: `${LeLieu(b.name)} manque de ${ITEMS[missing].plural} : la production est à l'arrêt.`,
           witnesses: b.employees.slice(), data: { item: missing },
         });
       }
@@ -253,7 +254,7 @@ export function payWage(state: GameState, b: Business, worker: Character, amount
     logEvent(state, {
       type: 'unpaid', actorId: b.ownerId ?? undefined, targetId: worker.id, businessId: b.id,
       locationId: b.locationId, importance: 2,
-      text: `${b.name} ne peut plus payer ${fullName(worker)} : la caisse est vide (${worker.unpaidWages} d dus).`,
+      text: `${LeLieu(b.name)} ne peut plus payer ${fullName(worker)} : la caisse est vide (${worker.unpaidWages} d dus).`,
       witnesses: [worker.id],
     });
   }
@@ -316,7 +317,7 @@ export function manageBusiness(state: GameState, b: Business, procurementOnly = 
         need -= n;
         logEvent(state, {
           type: 'trade', businessId: b.id, locationId: b.locationId, importance: 1,
-          text: `${b.name} achète ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} à ${s.name} (${price} d l'unité).`,
+          text: `${LeLieu(b.name)} achète ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} ${aLieu(s.name)} (${price} d l'unité).`,
           data: { item, n, price, seller: s.id },
         });
       }
@@ -337,7 +338,7 @@ export function manageBusiness(state: GameState, b: Business, procurementOnly = 
       if (take > 0 && transferMoney(state, P.b(b.id), P.c(owner.id), take)) {
         logEvent(state, {
           type: 'dividend', actorId: owner.id, businessId: b.id, importance: 1,
-          text: `${fullName(owner)} prélève ${take} d sur les bénéfices de ${b.name}.`,
+          text: `${fullName(owner)} prélève ${take} d sur les bénéfices ${deLieu(b.name)}.`,
         });
       }
     } else if (b.treasury > reserve * 3 && (b.employees.length >= b.maxWorkers || !isHiring(state, b))) {
@@ -345,7 +346,7 @@ export function manageBusiness(state: GameState, b: Business, procurementOnly = 
       const take = Math.floor((b.treasury - reserve * 2) * 0.5);
       if (take > 0 && transferMoney(state, P.b(b.id), P.c(owner.id), take)) {
         logEvent(state, { type: 'dividend', actorId: owner.id, businessId: b.id, importance: 1,
-          text: `${fullName(owner)} retire ${take} d de la caisse pleine de ${b.name}.` });
+          text: `${fullName(owner)} retire ${take} d de la caisse pleine ${deLieu(b.name)}.` });
       }
     } else if (owner.money > comfort * 1.5 && b.treasury < reserve) {
       // Le propriétaire renfloue son affaire avec ses deniers personnels
@@ -358,7 +359,7 @@ export function manageBusiness(state: GameState, b: Business, procurementOnly = 
     const manorId = businessSettlement(state, b).manorId;
     const surplus = Math.floor(b.treasury - reserve * 1.2);
     if (surplus > 0 && manorId !== b.id && transferMoney(state, P.b(b.id), P.b(manorId), surplus)) {
-      logEvent(state, { type: 'tax', businessId: b.id, importance: 1, text: `L'intendance verse au trésor public ${surplus} d de bénéfices de ${b.name}, sous sa tutelle.` });
+      logEvent(state, { type: 'tax', businessId: b.id, importance: 1, text: `L'intendance verse au trésor public ${surplus} d de bénéfices ${deLieu(b.name)}, sous sa tutelle.` });
     }
   }
 
@@ -417,7 +418,7 @@ export function manageBusiness(state: GameState, b: Business, procurementOnly = 
       k.noticeDay = day;
       logEvent(state, {
         type: 'contract_warning', actorId: b.ownerId ?? undefined, targetId: fired!.id, businessId: b.id, locationId: b.locationId, importance: 3,
-        text: `${ownerName(state, b)} te prévient : les réserves de ${b.name} débordent. Si le travail ne reprend pas d'ici trois jours, il faudra se séparer de toi. Cherche une autre place, ou vends pour ton compte.`,
+        text: `${ownerName(state, b)} te prévient : les réserves ${deLieu(b.name)} débordent. Si le travail ne reprend pas d'ici trois jours, il faudra se séparer de toi. Cherche une autre place, ou vends pour ton compte.`,
         witnesses: [fired!.id],
       });
     } else if (k && day - k.noticeDay! < 3) {
@@ -482,7 +483,7 @@ export function hireBest(state: GameState, b: Business, candidates?: Character[]
   if (b.ownerId) modifyRelation(state, hired.id, b.ownerId, 6, 5);
   logEvent(state, {
     type: 'hire', actorId: b.ownerId ?? undefined, targetId: hired.id, businessId: b.id, locationId: b.locationId,
-    importance: 2, text: `${ownerName(state, b)} embauche ${fullName(hired)} à ${b.name} (${b.wage} d de l'heure).`,
+    importance: 2, text: `${ownerName(state, b)} embauche ${fullName(hired)} ${aLieu(b.name)} (${b.wage} d de l'heure).`,
     witnesses: [hired.id],
   });
   return hired;
@@ -501,8 +502,8 @@ export function fireEmployee(state: GameState, b: Business, e: Character, reason
     type: quit ? 'quit' : 'fire', actorId: quit ? e.id : b.ownerId ?? undefined, targetId: quit ? b.ownerId ?? undefined : e.id,
     businessId: b.id, locationId: b.locationId, importance: 2,
     text: quit
-      ? `${fullName(e)} quitte ${b.name} : ${reason}.`
-      : `${ownerName(state, b)} renvoie ${fullName(e)} de ${b.name} : ${reason}.`,
+      ? `${fullName(e)} quitte ${leLieu(b.name)} : ${reason}.`
+      : `${ownerName(state, b)} renvoie ${fullName(e)} ${deLieu(b.name)} : ${reason}.`,
     witnesses: [e.id],
   });
 }
@@ -515,12 +516,12 @@ export function weeklyWageReview(state: GameState, b: Business): void {
   if (b.daysInDeficit >= 4 && b.wage > 2 && b.treasury < reserve * 2) {
     b.wage -= 1;
     logEvent(state, { type: 'production', businessId: b.id, importance: 2, witnesses: b.employees.slice(),
-      text: `${b.name} réduit ses salaires à ${b.wage} d de l'heure après une semaine difficile.` });
+      text: `${LeLieu(b.name)} réduit ses salaires à ${b.wage} d de l'heure après une semaine difficile.` });
   } else if (b.treasury > reserve * 3 && b.wage < 9 && !(b.ownerId && state.characters[b.ownerId]?.isPlayer)) {
     // (le joueur fixe lui-même les salaires de ses affaires : on ne les relève pas à sa place — phase 14)
     b.wage += 1;
     logEvent(state, { type: 'production', businessId: b.id, importance: 2, witnesses: b.employees.slice(),
-      text: `${b.name} augmente ses salaires à ${b.wage} d de l'heure.` });
+      text: `${LeLieu(b.name)} augmente ses salaires à ${b.wage} d de l'heure.` });
   }
   b.daysInDeficit = 0;
 }

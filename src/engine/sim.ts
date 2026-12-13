@@ -42,6 +42,7 @@ import { weeklyBooks } from './enterprise';
 import { gestionSpoil } from './mastery';
 import { festivalTonight, initialAmbition, jobHopping, processAmbitions, startFestivals, trySlander } from './society';
 import { ITEM_IDS } from './data';
+import { aLieu, leLieu, LeLieu } from './grammaire';
 
 export const HUNGER_PER_HOUR = 4;
 export const HEAD_TAX = 3;
@@ -233,7 +234,7 @@ export function dayTick(state: GameState): void {
   };
   for (const b of allBusinesses(state)) {
     const lost = spoil(b.stock, gestionSpoil(state, b)); // une affaire bien tenue perd moins (phase 14)
-    if (lost >= 4) logEvent(state, { type: 'spoilage', businessId: b.id, importance: 1, text: `${lost} miches invendues rassissent à ${b.name}.` });
+    if (lost >= 4) logEvent(state, { type: 'spoilage', businessId: b.id, importance: 1, text: `${lost} miches invendues rassissent ${aLieu(b.name)}.` });
   }
   for (const c of aliveCharacters(state)) spoil(c.inventory);
 
@@ -311,7 +312,7 @@ export function dayTick(state: GameState): void {
       const tax = Math.floor(Math.max(0, b.treasury) * st.taxRate);
       if (tax > 0 && transferMoney(state, P.b(b.id), P.b(st.manorId), tax)) {
         lordShare(state, st.id, tax);
-        logEvent(state, { type: 'tax', businessId: b.id, importance: 1, text: `L'intendance de ${st.name} perçoit ${tax} d d'impôt sur ${b.name}.` });
+        logEvent(state, { type: 'tax', businessId: b.id, importance: 1, text: `L'intendance de ${st.name} perçoit ${tax} d d'impôt sur ${leLieu(b.name)}.` });
       }
       weeklyWageReview(state, b);
     }
@@ -425,7 +426,7 @@ function die(state: GameState, c: Character, cause: string): void {
       owned.ownerId = null;
     }
     logEvent(state, { type: 'inheritance', actorId: heir?.id, businessId: owned.id, importance: 3, causeIds: [death.id],
-      text: heir ? `${fullName(heir)} reprend ${owned.name} après la mort ${de(fullName(c))}.` : `${owned.name} passe sous la tutelle de l'intendance.`,
+      text: heir ? `${fullName(heir)} reprend ${leLieu(owned.name)} après la mort ${de(fullName(c))}.` : `${LeLieu(owned.name)} passe sous la tutelle de l'intendance.`,
       witnesses: aliveCharacters(state).map(x => x.id) });
   }
   if (!inherited && c.money > 0) transferMoney(state, P.c(c.id), P.b(manor.id), c.money);

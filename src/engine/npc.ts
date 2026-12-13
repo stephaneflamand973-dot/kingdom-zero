@@ -19,6 +19,7 @@ import { getRelation, modifyRelation } from './social';
 import type { Activity, ActivityKind, Business, Character, GameState, ItemId } from './types';
 import { addItem, businessesIn, charactersAt, clamp, employerOf, fullName, hasTrait, hereSettlement, homeSettlement, isOpen, locationsIn, qty, settlementIdOf } from './util';
 import { RECIPES } from './data';
+import { aLieu, deLieu, leLieu } from './grammaire';
 
 export function maxWorkHours(c: Character): number {
   if (c.profession === 'garde' || c.profession === 'intendant') return 6;
@@ -98,7 +99,7 @@ export function npcDecide(state: GameState, c: Character, hour: number, weekday:
       const onRoad = roads.length > 0 && (hour + c.id.length) % 3 === 0;
       const loc = onRoad ? roads[hour % roads.length] : home.squareId;
       opts.push({ score: 72, run: () => {
-        setActivity(state, c, 'patrol', loc, onRoad ? `Patrouille sur ${state.locations[loc].name}` : `Monte la garde (${state.locations[loc].name})`);
+        setActivity(state, c, 'patrol', loc, onRoad ? `Patrouille sur ${leLieu(state.locations[loc].name)}` : `Monte la garde (${state.locations[loc].name})`);
         c.hoursWorkedToday += 1;
         if (c.isPlayer) house.service[c.id] = (house.service[c.id] ?? 0) + 1; // phase 13 : le service du joueur au pilote automatique compte pour sa solde
       } });
@@ -227,10 +228,10 @@ function describeWork(state: GameState, c: Character, job: Business, loc: string
   if (job.kind === 'manor' && c.profession === 'journalier') return 'Entretient les chemins pour l’intendance';
   if (job.kind === 'manor') return 'Tient les registres de l’intendance';
   const r = RECIPES[job.kind];
-  if (!r) return `Tient l'étal de ${job.name}`;
+  if (!r) return `Tient l'étal ${deLieu(job.name)}`;
   const missing = (Object.keys(r.inputs) as (keyof typeof r.inputs)[]).find(it => qty(job.stock, it) < (r.inputs[it] ?? 0));
-  if (missing) return `Attend des ${ITEMS[missing].plural} à ${job.name}`;
-  return job.ownerId === c.id ? `Travaille dans son établissement (${job.name})` : `Travaille à ${job.name}`;
+  if (missing) return `Attend des ${ITEMS[missing].plural} ${aLieu(job.name)}`;
+  return job.ownerId === c.id ? `Travaille dans son établissement (${job.name})` : `Travaille ${aLieu(job.name)}`;
 }
 
 function buyFood(state: GameState, c: Character, b: Business, price: number, item: ItemId): void {
@@ -238,7 +239,7 @@ function buyFood(state: GameState, c: Character, b: Business, price: number, ite
   const n = Math.max(1, Math.min(want, Math.floor(c.money / price), qty(b.stock, item)));
   if (trade(state, P.c(c.id), P.b(b.id), item, n, price)) {
     setActivity(state, c, 'shop', b.locationId, item === 'bread'
-      ? `Achète ${n} pain${n > 1 ? 's' : ''} à ${b.name} (${price} d)`
+      ? `Achète ${n} pain${n > 1 ? 's' : ''} ${aLieu(b.name)} (${price} d)`
       : `Faute de pain, achète ${n} boisseau${n > 1 ? 'x' : ''} de grain pour la bouillie`, b.id);
     if (c.needs.hunger >= 40) eat(state, c);
   } else {
@@ -269,7 +270,7 @@ function distressSale(state: GameState, c: Character, hour: number): boolean {
     const o = offers[0];
     const n = o ? Math.min(qty(c.inventory, item) - keep, 4, Math.floor(o.b.treasury / o.price)) : 0;
     if (!o || n <= 0 || !trade(state, P.b(o.b.id), P.c(c.id), item, n, o.price)) continue;
-    setActivity(state, c, 'shop', o.b.locationId, `Brade ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} à ${o.b.name} pour manger (${o.price} d pièce)`, o.b.id);
+    setActivity(state, c, 'shop', o.b.locationId, `Brade ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} ${aLieu(o.b.name)} pour manger (${o.price} d pièce)`, o.b.id);
     return true;
   }
   return false;
@@ -328,12 +329,12 @@ function seekHelp(state: GameState, c: Character, hour: number): void {
     logEvent(state, {
       type: 'help', actorId: owner?.id, targetId: c.id, businessId: b.id, locationId: b.locationId, importance: 1,
       text: item === 'bread'
-        ? `${giver} donne une miche invendue de ${b.name} à ${fullName(c)}, qui n'a plus de quoi manger.`
-        : `${giver} donne ${n} boisseau${n > 1 ? 'x' : ''} de grain du grenier de ${b.name} à ${fullName(c)}, qui n'a plus de quoi manger.`,
+        ? `${giver} donne une miche invendue ${deLieu(b.name)} à ${fullName(c)}, qui n'a plus de quoi manger.`
+        : `${giver} donne ${n} boisseau${n > 1 ? 'x' : ''} de grain du grenier ${deLieu(b.name)} à ${fullName(c)}, qui n'a plus de quoi manger.`,
       witnesses: charactersAt(state, b.locationId).map(x => x.id),
     });
     eat(state, c);
-    setActivity(state, c, 'talk', b.locationId, item === 'bread' ? `Mendie du pain à ${b.name}` : `Mendie du grain à ${b.name}`, b.id);
+    setActivity(state, c, 'talk', b.locationId, item === 'bread' ? `Mendie du pain ${aLieu(b.name)}` : `Mendie du grain ${aLieu(b.name)}`, b.id);
     return;
   }
   // 2. Le désespoir pousse les malhonnêtes (ou les affamés) au vol
@@ -376,13 +377,13 @@ function seekJob(state: GameState, c: Character): void {
   }
   const hired = hireBest(state, b, [c]);
   if (hired) b.lastStaffChangeDay = toDate(state.time).day;
-  setActivity(state, c, 'seekJob', b.locationId, hired ? `Vient d'être embauché à ${b.name}` : `Demande du travail à ${b.name}`, b.id);
+  setActivity(state, c, 'seekJob', b.locationId, hired ? `Vient d'être embauché ${aLieu(b.name)}` : `Demande du travail ${aLieu(b.name)}`, b.id);
 }
 
 function buyGoods(state: GameState, c: Character, b: Business, item: ItemId, price: number, want: number): void {
   const n = Math.max(1, Math.min(want, Math.floor((c.money - 10) / price), qty(b.stock, item)));
   if (n > 0 && trade(state, P.c(c.id), P.b(b.id), item, n, price)) {
-    setActivity(state, c, 'shop', b.locationId, `Achète ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} à ${b.name}`, b.id);
+    setActivity(state, c, 'shop', b.locationId, `Achète ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} ${aLieu(b.name)}`, b.id);
   } else setActivity(state, c, 'idle', c.homeId, 'Rentre bredouille');
 }
 
@@ -399,12 +400,12 @@ function sellGoods(state: GameState, c: Character, b: Business, item: ItemId, pr
   const room = Math.min((b.targets[item] ?? 0) * 2 - qty(b.stock, item), Math.floor(b.treasury / price));
   const n = Math.max(0, Math.min(want, room));
   if (n > 0 && trade(state, P.b(b.id), P.c(c.id), item, n, price)) {
-    setActivity(state, c, 'shop', b.locationId, `Vend ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} à ${b.name} (${price} d pièce)`, b.id);
+    setActivity(state, c, 'shop', b.locationId, `Vend ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} ${aLieu(b.name)} (${price} d pièce)`, b.id);
   } else setActivity(state, c, 'idle', c.homeId, 'Ne trouve pas d’acheteur');
 }
 
 function socialize(state: GameState, c: Character, tavern: Business, hour: number): void {
-  let note = `Passe la soirée à ${tavern.name}`;
+  let note = `Passe la soirée ${aLieu(tavern.name)}`;
   if (serveFestivalAle(state, c, tavern)) {
     setActivity(state, c, 'socialize', tavern.locationId, `Trinque à la ${festivalAt(state, tavern.locationId)?.name.toLowerCase() ?? 'fête'}`, tavern.id);
     return;
@@ -414,7 +415,7 @@ function socialize(state: GameState, c: Character, tavern: Business, hour: numbe
   // Les gens aisés dînent à l'auberge plutôt que de manger leur pain (le joueur, seulement s'il mène grand train)
   if (isOpen(tavern, hour) && c.money > 150 && !(c.isPlayer && thrifty(c)) && c.needs.hunger > 25 && qty(tavern.stock, 'bread') > 0) {
     const mp = askPrice(state, tavern, 'bread');
-    if (trade(state, P.c(c.id), P.b(tavern.id), 'bread', 1, mp)) { eat(state, c); note = `Dîne à ${tavern.name}`; }
+    if (trade(state, P.c(c.id), P.b(tavern.id), 'bread', 1, mp)) { eat(state, c); note = `Dîne ${aLieu(tavern.name)}`; }
   }
   if (isOpen(tavern, hour) && qty(tavern.stock, 'ale') > 0) {
     const price = askPrice(state, tavern, 'ale');
@@ -426,7 +427,7 @@ function socialize(state: GameState, c: Character, tavern: Business, hour: numbe
       addItem(state.ledger.consumed, 'ale', 1);
       c.needs.social = clamp(c.needs.social + 15, 0, 100);
       c.needs.hunger = clamp(c.needs.hunger - 4, 0, 100);
-      note = note.startsWith('Dîne') ? `Dîne et boit à ${tavern.name}` : `Boit une bière à ${tavern.name}`;
+      note = note.startsWith('Dîne') ? `Dîne et boit ${aLieu(tavern.name)}` : `Boit une bière ${aLieu(tavern.name)}`;
     }
   }
   setActivity(state, c, 'socialize', tavern.locationId, note, tavern.id);

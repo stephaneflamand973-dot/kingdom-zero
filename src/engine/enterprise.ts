@@ -10,6 +10,7 @@ import { toDate } from './time';
 import type { ActionResult, Books, Business, BusinessKind, Character, GameState, ItemId } from './types';
 import { aliveCharacters, allBusinesses, businessesIn, fullName, hasTrait, locationsIn, newId, player, qty, settlementIdOf } from './util';
 import { ITEMS } from './data';
+import { deLieu, leLieu, LeLieu } from './grammaire';
 
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
 
@@ -53,10 +54,10 @@ export function buyBusinessAsPlayer(state: GameState, businessId: string): Actio
   transferBusiness(state, b, p, seller);
   logEvent(state, {
     type: 'sale', actorId: p.id, targetId: seller?.id, businessId: b.id, locationId: b.locationId, importance: 3,
-    text: seller ? `${fullName(seller)} vend ${b.name} à ${fullName(p)} pour ${o.price} d.` : `${fullName(p)} rachète ${b.name} à l'intendance pour ${o.price} d.`,
+    text: seller ? `${fullName(seller)} vend ${leLieu(b.name)} à ${fullName(p)} pour ${o.price} d.` : `${fullName(p)} rachète ${leLieu(b.name)} à l'intendance pour ${o.price} d.`,
     witnesses: aliveCharacters(state).filter(c => settlementIdOf(state, c.homeId) === settlementIdOf(state, b.locationId)).map(c => c.id),
   });
-  return { ok: true, message: `${b.name} t'appartient désormais (${o.price} d). Un contremaître s'occupe des achats et de l'embauche ; à toi de fixer la caisse, les salaires et les objectifs.`, minutes: 30 };
+  return { ok: true, message: `${LeLieu(b.name)} t'appartient désormais (${o.price} d). Un contremaître s'occupe des achats et de l'embauche ; à toi de fixer la caisse, les salaires et les objectifs.`, minutes: 30 };
 }
 
 // ── Gestion par le propriétaire joueur ───────────────────────
@@ -81,7 +82,7 @@ export function manage(state: GameState, businessId: string, order: OwnerOrder):
       if (n <= 0) return no('La caisse est vide.');
       transferMoney(state, P.b(b.id), P.c(p.id), n);
       ownerFlow(state, b, n, true);
-      return { ok: true, message: `Tu retires ${n} d de la caisse de ${b.name}.`, minutes: 5 };
+      return { ok: true, message: `Tu retires ${n} d de la caisse ${deLieu(b.name)}.`, minutes: 5 };
     }
     case 'deposit': {
       if (p.locationId !== b.locationId) return no('Il faut être sur place pour remplir la caisse.');
@@ -89,26 +90,26 @@ export function manage(state: GameState, businessId: string, order: OwnerOrder):
       if (n <= 0) return no('Tu n’as rien à déposer.');
       transferMoney(state, P.c(p.id), P.b(b.id), n);
       ownerFlow(state, b, n, false);
-      return { ok: true, message: `Tu déposes ${n} d dans la caisse de ${b.name}.`, minutes: 5 };
+      return { ok: true, message: `Tu déposes ${n} d dans la caisse ${deLieu(b.name)}.`, minutes: 5 };
     }
     case 'wage': {
       const w = Math.max(2, Math.min(12, b.wage + order.delta));
       if (w === b.wage) return no('Salaire inchangé.');
       b.wage = w;
-      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 2, text: `${fullName(p)} fixe le salaire de ${b.name} à ${w} d de l'heure.`, witnesses: b.employees.slice() });
-      return { ok: true, message: `Salaire horaire de ${b.name} : ${w} d.`, minutes: 0 };
+      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 2, text: `${fullName(p)} fixe le salaire ${deLieu(b.name)} à ${w} d de l'heure.`, witnesses: b.employees.slice() });
+      return { ok: true, message: `Salaire horaire ${deLieu(b.name)} : ${w} d.`, minutes: 0 };
     }
     case 'workers': {
       const m = Math.max(0, Math.min(maxWorkersFor(b.kind), b.maxWorkers + order.delta));
       if (m === b.maxWorkers) return no('Effectif maximal inchangé.');
       b.maxWorkers = m;
-      return { ok: true, message: `Effectif maximal de ${b.name} : ${m} ouvrier${m > 1 ? 's' : ''}.`, minutes: 0 };
+      return { ok: true, message: `Effectif maximal ${deLieu(b.name)} : ${m} ouvrier${m > 1 ? 's' : ''}.`, minutes: 0 };
     }
     case 'draw': {
       const d = Math.max(0, Math.min(300, (b.ownerDraw ?? 0) + order.delta));
       if (d === (b.ownerDraw ?? 0)) return no('Prélèvement inchangé.');
       b.ownerDraw = d;
-      return { ok: true, message: d ? `Chaque lundi, ${b.name} te versera ${d} d si sa caisse garde de quoi tourner (${reserveFor(b)} d de réserve). L’argent arrive dans ta bourse où que tu sois.` : `Tu ne prélèves plus rien sur ${b.name} : les bénéfices restent dans la caisse.`, minutes: 0 };
+      return { ok: true, message: d ? `Chaque lundi, ${leLieu(b.name)} te versera ${d} d si sa caisse garde de quoi tourner (${reserveFor(b)} d de réserve). L’argent arrive dans ta bourse où que tu sois.` : `Tu ne prélèves plus rien sur ${leLieu(b.name)} : les bénéfices restent dans la caisse.`, minutes: 0 };
     }
     case 'target': {
       const cur = b.targets[order.item] ?? 0;
@@ -165,7 +166,7 @@ export function foundBusiness(state: GameState, founder: Character, kind: Busine
   if (!founder.isPlayer) founder.ambition = { kind: 'faire_fortune', since: state.time };
   logEvent(state, {
     type: 'founding', actorId: founder.id, businessId: b.id, locationId, importance: 3,
-    text: `${fullName(founder)} ouvre ${b.name} à ${st.name} (${cost} d de travaux, ${capital} d de fonds de roulement).`,
+    text: `${fullName(founder)} ouvre ${leLieu(b.name)} à ${st.name} (${cost} d de travaux, ${capital} d de fonds de roulement).`,
     witnesses: aliveCharacters(state).filter(c => settlementIdOf(state, c.homeId) === settlementId).map(c => c.id),
   });
   return b;
@@ -180,7 +181,7 @@ export function foundAsPlayer(state: GameState, kind: BusinessKind, capital: num
   if (p.money < cost + capital) return no(`Il te faut ${cost} d de travaux et ${capital} d de fonds de roulement (${cost + capital} d).`);
   const b = foundBusiness(state, p, kind, loc.settlementId, capital);
   if (!b) return no('La fondation a échoué.');
-  return { ok: true, message: `Tu fondes ${b.name} à ${state.settlements[settlementIdOf(state, b.locationId)].name}${state.locations[b.locationId].kind === 'square' ? `, sur ${state.locations[b.locationId].name}` : `, près de ${state.locations[b.locationId].name}`}. Dès demain matin, l’affaire achète ses marchandises avec les ${capital} d de sa caisse${b.maxWorkers > 0 ? ' et embauche si elle peut payer une journée de gages' : ''}. Va sur place pour la diriger (gages, effectifs, caisse)${b.kind !== 'market' ? ' ou y travailler toi-même' : ''} ; elle figure dans l’onglet Biens.`, minutes: 120 };
+  return { ok: true, message: `Tu fondes ${leLieu(b.name)} à ${state.settlements[settlementIdOf(state, b.locationId)].name}${state.locations[b.locationId].kind === 'square' ? `, sur ${leLieu(state.locations[b.locationId].name)}` : `, près ${deLieu(state.locations[b.locationId].name)}`}. Dès demain matin, l’affaire achète ses marchandises avec les ${capital} d de sa caisse${b.maxWorkers > 0 ? ' et embauche si elle peut payer une journée de gages' : ''}. Va sur place pour la diriger (gages, effectifs, caisse)${b.kind !== 'market' ? ' ou y travailler toi-même' : ''} ; elle figure dans l’onglet Biens.`, minutes: 120 };
 }
 
 /** Intérêt d'ouvrir tel établissement dans une localité : rareté locale de ce qu'il vend. */
@@ -292,7 +293,7 @@ export function weeklyBooks(state: GameState): void {
     const n = Math.min(draw, Math.max(0, b.treasury - reserveFor(b)));
     if (n > 0 && transferMoney(state, P.b(b.id), P.c(p.id), n)) {
       ownerFlow(state, b, n, true);
-      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 1, text: `${b.name} verse ${n} d à ${fullName(p)}${n < draw ? ` (sur ${draw} d prévus : la caisse doit garder sa réserve)` : ''}.`, witnesses: [p.id] });
+      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 1, text: `${LeLieu(b.name)} verse ${n} d à ${fullName(p)}${n < draw ? ` (sur ${draw} d prévus : la caisse doit garder sa réserve)` : ''}.`, witnesses: [p.id] });
     }
   }
 }
@@ -331,9 +332,9 @@ export function sellBusinessAsPlayer(state: GameState, businessId: string): Acti
   b.ownerDraw = undefined; b.books = undefined;
   if (p.employerId === b.id) p.employerId = undefined;
   logEvent(state, { type: 'sale', actorId: p.id, targetId: o.buyer?.id, businessId: b.id, locationId: b.locationId, importance: 3,
-    text: o.buyer ? `${fullName(p)} vend ${b.name} à ${fullName(o.buyer)} pour ${o.price} d.` : `${fullName(p)} cède ${b.name} à l'intendance pour ${o.price} d.`,
+    text: o.buyer ? `${fullName(p)} vend ${leLieu(b.name)} à ${fullName(o.buyer)} pour ${o.price} d.` : `${fullName(p)} cède ${leLieu(b.name)} à l'intendance pour ${o.price} d.`,
     witnesses: aliveCharacters(state).filter(c => settlementIdOf(state, c.homeId) === settlementIdOf(state, b.locationId)).map(c => c.id) });
-  return { ok: true, message: o.buyer ? `${o.buyer.firstName} rachète ${b.name} : ${o.price} d dans ta bourse.` : `L’intendance reprend ${b.name} à bas prix : ${o.price} d dans ta bourse.`, minutes: 30 };
+  return { ok: true, message: o.buyer ? `${o.buyer.firstName} rachète ${leLieu(b.name)} : ${o.price} d dans ta bourse.` : `L’intendance reprend ${leLieu(b.name)} à bas prix : ${o.price} d dans ta bourse.`, minutes: 30 };
 }
 
 /** Les entreprises qu'un acheteur pourrait reprendre, avec leur prix. */

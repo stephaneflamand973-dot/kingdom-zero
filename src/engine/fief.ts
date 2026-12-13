@@ -14,6 +14,7 @@ import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, GameState, Organization, Settlement, WorkId } from './types';
 import { businessesIn, fullName, hasWork, residents, settlementIdOf, de } from './util';
+import { deLieu } from './grammaire';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -41,7 +42,7 @@ function playerFief(state: GameState, settlementId?: string): { house?: Organiza
   if (!house) return { error: 'Il faut d’abord fonder ta maison et tenir une terre.' };
   const p = state.characters[state.playerId];
   const st = state.settlements[settlementId ?? settlementIdOf(state, p.locationId)];
-  if (!st || st.lordHouseId !== house.id) return { error: `${st?.name ?? 'Cette localité'} ne relève pas de ${house.name}.` };
+  if (!st || st.lordHouseId !== house.id) return { error: `${st?.name ?? 'Cette localité'} ne relève pas ${deLieu(house.name)}.` };
   return { house, st };
 }
 
@@ -93,7 +94,7 @@ function payWorks(state: GameState, house: Organization, st: Settlement, cost: n
 export function orderWork(state: GameState, house: Organization, st: Settlement, id: WorkId): string | undefined {
   const w = WORKS[id];
   if (st.works?.some(x => x.id === id)) return `${st.name} a déjà ${w.name.toLowerCase() === 'chemins pavés' ? 'ses chemins pavés' : `son ${w.name.toLowerCase()}`}.`;
-  if (house.treasury < w.cost) return `Le trésor de ${house.name} n’a que ${house.treasury} d : il en faut ${w.cost}.`;
+  if (house.treasury < w.cost) return `Le trésor ${deLieu(house.name)} n’a que ${house.treasury} d : il en faut ${w.cost}.`;
   const hands = payWorks(state, house, st, w.cost);
   const day = toDate(state.time).day;
   (st.works ??= []).push({ id, ready: day + w.days });

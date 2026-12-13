@@ -17,6 +17,7 @@ import type { ActionResult, Caravan, Character, EscortRef, GameState, GrainConvo
 import { isJailed, orgsOf } from './orgs';
 import { addItem, de, fullName, player, qty, residents, roadPath, settlementIdOf } from './util';
 import { alliesAtHand } from './warband';
+import { leLieu } from './grammaire';
 
 /** On rattrape un convoi parti depuis au plus ce délai (minutes) : au-delà, il est trop loin. */
 export const ESCORT_OFFER_WINDOW_MIN = 120;
@@ -192,9 +193,9 @@ export function escortConvoy(state: GameState, id: string): ActionResult {
         kind: 'bandits', enemies: bandits.map(b => b.id), hp: Object.fromEntries(bandits.map(b => [b.id, Math.round(b.health)])),
         demand, orgId: gang.id, destination: destSquare, remainingMinutes: Math.max(0, cv.arriveTime - state.time), roadId: road.locationId,
         convoy: ref,
-        log: [`Sur ${state.locations[road.locationId].name}, ${bandits.length} brigands masqués surgissent devant ${offer.label} : « Laissez la cargaison, ou payez ${demand} deniers ! »${side}`], round: 0,
+        log: [`Sur ${leLieu(state.locations[road.locationId].name)}, ${bandits.length} brigands masqués surgissent devant ${offer.label} : « Laissez la cargaison, ou payez ${demand} deniers ! »${side}`], round: 0,
       };
-      return { ok: true, message: `Tu pars avec ${offer.label}. Embuscade sur ${state.locations[road.locationId].name} !`, minutes: until };
+      return { ok: true, message: `Tu pars avec ${offer.label}. Embuscade sur ${leLieu(state.locations[road.locationId].name)} !`, minutes: until };
     }
   }
   // route sans encombre : on arrive avec le convoi

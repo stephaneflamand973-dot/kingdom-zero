@@ -10,6 +10,7 @@ import { toDate } from './time';
 import { carryCapacity, weightOf } from './trade';
 import type { ActionResult, Character, GameState, ItemId, Property } from './types';
 import { addItem, de, fullName, player, qty, settlementOf } from './util';
+import { aLieu, leLieu, LeLieu } from './grammaire';
 
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
 
@@ -46,12 +47,12 @@ export function rentProperty(state: GameState, id: string): ActionResult {
   pr.tenantId = p.id;
   pr.rentDueDay = toDate(state.time).day + 7;
   p.homeId = pr.locationId;
-  logEvent(state, { type: 'rent', actorId: p.id, targetId: pr.ownerId ?? undefined, importance: 1, text: `Tu loues ${pr.name} à ${landlordName(state, pr)} pour ${pr.weeklyRent} d par semaine.` });
+  logEvent(state, { type: 'rent', actorId: p.id, targetId: pr.ownerId ?? undefined, importance: 1, text: `Tu loues ${leLieu(pr.name)} à ${landlordName(state, pr)} pour ${pr.weeklyRent} d par semaine.` });
   // un logement loin de son atelier : le joueur doit le savoir en signant (playtest C56)
   const job = p.employerId ? state.businesses[p.employerId] : undefined;
   const far = job && settlementOf(state, job.locationId).id !== settlementOf(state, pr.locationId).id
-    ? ` Attention : ton travail, à ${job.name}, est à ${settlementOf(state, job.locationId).name}, dans une autre localité.` : '';
-  return { ok: true, message: `Tu loues ${pr.name} (${pr.weeklyRent} d par semaine, payés chaque lundi). Tu peux y dormir et y entreposer ${pr.storageCap} unités de poids.${far}`, minutes: 10 };
+    ? ` Attention : ton travail, ${aLieu(job.name)}, est à ${settlementOf(state, job.locationId).name}, dans une autre localité.` : '';
+  return { ok: true, message: `Tu loues ${leLieu(pr.name)} (${pr.weeklyRent} d par semaine, payés chaque lundi). Tu peux y dormir et y entreposer ${pr.storageCap} unités de poids.${far}`, minutes: 10 };
 }
 
 export function leaveProperty(state: GameState, id: string): ActionResult {
@@ -64,7 +65,7 @@ export function leaveProperty(state: GameState, id: string): ActionResult {
   // sans bail, plus de foyer ici : « Dormir au foyer » restait offert gratis à l'auberge (playtest C58)
   if (p.homeId === pr.locationId && !state.properties.some(x => x.locationId === pr.locationId && hasAccess(x, p)))
     p.homeId = state.settlements[pr.settlementId]?.squareId ?? p.homeId;
-  return { ok: true, message: `Tu rends ${pr.name}. La semaine déjà payée n’est pas remboursée.`, minutes: 5 };
+  return { ok: true, message: `Tu rends ${leLieu(pr.name)}. La semaine déjà payée n’est pas remboursée.`, minutes: 5 };
 }
 
 export function buyProperty(state: GameState, id: string): ActionResult {
@@ -81,8 +82,8 @@ export function buyProperty(state: GameState, id: string): ActionResult {
   pr.ownerId = p.id;
   p.homeId = pr.locationId;
   logEvent(state, { type: 'property', actorId: p.id, importance: 2, locationId: pr.locationId,
-    text: `${fullName(p)} achète ${pr.name} à ${state.settlements[pr.settlementId].name} pour ${pr.price} d.`, witnesses: [] });
-  return { ok: true, message: `${pr.name} est à toi. Plus de loyer à payer : tu peux y dormir et y entreposer ${pr.storageCap} unités de poids.`, minutes: 20 };
+    text: `${fullName(p)} achète ${leLieu(pr.name)} à ${state.settlements[pr.settlementId].name} pour ${pr.price} d.`, witnesses: [] });
+  return { ok: true, message: `${LeLieu(pr.name)} est à toi. Plus de loyer à payer : tu peux y dormir et y entreposer ${pr.storageCap} unités de poids.`, minutes: 20 };
 }
 
 export function deposit(state: GameState, id: string, item: ItemId, n: number): ActionResult {
@@ -94,7 +95,7 @@ export function deposit(state: GameState, id: string, item: ItemId, n: number): 
   if (weightOf(pr.storage) + n * WEIGHT[item] > pr.storageCap) return no('Ton coffre est plein.');
   addItem(p.inventory, item, -n);
   addItem(pr.storage, item, n);
-  return { ok: true, message: `Tu ranges ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} dans ${pr.name}.`, minutes: 5 };
+  return { ok: true, message: `Tu ranges ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} dans ${leLieu(pr.name)}.`, minutes: 5 };
 }
 
 export function withdraw(state: GameState, id: string, item: ItemId, n: number): ActionResult {
@@ -106,7 +107,7 @@ export function withdraw(state: GameState, id: string, item: ItemId, n: number):
   if (weightOf(p.inventory) + n * WEIGHT[item] > carryCapacity(p)) return no('Tu ne peux pas porter davantage.');
   addItem(pr.storage, item, -n);
   addItem(p.inventory, item, n);
-  return { ok: true, message: `Tu prends ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} dans ${pr.name}.`, minutes: 5 };
+  return { ok: true, message: `Tu prends ${n} ${n > 1 ? ITEMS[item].plural : ITEMS[item].name} dans ${leLieu(pr.name)}.`, minutes: 5 };
 }
 
 /** Chaque lundi : les locataires paient, ou sont expulsés et leur coffre saisi. */
@@ -117,7 +118,7 @@ export function collectRents(state: GameState): void {
     const t = state.characters[pr.tenantId];
     if (t.alive && transferMoney(state, P.c(t.id), landlordParty(state, pr), pr.weeklyRent)) {
       pr.rentDueDay = (pr.rentDueDay ?? day) + 7;
-      if (t.isPlayer) logEvent(state, { type: 'rent', actorId: t.id, importance: 1, text: `Tu paies ${pr.weeklyRent} d de loyer pour ${pr.name}.` });
+      if (t.isPlayer) logEvent(state, { type: 'rent', actorId: t.id, importance: 1, text: `Tu paies ${pr.weeklyRent} d de loyer pour ${leLieu(pr.name)}.` });
       continue;
     }
     // Expulsion : le contenu du coffre revient au bailleur pour solde de tout compte

@@ -15,6 +15,7 @@ import { modifyRelation, getRelation } from './social';
 import { toDate } from './time';
 import type { Caravan, Character, GameState, GrainConvoy, Organization, Road } from './types';
 import { addItem, businessesIn, charactersAt, de, fullName, hasTrait, qty, residents, roadPath, settlementIdOf } from './util';
+import { accord, deLieu, leLieu } from './grammaire';
 
 /** Membres libres d'une bande (ni en prison, ni en voyage, en état de se battre). */
 export function freeMembers(state: GameState, g: Organization): Character[] {
@@ -87,10 +88,10 @@ export function caravanAmbushes(state: GameState): void {
       const cash = Math.floor(m.money / 2);
       if (cash > 0) transferMoney(state, P.c(m.id), P.o(gang.id), cash);
       gang.heat += 20;
-      text = `Des brigands attaquent ${whose} sur ${state.locations[road.locationId].name} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
+      text = `Des brigands attaquent ${whose} sur ${leLieu(state.locations[road.locationId].name)} et emportent ${[...loot, cash ? `${cash} d` : ''].filter(Boolean).join(', ') || 'presque rien'}.`;
     } else {
       gang.heat += 10;
-      text = `${whose[0].toUpperCase()}${whose.slice(1).replace(/,$/, '')} repousse des brigands sur ${state.locations[road.locationId].name}.`;
+      text = `${whose[0].toUpperCase()}${whose.slice(1).replace(/,$/, '')} repousse des brigands sur ${leLieu(state.locations[road.locationId].name)}.`;
     }
     if (cv.ownerId && state.characters[cv.ownerId]?.alive) logEvent(state, { type: 'ambush', targetId: cv.ownerId, locationId: road.locationId, importance: 3, text: `Nouvelles de la route : ${text}` });
     const ev = logEvent(state, {
@@ -170,12 +171,12 @@ export function grainConvoyAmbushes(state: GameState): void {
         if (n > 0) { addItem(cv.cargo, it, -n); addItem(gang.stash, it, n); loot.push(n > 1 ? `${n} ${ITEMS[it].plural}` : ITEMS[it].one); }
       }
       gang.heat += 20;
-      text = `Des brigands pillent le convoi de grain parti de ${origin.name} pour ${dest.name}${escort} sur ${state.locations[road.locationId].name} : ils emportent ${loot.join(', ') || 'presque rien'}.`;
+      text = `Des brigands pillent le convoi de grain parti de ${origin.name} pour ${dest.name}${escort} sur ${leLieu(state.locations[road.locationId].name)} : ils emportent ${loot.join(', ') || 'presque rien'}.`;
       // un convoi d'urgence pillé ne bloque pas le suivant : la localité affamée peut en refaire partir un
       if (cv.urgent) dest.convoyDay = undefined;
     } else {
       gang.heat += 10;
-      text = `Le convoi de grain parti de ${origin.name} pour ${dest.name}${escort} repousse des brigands sur ${state.locations[road.locationId].name}.`;
+      text = `Le convoi de grain parti de ${origin.name} pour ${dest.name}${escort} repousse des brigands sur ${leLieu(state.locations[road.locationId].name)}.`;
     }
     logEvent(state, {
       type: 'ambush', locationId: road.locationId, importance: cv.urgent ? 3 : 2,
@@ -229,7 +230,7 @@ function recruit(state: GameState, g: Organization): void {
   joinOrg(state, g, c, 'membre');
   // un secret : seuls les membres le savent
   logEvent(state, { type: 'recruit', actorId: c.id, targetId: g.leaderId ?? undefined, importance: 2,
-    text: `${fullName(c)} rejoint en secret ${g.name}.`, witnesses: g.members.slice() });
+    text: `${fullName(c)} rejoint en secret ${leLieu(g.name)}.`, witnesses: g.members.slice() });
 }
 
 /** Rançonner un commerce : payer, ou subir un saccage. Le chef se montre en personne. */
@@ -247,7 +248,7 @@ function racket(state: GameState, g: Organization, leader: Character): void {
     transferMoney(state, P.b(b.id), P.o(g.id), demand);
     modifyRelation(state, owner.id, leader.id, -10, -15);
     logEvent(state, { type: 'racket', actorId: leader.id, targetId: owner.id, businessId: b.id, importance: 2,
-      text: `${fullName(leader)} exige ${demand} d ${de(fullName(owner))} pour « protéger » ${b.name} ; ${owner.firstName} paie, la peur au ventre.`,
+      text: `${fullName(leader)} exige ${demand} d ${de(fullName(owner))} pour « protéger » ${leLieu(b.name)} ; ${owner.firstName} paie, la peur au ventre.`,
       witnesses: [owner.id, leader.id] });
     return;
   }
@@ -257,7 +258,7 @@ function racket(state: GameState, g: Organization, leader: Character): void {
   if (it && n) { addItem(b.stock, it, -n); addItem(state.ledger.consumed, it, n); }
   g.heat += 15;
   logEvent(state, { type: 'vandalism', targetId: owner.id, businessId: b.id, locationId: b.locationId, importance: 2,
-    text: `${fullName(owner)} a refusé de payer ${fullName(leader)} : la nuit suivante, ${b.name} est saccagé${it ? ` (${n} ${ITEMS[it].plural} détruits)` : ''}.`,
+    text: `${fullName(owner)} a refusé de payer ${fullName(leader)} : la nuit suivante, ${leLieu(b.name)} est saccagé${accord(b.name)}${it ? ` (${n} ${ITEMS[it].plural} détruits)` : ''}.`,
     witnesses: [owner.id], data: { gang: g.id } });
   modifyRelation(state, owner.id, leader.id, -25, -40);
   addWanted(state, leader.id, g.seatId, 'racket et saccage', 50);
@@ -293,6 +294,6 @@ export function playerGangShare(state: GameState, g: Organization): number {
   if (!p?.alive || !g.members.includes(p.id) || isJailed(state, p)) return 0;
   const share = Math.floor(g.treasury / (2 * Math.max(2, g.members.length))) * (g.leaderId === p.id ? 2 : 1); // le chef : double part
   if (share <= 0 || !transferMoney(state, P.o(g.id), P.c(p.id), share)) return 0;
-  logEvent(state, { type: 'dividend', actorId: p.id, importance: 2, text: `Ta part du butin de ${g.name} : ${share} d.`, witnesses: [p.id] });
+  logEvent(state, { type: 'dividend', actorId: p.id, importance: 2, text: `Ta part du butin ${deLieu(g.name)} : ${share} d.`, witnesses: [p.id] });
   return share;
 }

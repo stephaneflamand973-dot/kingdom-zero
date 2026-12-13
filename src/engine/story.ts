@@ -14,6 +14,7 @@ import { hasAccess } from './property';
 import { modifyRelation } from './social';
 import type { ActionResult, Character, GameState, Organization, PlayerStory } from './types';
 import { businessesIn, fullName, residents, settlementIdOf } from './util';
+import { deLieu } from './grammaire';
 
 /** Jours au moins entre deux chapitres. */
 export const STORY_MIN_DAYS_BETWEEN = 2;
@@ -203,7 +204,7 @@ export function chooseStory(state: GameState, optionId: string): ActionResult {
       const market = businessesIn(state, here).find(b => b.kind === 'market')!;
       transferMoney(state, P.b(market.id), P.c(p.id), STORY_MEDALLION_PRICE);
       s.flags.push('sold');
-      msg = `Le marchand de ${market.name} t'en donne ${STORY_MEDALLION_PRICE} d sans poser de question. Le médaillon est parti ; son histoire, peut-être pas.`;
+      msg = `Le marchand ${deLieu(market.name)} t'en donne ${STORY_MEDALLION_PRICE} d sans poser de question. Le médaillon est parti ; son histoire, peut-être pas.`;
       break;
     }
     case '1:meet': {

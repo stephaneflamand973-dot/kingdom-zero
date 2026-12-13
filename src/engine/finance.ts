@@ -9,6 +9,7 @@ import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { Business, Character, GameState, Inventory, ItemId, Loan } from './types';
 import { allBusinesses, charactersAt, fullName, hasTrait, newId, npcs, qty, de } from './util';
+import { aLieu, leLieu } from './grammaire';
 
 export const MAX_DEBT = 220;
 
@@ -322,7 +323,7 @@ export function defaultLoan(state: GameState, loan: Loan, why: string): void {
       }
       if (taken.length) logEvent(state, {
         type: 'seizure', actorId: lender.id, targetId: borrower.id, businessId: b.id, locationId: b.locationId, importance: 2,
-        text: `${fullName(lender)} saisit à ${b.name} ${taken.join(', ')} pour couvrir la dette ${de(fullName(borrower))}.`,
+        text: `${fullName(lender)} saisit ${aLieu(b.name)} ${taken.join(', ')} pour couvrir la dette ${de(fullName(borrower))}.`,
         witnesses: [lender.id, borrower.id, ...b.employees], causeIds: [ev.id],
       });
       if (loan.remaining <= 0) break;
@@ -334,7 +335,7 @@ export function defaultLoan(state: GameState, loan: Loan, why: string): void {
     transferBusiness(state, biz, lender, borrower);
     logEvent(state, {
       type: 'seizure', actorId: lender.id, targetId: borrower.id, businessId: biz.id, locationId: biz.locationId, importance: 3,
-      text: `${fullName(lender)} saisit ${biz.name} pour couvrir la dette ${de(fullName(borrower))}.`,
+      text: `${fullName(lender)} saisit ${leLieu(biz.name)} pour couvrir la dette ${de(fullName(borrower))}.`,
       witnesses: [...new Set([lender.id, borrower.id, ...biz.employees, ...charactersAt(state, biz.locationId).map(c => c.id)])],
       causeIds: [ev.id],
     });
@@ -408,7 +409,7 @@ export function npcBorrowing(state: GameState): void {
       for (const l of lenders) {
         const t = loanTerms(state, l, owner, amount);
         if (!t.ok) continue;
-        if (createLoan(state, l, owner, t, `pour renflouer ${b.name}`)) {
+        if (createLoan(state, l, owner, t, `pour renflouer ${leLieu(b.name)}`)) {
           transferMoney(state, P.c(owner.id), P.b(b.id), Math.min(owner.money, t.amount));
         }
         break;

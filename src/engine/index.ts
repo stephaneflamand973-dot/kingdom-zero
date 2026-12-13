@@ -42,3 +42,4 @@ export * from './charter';
 export * from './escort';
 export * from './story';
 export * from './affaires';
+export * from './grammaire';

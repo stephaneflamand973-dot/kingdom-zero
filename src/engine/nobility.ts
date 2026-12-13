@@ -18,6 +18,7 @@ import { modifyRelation } from './social';
 import { toDate } from './time';
 import type { Character, GameState, Organization, Settlement, War } from './types';
 import { aliveCharacters, businessesIn, fullName, hasTrait, hasWork, manorOf, newId, residents, roadPath, settlementIdOf } from './util';
+import { accord, aLieu, deLieu, leLieu, LeLieu } from './grammaire';
 
 export function landsOf(state: GameState, house: Organization): Settlement[] {
   return state.settlementOrder.map(id => state.settlements[id]).filter(s => s.lordHouseId === house.id);
@@ -66,7 +67,7 @@ export function weeklyGovernance(state: GameState): void {
       const t = Math.floor(Math.max(0, manor.treasury - 300) * 0.3);
       if (t > 0) {
         transferMoney(state, P.b(manor.id), P.o(house.id), t);
-        logEvent(state, { type: 'tribute', businessId: manor.id, importance: 1, text: `${manor.name} verse ${t} d de tribut à ${house.name}.` });
+        logEvent(state, { type: 'tribute', businessId: manor.id, importance: 1, text: `${LeLieu(manor.name)} verse ${t} d de tribut ${aLieu(house.name)}.` });
       }
     }
     // 1 bis. Train de vie : le seigneur et sa famille vivent sur le trésor de la maison
@@ -100,7 +101,7 @@ export function weeklyGovernance(state: GameState): void {
       if (!transferMoney(state, P.o(house.id), P.c(id), SOLDIER_PAY)) {
         leaveOrg(state, house, s);
         if (s.profession === 'soldat') s.profession = 'sans_emploi';
-        logEvent(state, { type: 'title', actorId: s.id, importance: 2, text: `${fullName(s)} déserte ${house.name}, faute de solde.`, witnesses: [s.id, lord.id] });
+        logEvent(state, { type: 'title', actorId: s.id, importance: 2, text: `${fullName(s)} déserte ${leLieu(house.name)}, faute de solde.`, witnesses: [s.id, lord.id] });
       }
     }
     // 3. Recrutement selon la menace (brigands connus, guerre) et les moyens
@@ -119,7 +120,7 @@ export function weeklyGovernance(state: GameState): void {
         joinOrg(state, house, recruit, 'soldat');
         recruit.profession = 'soldat';
         recruit.goal = { kind: 'servir' };
-        logEvent(state, { type: 'title', actorId: recruit.id, importance: 2, text: `${fullName(recruit)} s'engage comme soldat de ${house.name} (${SOLDIER_PAY} d la semaine).`, witnesses: [recruit.id, lord.id] });
+        logEvent(state, { type: 'title', actorId: recruit.id, importance: 2, text: `${fullName(recruit)} s'engage comme soldat ${deLieu(house.name)} (${SOLDIER_PAY} d la semaine).`, witnesses: [recruit.id, lord.id] });
       }
     }
     // 4. Patrouilles sur les routes où l'on sait que des brigands frappent
@@ -185,7 +186,7 @@ function uprising(state: GameState, st: Settlement, ruler: Organization): void {
   const war: War = { id: newId(state, 'w'), attackerId: claimant.id, defenderId: ruler.id, targetSettlementId: st.id, startDay: day, victories: { attacker: 0, defender: 0 }, battles: 0, status: 'active' };
   state.wars.push(war);
   logEvent(state, { type: 'war', actorId: claimLord.id, locationId: st.squareId, importance: 3,
-    text: `${st.revoltUntilDay !== undefined && st.revoltUntilDay >= day ? 'Profitant de la révolte, ' : ''}${fullName(claimLord)} revient revendiquer ${st.name}${volunteers.length ? ` avec ${volunteers.length} volontaire${volunteers.length > 1 ? 's' : ''} du pays` : ''} : c'est la guerre contre ${ruler.name}.`,
+    text: `${st.revoltUntilDay !== undefined && st.revoltUntilDay >= day ? 'Profitant de la révolte, ' : ''}${fullName(claimLord)} revient revendiquer ${st.name}${volunteers.length ? ` avec ${volunteers.length} volontaire${volunteers.length > 1 ? 's' : ''} du pays` : ''} : c'est la guerre contre ${leLieu(ruler.name)}.`,
     witnesses: aliveCharacters(state).map(c => c.id) });
 }
 const getRelationAff = (c: Character, id: string) => c.relations[id]?.affinity ?? 0;
@@ -245,7 +246,7 @@ function diplomacy(state: GameState): void {
       const war: War = { id: newId(state, 'w'), attackerId: att.id, defenderId: def.id, targetSettlementId: target.id, startDay: toDate(state.time).day, victories: { attacker: 0, defender: 0 }, battles: 0, status: 'active' };
       state.wars.push(war);
       logEvent(state, { type: 'war', actorId: lord.id, locationId: target.squareId, importance: 3,
-        text: `${fullName(lord)} déclare la guerre à ${def.name} et revendique ${target.name}.`, witnesses: aliveCharacters(state).map(c => c.id) });
+        text: `${fullName(lord)} déclare la guerre ${aLieu(def.name)} et revendique ${target.name}.`, witnesses: aliveCharacters(state).map(c => c.id) });
       break;
     }
   }
@@ -286,7 +287,7 @@ function warWeek(state: GameState): void {
   if (winner === 'a') war.victories.attacker += 1;
   if (winner === 'b') war.victories.defender += 1;
   logEvent(state, { type: 'battle', locationId: target.squareId, importance: 3,
-    text: `Bataille devant ${target.name} : ${A.length} soldats de ${att.name} contre ${D.length} de ${def.name}. ${winner === 'a' ? `${att.name} l'emporte` : winner === 'b' ? `${def.name} tient bon` : 'Aucun vainqueur'}${dead.length ? ` ; ${dead.length} mort${dead.length > 1 ? 's' : ''}` : ''}.`,
+    text: `Bataille devant ${target.name} : ${A.length} soldats ${deLieu(att.name)} contre ${D.length} ${deLieu(def.name)}. ${winner === 'a' ? `${LeLieu(att.name)} l'emporte` : winner === 'b' ? `${LeLieu(def.name)} tient bon` : 'Aucun vainqueur'}${dead.length ? ` ; ${dead.length} mort${dead.length > 1 ? 's' : ''}` : ''}.`,
     witnesses: residents(state, target.id).map(c => c.id).concat(A.map(c => c.id), D.map(c => c.id)) });
   for (const id of dead) killCharacter(state, state.characters[id], 'au combat');
   afterBattle(state, att.id, winner === 'a');
@@ -294,7 +295,7 @@ function warWeek(state: GameState): void {
   // Issue
   if (war.victories.attacker >= 2) {
     war.status = 'ended';
-    war.outcome = `${att.name} s'empare de ${target.name}`;
+    war.outcome = `${LeLieu(att.name)} s'empare de ${target.name}`;
     war.endDay = toDate(state.time).day;
     def.claimId = target.id; // la maison dépossédée revendiquera sa terre
     if (att.claimId === target.id) att.claimId = undefined;
@@ -303,16 +304,16 @@ function warWeek(state: GameState): void {
     const lord = att.leaderId ? state.characters[att.leaderId] : undefined;
     for (const c of residents(state, target.id)) if (lord) modifyRelation(state, c.id, lord.id, -10, -15);
     logEvent(state, { type: 'conquest', locationId: target.squareId, importance: 3,
-      text: `${target.name} passe sous la domination de ${att.name}. Le tribut ira désormais à ${lord ? fullName(lord) : att.name}.`, witnesses: aliveCharacters(state).map(c => c.id) });
+      text: `${target.name} passe sous la domination ${deLieu(att.name)}. Le tribut ira désormais ${lord ? `à ${fullName(lord)}` : aLieu(att.name)}.`, witnesses: aliveCharacters(state).map(c => c.id) });
   } else if (war.victories.defender >= 2 || war.battles >= 6 || att.treasury < 20) {
     war.status = 'ended';
     war.endDay = toDate(state.time).day;
     const indemnity = Math.floor(att.treasury * 0.25);
     if (indemnity > 0) transferMoney(state, P.o(att.id), P.o(def.id), indemnity);
-    war.outcome = indemnity > 0 ? `paix ; ${att.name} verse ${indemnity} d` : `paix ; ${att.name} est repoussée`;
+    war.outcome = indemnity > 0 ? `paix ; ${leLieu(att.name)} verse ${indemnity} d` : `paix ; ${leLieu(att.name)} est repoussé${accord(att.name)}`;
     setRelation(att, def, -30);
     logEvent(state, { type: 'peace', locationId: target.squareId, importance: 3,
-      text: `Paix entre ${att.name} et ${def.name} : ${target.name} reste à ${def.name}${indemnity ? `, ${att.name} paie ${indemnity} d d'indemnité` : ''}.`, witnesses: aliveCharacters(state).map(c => c.id) });
+      text: `Paix entre ${leLieu(att.name)} et ${leLieu(def.name)} : ${target.name} reste ${aLieu(def.name)}${indemnity ? `, ${leLieu(att.name)} paie ${indemnity} d d'indemnité` : ''}.`, witnesses: aliveCharacters(state).map(c => c.id) });
   }
 }
 
@@ -331,7 +332,7 @@ export function monthlyIntrigues(state: GameState): void {
     if (!gang || fee < 25 || !chance(state, 0.35)) continue;
     transferMoney(state, P.c(heir.id), P.o(gang.id), fee);
     const plot = logEvent(state, { type: 'plot', actorId: heir.id, targetId: lord.id, importance: 3,
-      text: `${fullName(heir)} paie ${fee} d à ${gang.name} pour faire assassiner ${fullName(lord)}.`,
+      text: `${fullName(heir)} paie ${fee} d ${aLieu(gang.name)} pour faire assassiner ${fullName(lord)}.`,
       witnesses: [heir.id, ...(gang.leaderId ? [gang.leaderId] : [])] });
     // La nuit même : les assassins contre le seigneur et ses gardes présents
     const assassins = freeMembers(state, gang).slice(0, 2);
@@ -374,7 +375,7 @@ function guildWeek(state: GameState): void {
       const aid = Math.min(80, Math.floor(g.treasury / 2));
       transferMoney(state, P.o(g.id), P.b(biz.id), aid);
       logEvent(state, { type: 'help', actorId: g.leaderId ?? undefined, targetId: id, businessId: biz.id, importance: 2,
-        text: `${g.name} renfloue ${biz.name} de ${aid} d pour secourir ${fullName(c)}.`, witnesses: g.members.slice() });
+        text: `${LeLieu(g.name)} renfloue ${leLieu(biz.name)} de ${aid} d pour secourir ${fullName(c)}.`, witnesses: g.members.slice() });
     }
   }
 }

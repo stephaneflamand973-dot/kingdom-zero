@@ -14,6 +14,7 @@ import type { Business, Caravan, Character, GameState, Inventory, ItemId } from 
 import { isJailed } from './orgs';
 import { toDate, WEEKDAYS } from './time';
 import { addItem, businessesIn, de, fullName, inventoryText, newId, npcs, qty, residents, roadPath, settlementIdOf } from './util';
+import { aLieu } from './grammaire';
 
 export function weightOf(inv: Inventory): number {
   let w = 0;
@@ -425,7 +426,7 @@ export function processCaravans(state: GameState): void {
     if (cv.returning) {
       // retour au pays : la marchandise rejoint la halle
       for (const it of ITEM_IDS) if (qty(cv.cargo, it)) { addItem(market.stock, it, qty(cv.cargo, it)); delete cv.cargo[it]; }
-      logEvent(state, { type: 'caravan', actorId: m.id, locationId: dest.squareId, importance: 1, text: `${fullName(m)} rentre à ${dest.name} et décharge sa caravane à ${market.name}.` });
+      logEvent(state, { type: 'caravan', actorId: m.id, locationId: dest.squareId, importance: 1, text: `${fullName(m)} rentre à ${dest.name} et décharge sa caravane ${aLieu(market.name)}.` });
       continue;
     }
     const revenue = sellCargo(state, cv, cv.to, P.b(market.id), market.id);
@@ -497,7 +498,7 @@ function charterArrives(state: GameState, cv: Caravan): void {
     addItem(b.stock, o.item, n);
     const note = settleDelivery(state, o, owner, n);
     contracted += n * o.unitPrice; // payé comptant ou reconnu en dette
-    notes.push(`${n} ${n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name} livrés à ${b.name} (${note}${(o.status as string) === 'done' ? ', commande honorée' : `, reste ${o.qty - o.delivered}`})`);
+    notes.push(`${n} ${n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name} livrés ${aLieu(b.name)} (${note}${(o.status as string) === 'done' ? ', commande honorée' : `, reste ${o.qty - o.delivered}`})`);
   }
   const revenue = contracted + (owner.alive ? sellCargo(state, cv, cv.to, P.c(owner.id)) : 0); // créances comprises
   const profit = revenue - cv.cost;

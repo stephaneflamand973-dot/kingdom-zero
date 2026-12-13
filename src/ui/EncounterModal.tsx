@@ -3,6 +3,7 @@ import { alliesAtHand, banditNickname, BOUT_LOSS, encounterAction, fighterOf, fu
 import { Crest } from './icons';
 import type { Game } from './useGame';
 import { useModal } from './a11y';
+import { leLieu } from '../engine';
 
 type Choice = { c: EncounterChoice; label: string; hint: string; danger?: boolean };
 // postures d'escrime (phase 12)
@@ -50,7 +51,7 @@ export function EncounterModal({ game }: { game: Game }) {
     <div className="modal-back">
       <div ref={ref} className="modal encounter" role="alertdialog" aria-modal="true" aria-label={e.kind === 'bandits' ? 'Embuscade' : e.kind === 'duel' ? 'Assaut de tournoi' : 'Arrestation'}>
         <h2>{TITLE[e.kind]}</h2>
-        <p className="muted small">{e.kind === 'bandits' ? `Sur ${state.locations[e.roadId ?? p.locationId].name} · ils réclament ${e.demand} d · tu as ${p.money} d`
+        <p className="muted small">{e.kind === 'bandits' ? `Sur ${leLieu(state.locations[e.roadId ?? p.locationId].name)} · ils réclament ${e.demand} d · tu as ${p.money} d`
           : e.kind === 'duel' ? duelLine(e, p.id, Math.round(p.health))
           : `Prime sur ta tête : ${state.wanted.find(w => w.characterId === p.id)?.bounty ?? 0} d`}</p>
         <div className="fighters">

@@ -18,6 +18,7 @@ import { toDate } from './time';
 import type { ActionResult, Character, GameState, ItemId, Quest, QuestKind } from './types';
 import { fullName, npcs, qty, settlementIdOf } from './util';
 import { activeContract } from './contracts';
+import { aLieu, LeLieu } from './grammaire';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -128,7 +129,7 @@ export function dailyQuests(state: GameState): void {
       const reward = Math.round(count * ITEMS[item].base * 1.6);
       if (n.money < reward && b.treasury < reward) continue;
       candidates.push({ kind: 'livraison', make: () => !!newQuest(state, { kind: 'livraison', giverId: n.id, businessId: b.id, item, count, reward, deadlineDay: day + 6,
-        text: `${b.name} manque de ${ITEMS[item].plural}. ${n.firstName} paiera ${reward} d pour ${count} ${count > 1 ? ITEMS[item].plural : ITEMS[item].name} livrés sous six jours.` }) });
+        text: `${LeLieu(b.name)} manque de ${ITEMS[item].plural}. ${n.firstName} paiera ${reward} d pour ${count} ${count > 1 ? ITEMS[item].plural : ITEMS[item].name} livrés sous six jours.` }) });
     }
     // 2. Réconciliation : une brouille que le PNJ regrette
     const enemy = Object.entries(n.relations).find(([id, rel]) => rel.affinity <= -25 && rel.affinity > -70 && state.characters[id]?.alive && !state.characters[id].isPlayer && id !== p.id);
@@ -207,8 +208,8 @@ export function questActionsWith(state: GameState, npcId: string): { quest: Ques
     if (q.kind === 'livraison' && q.giverId === npcId) {
       const have = qty(p.inventory, q.item!);
       const b = state.businesses[q.businessId!];
-      out.push({ quest: q, label: `Livrer ${q.count} ${ITEMS[q.item!].plural} à ${b.name}`, ready: have >= q.count! && p.locationId === b.locationId,
-        why: have < q.count! ? `Il t’en faut ${q.count} (tu en as ${have}).` : p.locationId !== b.locationId ? `Livraison à ${state.locations[b.locationId].name}.` : undefined });
+      out.push({ quest: q, label: `Livrer ${q.count} ${ITEMS[q.item!].plural} ${aLieu(b.name)}`, ready: have >= q.count! && p.locationId === b.locationId,
+        why: have < q.count! ? `Il t’en faut ${q.count} (tu en as ${have}).` : p.locationId !== b.locationId ? `Livraison ${aLieu(state.locations[b.locationId].name)}.` : undefined });
     }
     if (q.kind === 'reconciliation' && q.targetId === npcId) out.push({ quest: q, label: `Porter les paroles de paix de ${state.characters[q.giverId].firstName}`, ready: true });
     if (q.kind === 'humiliation' && q.targetId === npcId) out.push({ quest: q, label: 'Humilier en public (insulte devant témoins)', ready: true });
@@ -237,7 +238,7 @@ export function completeQuest(state: GameState, questId: string): ActionResult {
   switch (q.kind) {
     case 'livraison': {
       const b = state.businesses[q.businessId!];
-      if (p.locationId !== b.locationId) return no(`La livraison se fait à ${b.name}.`);
+      if (p.locationId !== b.locationId) return no(`La livraison se fait ${aLieu(b.name)}.`);
       if (qty(p.inventory, q.item!) < q.count!) return no(`Il te faut ${q.count} ${ITEMS[q.item!].plural}.`);
       transferItem(state, P.c(p.id), P.b(b.id), q.item!, q.count!);
       break;

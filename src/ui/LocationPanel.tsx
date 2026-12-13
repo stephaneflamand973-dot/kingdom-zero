@@ -15,6 +15,7 @@ import { Sellswords } from './Sellswords';
 import { DeparturesBoard } from './Departures';
 import { ACTIVITY_COLOR } from './VillageMap';
 import type { Game } from './useGame';
+import { aLieu, leLieu } from '../engine';
 
 export function LocationPanel({ game, onTalk }: { game: Game; onTalk: (id: string) => void }) {
   const { state } = game;
@@ -143,13 +144,13 @@ function BusinessCard({ game, b }: { game: Game; b: Business }) {
                       const k = Math.min(forOrder ? owed - mine : 5, qty(b.stock, i), bp > 0 ? Math.floor(p.money / bp) : 0);
                       if (k < 2) return null;
                       return <button className="btn sm" disabled={!open || !!refusal || !!state.gameOver} title={forOrder ? `Ta commande en demande encore ${owed - mine}` : `Acheter ${k} d'un coup`}
-                        onClick={() => act(s => repeatTrade(s, k, () => buy(s, b.id, i, 1), (n, d) => `Tu achètes ${n} ${ITEMS[i].plural} à ${b.name} pour ${-d} d${forOrder ? ', pour ta commande' : ''}.`))}>{forOrder ? `Acheter ${k}` : `×${k}`}</button>;
+                        onClick={() => act(s => repeatTrade(s, k, () => buy(s, b.id, i, 1), (n, d) => `Tu achètes ${n} ${ITEMS[i].plural} ${aLieu(b.name)} pour ${-d} d${forOrder ? ', pour ta commande' : ''}.`))}>{forOrder ? `Acheter ${k}` : `×${k}`}</button>;
                     })()}
                     {ord && mine > 0 && <button className="btn sm" disabled={!!state.gameOver} title={`Ta commande : ${ord.qty - ord.delivered} à livrer ici, à ${ord.unitPrice} d pièce`}
                       onClick={() => act(s => deliver(s, ord.id))}>Livrer {Math.min(mine, ord.qty - ord.delivered)} × {ord.unitPrice} d</button>}
                     {canSell && !(ord && mine > 0) && <button className="btn sm ghost" disabled={!open || !!refusal || sellBlocked || !!state.gameOver} onClick={() => act(s => sell(s, b.id, i, 1))} title={mine ? `Tu en as ${mine}` : "Tu n'en as pas"}>Vendre</button>}
                     {canSell && !sellBlocked && mine >= 2 && !ord && <button className="btn sm ghost" disabled={!open || !!refusal || !!state.gameOver} title={`Vendre tes ${mine} ${ITEMS[i].plural}, tant que l'échoppe peut payer`}
-                      onClick={() => act(s => repeatTrade(s, mine, () => sell(s, b.id, i, 1), (n, d) => `Tu vends ${n} ${ITEMS[i].plural} à ${b.name} pour ${d} d.`))}>Tout ({mine})</button>}
+                      onClick={() => act(s => repeatTrade(s, mine, () => sell(s, b.id, i, 1), (n, d) => `Tu vends ${n} ${ITEMS[i].plural} ${aLieu(b.name)} pour ${d} d.`))}>Tout ({mine})</button>}
                   </td>
                 </tr>
               );
@@ -251,7 +252,7 @@ function NoticeBoard({ game }: { game: Game }) {
         {orders.map(o => (
           <li key={o.id}>
             <span className="ico">{ITEM_ICON[o.item]}</span>
-            <div><b>{o.qty} {ITEMS[o.item].plural}</b> pour {state.businesses[o.businessId].name}<div className="muted small">{o.unitPrice} d pièce · 3 jours pour livrer</div></div>
+            <div><b>{o.qty} {ITEMS[o.item].plural}</b> pour {leLieu(state.businesses[o.businessId].name)}<div className="muted small">{o.unitPrice} d pièce · 3 jours pour livrer</div></div>
             <button className="btn sm" disabled={!!state.gameOver || full} onClick={() => act(s => takeOrder(s, o.id))}>Accepter</button>
           </li>
         ))}
@@ -271,7 +272,7 @@ function NoticeBoard({ game }: { game: Game }) {
             return (
               <li key={o.id}>
                 <span className="ico">{ITEM_ICON[o.item]}</span>
-                <div><b>{o.qty} {ITEMS[o.item].plural}</b> pour {b.name}, à {state.settlements[there].name}
+                <div><b>{o.qty} {ITEMS[o.item].plural}</b> pour {leLieu(b.name)}, à {state.settlements[there].name}
                   <div className="muted small">{o.unitPrice} d pièce{local !== undefined ? ` (ici ${local} d${cheapest ? `, ${cheapest.name}` : ''})` : ' (introuvable ici)'}{local !== undefined && <span className={avail < o.qty ? 'ko' : undefined}>{avail < o.qty ? ` · seulement ${avail} en vente ici` : ` · ${avail} en vente ici`}</span>} · {orderDelay(state, o, here)} jours pour livrer · {roadPath(state, here, there)!.hours} h de route</div></div>
                 <button className="btn sm" disabled={!!state.gameOver || full} onClick={() => act(s => takeOrder(s, o.id))}>Accepter</button>
               </li>

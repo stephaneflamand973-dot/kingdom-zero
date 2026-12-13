@@ -14,6 +14,7 @@ import { initialAmbition } from './society';
 import { DAYS_PER_YEAR, toDate } from './time';
 import type { AttrId, Character, GameState, ItemId, SkillId, TraitId } from './types';
 import { aliveCharacters, businessesIn, clamp, fullName, hasTrait, newId, npcs, qty, residents, settlementIdOf, de } from './util';
+import { deLieu, leLieu } from './grammaire';
 
 export const ADULT_AGE = 14;
 export const PREGNANCY_DAYS = 70;
@@ -129,7 +130,7 @@ export function wed(state: GameState, a: Character, b: Character): void {
     for (const pr of state.properties) {
       if (pr.tenantId !== mover.id || Object.values(pr.storage).some(v => (v ?? 0) > 0)) continue;
       pr.tenantId = undefined; pr.rentDueDay = undefined;
-      logEvent(state, { type: 'rent', actorId: mover.id, importance: 1, text: `${fullName(mover)} rend ${pr.name} pour s'installer au foyer ${de(fullName(host))}.` });
+      logEvent(state, { type: 'rent', actorId: mover.id, importance: 1, text: `${fullName(mover)} rend ${leLieu(pr.name)} pour s'installer au foyer ${de(fullName(host))}.` });
     }
   }
   const sid = settlementIdOf(state, host.homeId);
@@ -147,7 +148,7 @@ export function wed(state: GameState, a: Character, b: Character): void {
   if (ha && hb && ha.id !== hb.id) {
     const v = Math.min(100, (ha.relations[hb.id] ?? 0) + 35);
     ha.relations[hb.id] = v; hb.relations[ha.id] = v;
-    logEvent(state, { type: 'diplomacy', importance: 3, text: `Ce mariage scelle une alliance entre ${ha.name} et ${hb.name}.`, witnesses: aliveCharacters(state).map(c => c.id) });
+    logEvent(state, { type: 'diplomacy', importance: 3, text: `Ce mariage scelle une alliance entre ${leLieu(ha.name)} et ${leLieu(hb.name)}.`, witnesses: aliveCharacters(state).map(c => c.id) });
   }
 }
 
@@ -233,7 +234,7 @@ export function ensureHeirs(state: GameState): void {
     if (!heir) continue;
     if (!h.members.includes(heir.id)) h.members.push(heir.id);
     h.roles[heir.id] = 'heritier';
-    logEvent(state, { type: 'succession', actorId: heir.id, importance: 2, text: `${fullName(heir)} devient l'héritier${heir.sex === 'F' ? 'e' : ''} de ${h.name}.`, witnesses: h.members.slice() });
+    logEvent(state, { type: 'succession', actorId: heir.id, importance: 2, text: `${fullName(heir)} devient l'héritier${heir.sex === 'F' ? 'e' : ''} ${deLieu(h.name)}.`, witnesses: h.members.slice() });
   }
 }
 

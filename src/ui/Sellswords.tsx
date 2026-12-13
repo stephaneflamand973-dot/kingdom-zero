@@ -2,6 +2,7 @@
 import { hireSellsword, moveTo, MERC_BOUNTY, RETINUE_PAY, retinue, retinueCap, sellswordInn, sellswordsAt, settlementIdOf } from '../engine';
 import type { Game } from './useGame';
 
+import { aLieu } from '../engine';
 export function Sellswords({ game, card }: { game: Game; card?: boolean }) {
   const { state, act } = game;
   const p = state.characters[state.playerId];
@@ -14,7 +15,7 @@ export function Sellswords({ game, card }: { game: Game; card?: boolean }) {
   const over = !!state.gameOver;
   const body = (<>
     {offers.length === 0
-      ? <p className="muted small">Aucun mercenaire de passage à {inn.name} cette semaine : il en passe d’autres chaque lundi.</p>
+      ? <p className="muted small">Aucun mercenaire de passage {aLieu(inn.name)} cette semaine : il en passe d’autres chaque lundi.</p>
       : <ul className="rel-list">
           {offers.map(o => (
             <li key={o.key}><div className="rel-row-head"><b>{o.firstName} {o.lastName}</b><span className="muted small">{o.age} ans · combat {o.combat} · force {o.force}</span>
@@ -29,9 +30,9 @@ export function Sellswords({ game, card }: { game: Game; card?: boolean }) {
   </>);
   if (card) return (
     <div className="biz">
-      <div className="biz-head"><div><div className="biz-name">Mercenaires de passage</div><div className="biz-meta">Logés à {inn.name}</div></div></div>
+      <div className="biz-head"><div><div className="biz-name">Mercenaires de passage</div><div className="biz-meta">Logés {aLieu(inn.name)}</div></div></div>
       {body}
     </div>
   );
-  return (<><p className="small">Mercenaires de passage, à {inn.name} :</p>{body}</>);
+  return (<><p className="small">Mercenaires de passage, {aLieu(inn.name)} :</p>{body}</>);
 }

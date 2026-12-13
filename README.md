@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 361 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 377 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1979,7 +1979,7 @@ cible de la fiche, 2 à 4 affaires par saison, demandera les affaires suivantes 
 | ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
 |---|---|---|---|---|---|
 | C1 | Confusion | 2 | Après « Aller réclamer son dû », le joueur ne sait pas où trouver le débiteur : il essaie l'onglet Affaires (ses entreprises), puis Requêtes (« aucune promesse en cours »), puis le Journal ; 9 actions | Le message dit où est le débiteur ; Requêtes affiche les affaires en tête, avec « Aller à … » ; « Ma vie » garde la promesse | corrigé, couvert par un test, vérifié en jeu (3 actions) |
-| C2 | Visuel | 4 | « Il est en ce moment à Halle du Marché » : l'article manque | — (même tournure partout dans le jeu) | ouvert |
+| C2 | Visuel | 4 | « Il est en ce moment à Halle du Marché » : l'article manque | Une petite grammaire des noms (`src/engine/grammaire.ts` : genre et nombre lus sur le premier mot, élision, « au », « aux », « du », accord de « fermée ») ; environ 220 phrases du moteur et de l'interface s'en servent (« à la Halle du Marché », « au Fournil de Perrine », « pour la Forge d'Aldric », « La Halle du Marché est fermée », « déclare la guerre à la Maison de Clairval »). Les noms de localités restent sans article. Textes de 2 ans simulés relus sur les graines 42, 7 et 11 (62 000 textes) : aucun nom commun sans article | corrigé, couvert par des tests (`tests/articles.test.ts`), vérifié en jeu |
 | C3 | Visuel | 4 | Le créancier, resté sur la place, « te verse ta part » sur-le-champ | « Odon, prévenu, te fait porter ta part » | corrigé, vérifié en jeu |
 | C4 | Confusion | 3 | Après un délai de 14 jours, le Journal dit « on saura mardi » | Au-delà d'une semaine : « dans 14 jours » ; une seule notification au lieu de deux | corrigé, couvert par un test |
 | — | Point fort | — | La carte s'ouvre d'elle-même en arrivant devant le débiteur ; trois choix qui font hésiter ; après « exiger », il passe à « Méfiant » | — | — |
@@ -1991,6 +1991,8 @@ l'onglet reste `affaires`, aucune sauvegarde n'est touchée. L'aide (touche ?), 
 et celui d'une promesse payée en partie (« Biens, « On te doit » ») disent « Biens ». Les tableaux de playtest plus haut
 gardent l'ancien nom, celui que voyaient les joueurs. Preuve : `production/qa/evidence/onglet-biens-390x844.png` et
 `onglet-biens-1280x800.png`.
+
+Preuves de C2 : `production/qa/evidence/articles-requetes-*.png`, `articles-commandes-390x844.png`.
 
 Preuves : `production/qa/evidence/affaire-carte-offre-*.png`, `affaire-carte-face-*.png`, `affaire-carte-fin-*.png`,
 `affaire-requetes-*.png`, `affaire-journal-*.png` (390 × 844 et 1280 × 800).

@@ -10,6 +10,7 @@ import { Crest } from './icons';
 import { useModal } from './a11y';
 import type { Game } from './useGame';
 
+import { aLieu, deLieu } from '../engine';
 const TALKS: { kind: TalkKind; label: string; hint: string }[] = [
   { kind: 'chat', label: 'Bavarder', hint: '20 min · Charisme, Diplomatie' },
   { kind: 'news', label: 'Demander les nouvelles', hint: '15 min · rumeurs connues' },
@@ -87,7 +88,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
               <h3 className="dialog-sub">Entre nous</h3>
               <div className="talk-grid">
                 {gangContact(state, npcId) && <button className="btn danger" disabled={!!state.gameOver} onClick={() => run(s => joinGang(s, npcId))}>Demander à rejoindre {gangContact(state, npcId)!.name}<small>{n.firstName} te fait confiance · vie de hors-la-loi</small></button>}
-                {soldierRecruits(state).some(c => c.id === npcId) && <button className="btn" disabled={!!state.gameOver} onClick={() => run(s => raiseSoldier(s, npcId))}>Lever comme soldat de {houseOfPlayer(state)!.name}<small>{RETINUE_BOUNTY} d de prime et 40 d par semaine, sur le trésor</small></button>}
+                {soldierRecruits(state).some(c => c.id === npcId) && <button className="btn" disabled={!!state.gameOver} onClick={() => run(s => raiseSoldier(s, npcId))}>Lever comme soldat {deLieu(houseOfPlayer(state)!.name)}<small>{RETINUE_BOUNTY} d de prime et 40 d par semaine, sur le trésor</small></button>}
                 {recruitsHere(state).some(c => c.id === npcId) && <button className="btn ghost" disabled={!!state.gameOver || retinue(state).length >= retinueCap(p, state)} onClick={() => run(s => hireManAtArms(s, npcId))}>Engager comme homme d’armes<small>{RETINUE_BOUNTY} d de prime, {RETINUE_PAY} d par jour</small></button>}
                 {noRecruit && <button className="btn ghost" disabled>Engager comme homme d’armes<small>{noRecruit}</small></button>}
                 {n.captainId === p.id && <button className="btn ghost" onClick={() => run(s => dismissManAtArms(s, npcId))}>Congédier<small>il retourne à la vie civile</small></button>}
@@ -144,7 +145,7 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
   ];
   return (
     <>
-      <h3 className="dialog-sub">Requêtes à {house.name}{wantedFor(state, p.id) ? ' — tu es recherché' : ''}</h3>
+      <h3 className="dialog-sub">Requêtes {aLieu(house.name)}{wantedFor(state, p.id) ? ' — tu es recherché' : ''}</h3>
       <div className="talk-grid">
         {reqs.filter(r => r.show).map(r => (
           <button key={r.k} className="btn ghost" disabled={!!state.gameOver} onClick={() => run(s => petition(s, lordId, r.k))}>{r.label}<small>{r.hint}</small></button>

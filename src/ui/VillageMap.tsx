@@ -4,6 +4,7 @@ import {
   activeContract, aliveCharacters, formatDuration, playerTravelRisk, settlementOf, fullName, prosperityLabel, roadPath, settlementIdOf, toDate, travelMinutes,
   type ActivityKind, type GameState, type Location, de } from '../engine';
 import { LocationGlyph } from './icons';
+import { aLieu } from '../engine';
 
 export const ACTIVITY_COLOR: Record<ActivityKind, string> = {
   work: '#e3a83b', sleep: '#5b7bb3', socialize: '#b57ad1', shop: '#6fbf73', idle: '#a59b86', seekJob: '#e07a5f',
@@ -95,7 +96,7 @@ export function VillageMap({ state, onTravel: go, onSelect }: { state: GameState
       {dest && pending && (
         <div className="travel-confirm" role="dialog" aria-label={`Partir pour ${dest.name}`}>
           <b>Partir pour {dest.name} ?</b>
-          <div className="small">{formatDuration(travelMinutes(state, p.locationId, pending))} de route · {risk < 0.01 ? 'route sûre' : `risque d’embuscade ${Math.max(1, Math.round(risk * 100))} %`}{job && state.businesses[job.businessId] && settlementOf(state, state.businesses[job.businessId].locationId).id !== dest.id /* rentrer vers son atelier n'abandonne rien (playtest C59) */ ? ` · tes heures à ${state.businesses[job.businessId].name} attendront` : ''}</div>
+          <div className="small">{formatDuration(travelMinutes(state, p.locationId, pending))} de route · {risk < 0.01 ? 'route sûre' : `risque d’embuscade ${Math.max(1, Math.round(risk * 100))} %`}{job && state.businesses[job.businessId] && settlementOf(state, state.businesses[job.businessId].locationId).id !== dest.id /* rentrer vers son atelier n'abandonne rien (playtest C59) */ ? ` · tes heures ${aLieu(state.businesses[job.businessId].name)} attendront` : ''}</div>
           <div className="save-row">
             <button className="btn sm" autoFocus onClick={() => { setPending(undefined); go(pending); setView('local'); }}>Partir</button>
             <button className="btn sm ghost" onClick={() => setPending(undefined)}>Rester</button>
@@ -188,7 +189,7 @@ function LocalMap({ state, onTravel, onSelect }: { state: GameState; onTravel: (
               onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(loc.id); }} onPointerLeave={() => setHover(h => (h === loc.id ? null : h))}
               onClick={() => { setHover(null); if (here) onSelect(loc.id); else onTravel(loc.id); }} role="button" tabIndex={0}
               onKeyDown={e => { if (e.key === 'Enter') (here ? onSelect(loc.id) : onTravel(loc.id)); }}
-              aria-label={here ? `${loc.name} (vous êtes ici)` : `Aller à ${loc.name} (${formatDuration(mins)})`}>
+              aria-label={here ? `${loc.name} (vous êtes ici)` : `Aller ${aLieu(loc.name)} (${formatDuration(mins)})`}>
               <circle r="46" className="loc-hit" />{/* zone tactile plus large que le disque (playtest téléphone) */}
               <circle r="30" className="loc-disc" />
               <circle r="30" className="loc-ring" />

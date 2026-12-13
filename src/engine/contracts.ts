@@ -12,6 +12,7 @@ import type { ActionResult, Business, Character, GameState, Grade, ItemId, JobCo
 import { careerReview, GRADE_NAMES, gradeWage, hiringGrade, journeymanSkill } from './career';
 import { gainXp } from './skills';
 import { businessesIn, fullName, newId, player, qty, roadPath, settlementIdOf, de } from './util';
+import { aLieu, LeLieu } from './grammaire';
 
 export const CONTRACT_HOURS = 24;
 
@@ -59,8 +60,8 @@ export function jobOffer(state: GameState, b: Business, p: Character): Offer {
   if (apprentice && !owner?.alive) return no('Il n’y a pas de maître ici pour te former.');
   // un apprenti s'ajoute au personnel (une place d'apprentissage par atelier)
   const apprenticesHere = state.contracts.filter(k => k.status === 'active' && k.businessId === b.id && k.grade === 'apprenti').length;
-  if (apprentice ? apprenticesHere >= 1 || b.employees.length >= b.maxWorkers + 1 : b.employees.length >= b.maxWorkers) return no(apprentice ? `${b.name} a déjà son apprenti.` : `${b.name} a déjà tout son personnel.`);
-  if (b.treasury < (apprentice ? 40 : reserveFor(b))) return no(`${b.name} n’a pas les moyens d’embaucher.`);
+  if (apprentice ? apprenticesHere >= 1 || b.employees.length >= b.maxWorkers + 1 : b.employees.length >= b.maxWorkers) return no(apprentice ? `${LeLieu(b.name)} a déjà son apprenti.` : `${LeLieu(b.name)} a déjà tout son personnel.`);
+  if (b.treasury < (apprentice ? 40 : reserveFor(b))) return no(`${LeLieu(b.name)} n’a pas les moyens d’embaucher.`);
   const grade: Grade = apprentice ? 'apprenti' : hiringGrade(b, p);
   // la réputation n'est dite que lorsqu'elle a fait la différence (un compagnon inconnu du patron)
   const byOwner = owner?.alive && !apprentice && !p.perks?.includes('fils_d_artisan') ? owner : undefined;
@@ -93,15 +94,15 @@ export function signContract(state: GameState, businessId: string): ActionResult
   const ev = logEvent(state, {
     type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, locationId: b.locationId, importance: 2,
     text: o.grade === 'apprenti'
-      ? `${fullName(p)} entre en apprentissage à ${b.name}${owner ? ` auprès ${de(fullName(owner))}` : ''} : ${o.wage} d de l'heure.`
-      : `${fullName(p)} est ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${GRADE_NAMES[o.grade ?? 'compagnon'].toLowerCase()} à ${b.name} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
+      ? `${fullName(p)} entre en apprentissage ${aLieu(b.name)}${owner ? ` auprès ${de(fullName(owner))}` : ''} : ${o.wage} d de l'heure.`
+      : `${fullName(p)} est ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${GRADE_NAMES[o.grade ?? 'compagnon'].toLowerCase()} ${aLieu(b.name)} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
     witnesses: owner ? [owner.id] : [],
   });
   if (o.grade === 'apprenti') {
     chronicle(state, ev.text);
-    return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} à ${b.name} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras compagnon.`, minutes: 0, eventIds: [ev.id] };
+    return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} ${aLieu(b.name)} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras compagnon.`, minutes: 0, eventIds: [ev.id] };
   }
-  return { ok: true, message: `${o.byReputation ? `${o.byReputation} ` : ''}Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} à ${b.name} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
+  return { ok: true, message: `${o.byReputation ? `${o.byReputation} ` : ''}Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} ${aLieu(b.name)} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
 }
 
 export function endContract(_state: GameState, c: JobContract, reason: string): void {
@@ -116,7 +117,7 @@ export function resign(state: GameState): ActionResult {
   if (!c) return { ok: false, message: "Tu n'as pas de place à quitter.", minutes: 0 };
   const b = state.businesses[c.businessId];
   fireEmployee(state, b, p, 'il rend son tablier', true);
-  return { ok: true, message: `Tu quittes ta place à ${b.name}.`, minutes: 0 };
+  return { ok: true, message: `Tu quittes ta place ${aLieu(b.name)}.`, minutes: 0 };
 }
 
 /** Bilan hebdomadaire du contrat (chaque lundi). */
@@ -147,7 +148,7 @@ export function weeklyContractReview(state: GameState): void {
       if (owner) modifyRelation(state, owner.id, w.id, 2, 5);
       logEvent(state, {
         type: 'work_praise', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 2,
-        text: `${owner ? fullName(owner) : "L'intendance"} se dit satisfait${owner?.sex === 'F' ? 'e' : ''} du travail ${de(fullName(w))} à ${b.name}.`,
+        text: `${owner ? fullName(owner) : "L'intendance"} se dit satisfait${owner?.sex === 'F' ? 'e' : ''} du travail ${de(fullName(w))} ${aLieu(b.name)}.`,
         witnesses: owner ? [owner.id] : [],
       });
       // une semaine bien remplie fait progresser dans le métier, puis vient la revue de carrière
@@ -176,7 +177,7 @@ export function postOrder(state: GameState, b: Business, item: ItemId): SupplyOr
   const o: SupplyOrder = { id: newId(state, 'o'), businessId: b.id, item, qty: qtyNeeded, delivered: 0, unitPrice, postedDay: day, deadlineDay: day + ORDER_DAYS, status: 'open' };
   state.orders.push(o);
   logEvent(state, { type: 'order_posted', businessId: b.id, locationId: state.settlements[settlementIdOf(state, b.locationId)].squareId, importance: 1,
-    text: `${b.name} affiche une commande : ${qtyNeeded} ${ITEMS[item].plural} à ${unitPrice} d pièce.` });
+    text: `${LeLieu(b.name)} affiche une commande : ${qtyNeeded} ${ITEMS[item].plural} à ${unitPrice} d pièce.` });
   return o;
 }
 
@@ -206,7 +207,7 @@ export function acceptOrder(state: GameState, orderId: string): ActionResult {
   o.takerId = p.id;
   o.deadlineDay = toDate(state.time).day + days;
   const b = state.businesses[o.businessId];
-  return { ok: true, message: `Tu t'engages à livrer ${o.qty} ${ITEMS[o.item].plural} à ${b.name}${here !== there ? ` (${state.settlements[there].name})` : ''} d'ici ${days} jours (${o.unitPrice} d pièce).${here !== there ? ' Tu peux les porter toi-même, ou les envoyer par charrette : le charretier livrera la commande avant de vendre le reste.' : ''}`, minutes: 5 };
+  return { ok: true, message: `Tu t'engages à livrer ${o.qty} ${ITEMS[o.item].plural} ${aLieu(b.name)}${here !== there ? ` (${state.settlements[there].name})` : ''} d'ici ${days} jours (${o.unitPrice} d pièce).${here !== there ? ' Tu peux les porter toi-même, ou les envoyer par charrette : le charretier livrera la commande avant de vendre le reste.' : ''}`, minutes: 5 };
 }
 
 /**
@@ -237,7 +238,7 @@ export function settleDelivery(state: GameState, o: SupplyOrder, taker: Characte
     o.status = 'done';
     if (owner) modifyRelation(state, owner.id, taker.id, 4, 6);
     logEvent(state, { type: 'order_done', actorId: taker.id, targetId: owner?.id, businessId: b.id, importance: 2,
-      text: `${fullName(taker)} livre la commande de ${o.qty} ${ITEMS[o.item].plural} à ${b.name}.`, witnesses: owner ? [owner.id] : [] });
+      text: `${fullName(taker)} livre la commande de ${o.qty} ${ITEMS[o.item].plural} ${aLieu(b.name)}.`, witnesses: owner ? [owner.id] : [] });
   }
   return note;
 }
@@ -248,12 +249,12 @@ export function deliverOrder(state: GameState, orderId: string): ActionResult {
   const o = state.orders.find(x => x.id === orderId);
   if (!o || o.status !== 'taken' || o.takerId !== p.id) return { ok: false, message: 'Tu n’as pas cette commande.', minutes: 0 };
   const b = state.businesses[o.businessId];
-  if (p.locationId !== b.locationId) return { ok: false, message: `Il faut livrer sur place, à ${b.name}.`, minutes: 0 };
+  if (p.locationId !== b.locationId) return { ok: false, message: `Il faut livrer sur place, ${aLieu(b.name)}.`, minutes: 0 };
   const n = Math.min(o.qty - o.delivered, qty(p.inventory, o.item));
   if (n <= 0) return { ok: false, message: `Tu n'as pas de ${ITEMS[o.item].plural} à livrer.`, minutes: 0 };
   transferItem(state, P.c(p.id), P.b(b.id), o.item, n);
   const note = settleDelivery(state, o, p, n);
-  return { ok: true, message: `Tu livres ${n} ${n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name} à ${b.name} : ${note}.${(o.status as string) === 'done' ? ' Commande honorée.' : ` Reste ${o.qty - o.delivered}.`}`, minutes: 10 };
+  return { ok: true, message: `Tu livres ${n} ${n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name} ${aLieu(b.name)} : ${note}.${(o.status as string) === 'done' ? ' Commande honorée.' : ` Reste ${o.qty - o.delivered}.`}`, minutes: 10 };
 }
 
 /** Le marchand honore lui-même les commandes qu'il peut servir depuis sa halle. */
@@ -270,7 +271,7 @@ export function merchantFulfils(state: GameState): void {
       o.status = 'done';
       o.takerId = market.ownerId!;
       logEvent(state, { type: 'order_done', actorId: market.ownerId!, businessId: b.id, importance: 1,
-        text: `${market.name} livre ${n} ${ITEMS[o.item].plural} à ${b.name} (${price} d pièce).` });
+        text: `${LeLieu(market.name)} livre ${n} ${ITEMS[o.item].plural} ${aLieu(b.name)} (${price} d pièce).` });
     }
   }
 }
@@ -287,7 +288,7 @@ export function processOrders(state: GameState): void {
       const taker = state.characters[o.takerId!];
       if (owner) modifyRelation(state, owner.id, taker.id, -6, -14);
       logEvent(state, { type: 'order_failed', actorId: taker.id, targetId: owner?.id, businessId: b.id, importance: 2,
-        text: `${fullName(taker)} n'a pas livré les ${o.qty} ${ITEMS[o.item].plural} promis à ${b.name}.`, witnesses: owner ? [owner.id] : [] });
+        text: `${fullName(taker)} n'a pas livré les ${o.qty} ${ITEMS[o.item].plural} promis ${aLieu(b.name)}.`, witnesses: owner ? [owner.id] : [] });
     }
   }
   if (state.orders.length > 50) state.orders = state.orders.filter((o, i) => o.status === 'open' || o.status === 'taken' || i >= state.orders.length - 30);

@@ -15,6 +15,7 @@ import { modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, GearId, GearSlot, Lifestyle } from './types';
 import { addItem, businessesIn, clamp, fullName, hereSettlement, qty, residents, de } from './util';
+import { aLieu, LeLieu } from './grammaire';
 
 export interface GearDef { id: GearId; slot: GearSlot; name: string; attack: number; defense: number; units: number; durability: number; note: string }
 
@@ -71,7 +72,7 @@ export function buyGear(state: GameState, businessId: string, id: GearId, forId?
   if (!forge) return { ok: false, message: error!, minutes: 0 };
   const g = GEAR[id];
   if (wearer.gear?.[g.slot]?.id === id && (wearer.gear[g.slot]!.wear ?? 0) === 0) return { ok: false, message: `${forId ? `${wearer.firstName} porte` : 'Tu portes'} déjà ${g.name.toLowerCase()} en bon état.`, minutes: 0 };
-  if (qty(forge.stock, 'tools') < g.units) return { ok: false, message: `${forge.name} n’a pas assez de métal ouvré (${qty(forge.stock, 'tools')}/${g.units} pièces) : reviens quand la forge aura produit.`, minutes: 0 };
+  if (qty(forge.stock, 'tools') < g.units) return { ok: false, message: `${LeLieu(forge.name)} n’a pas assez de métal ouvré (${qty(forge.stock, 'tools')}/${g.units} pièces) : reviens quand la forge aura produit.`, minutes: 0 };
   // un artisan aguerri forge lui-même : il ne paie que le métal et l'usage de la forge (phase 14)
   const self = p.skills.artisanat >= SELF_FORGE_SKILL;
   const price = gearPriceFor(state, forge, id, p);
@@ -82,12 +83,12 @@ export function buyGear(state: GameState, businessId: string, id: GearId, forId?
   addItem(state.ledger.consumed, 'tools', g.units);
   (wearer.gear ??= {})[g.slot] = { id, wear: 0 };
   logEvent(state, { type: 'trade', actorId: p.id, businessId: forge.id, locationId: forge.locationId, importance: 2,
-    text: `${fullName(p)} fait forger ${g.name.toLowerCase()} ${forId ? `pour ${fullName(wearer)} ` : ''}à ${forge.name} (${price} d).`, witnesses: forge.ownerId ? [forge.ownerId] : [] });
+    text: `${fullName(p)} fait forger ${g.name.toLowerCase()} ${forId ? `pour ${fullName(wearer)} ` : ''}${aLieu(forge.name)} (${price} d).`, witnesses: forge.ownerId ? [forge.ownerId] : [] });
   if (forge.ownerId) modifyRelation(state, forge.ownerId, p.id, 2, 2);
   finish(state, p, self ? 120 : 30);
   if (self) gainXp(state, p, 'artisanat', 2);
-  if (forId) return { ok: true, message: `${wearer.firstName} reçoit ${g.name.toLowerCase()} (${g.attack ? `attaque +${g.attack}` : ''}${g.attack && g.defense ? ', ' : ''}${g.defense ? `défense +${g.defense}` : ''}). ${price} d payés à ${forge.name}.`, minutes: 30 };
-  return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'équipée' : 'équipé'} : ${g.name} (${g.attack ? `attaque +${g.attack}` : ''}${g.attack && g.defense ? ', ' : ''}${g.defense ? `défense +${g.defense}` : ''}). ${price} d payés à ${forge.name}.`, minutes: 30 };
+  if (forId) return { ok: true, message: `${wearer.firstName} reçoit ${g.name.toLowerCase()} (${g.attack ? `attaque +${g.attack}` : ''}${g.attack && g.defense ? ', ' : ''}${g.defense ? `défense +${g.defense}` : ''}). ${price} d payés ${aLieu(forge.name)}.`, minutes: 30 };
+  return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'équipée' : 'équipé'} : ${g.name} (${g.attack ? `attaque +${g.attack}` : ''}${g.attack && g.defense ? ', ' : ''}${g.defense ? `défense +${g.defense}` : ''}). ${price} d payés ${aLieu(forge.name)}.`, minutes: 30 };
 }
 
 export function repairCost(state: GameState, forge: Business, c: Character, slot: GearSlot): number {
@@ -249,7 +250,7 @@ export function weeklyArming(state: GameState): void {
       (c.gear ??= {})[g.slot] = { id: want, wear: 0 };
       sold++;
       logEvent(state, { type: 'trade', actorId: c.id, businessId: forge.id, locationId: forge.locationId, importance: 1,
-        text: `${fullName(c)} se fait forger ${g.name.toLowerCase()} à ${forge.name} (${price} d).`, witnesses: forge.ownerId ? [forge.ownerId, c.id] : [c.id] });
+        text: `${fullName(c)} se fait forger ${g.name.toLowerCase()} ${aLieu(forge.name)} (${price} d).`, witnesses: forge.ownerId ? [forge.ownerId, c.id] : [c.id] });
     }
   }
 }

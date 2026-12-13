@@ -12,6 +12,7 @@ import { modifyRelation } from './social';
 import { MIN_PER_DAY, toDate } from './time';
 import type { Character, GameState, Wanted } from './types';
 import { aliveCharacters, businessesIn, charactersAt, fullName, manorOf, qty, residents, settlementIdOf } from './util';
+import { deLieu } from './grammaire';
 
 export function wantedFor(state: GameState, charId: string): Wanted | undefined {
   return state.wanted.find(w => w.characterId === charId);
@@ -72,7 +73,7 @@ export function hourlyJustice(state: GameState): void {
       state.encounter = {
         kind: 'arrest', enemies: law.slice(0, 2).map(x => x.id), hp: Object.fromEntries(law.slice(0, 2).map(x => [x.id, Math.round(x.health)])),
         demand: w.bounty, houseId: w.houseId, remainingMinutes: 0,
-        log: [`${law.map(x => fullName(x)).slice(0, 2).join(' et ')} ${law.length > 1 ? 'te barrent' : 'te barre'} la route : « Au nom de ${state.orgs[w.houseId].name}, tu es en état d'arrestation (${w.reason}). »`], round: 0,
+        log: [`${law.map(x => fullName(x)).slice(0, 2).join(' et ')} ${law.length > 1 ? 'te barrent' : 'te barre'} la route : « Au nom ${deLieu(state.orgs[w.houseId].name)}, tu es en état d'arrestation (${w.reason}). »`], round: 0,
       };
       continue;
     }

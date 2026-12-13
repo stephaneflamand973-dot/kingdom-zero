@@ -13,6 +13,7 @@ import { localReputation, modifyRelation, REP_GOOD } from './social';
 import { MIN_PER_DAY, START_OFFSET_MIN, toDate, WEEKDAYS } from './time';
 import type { ActionResult, Affair, Character, GameState, Loan } from './types';
 import { charactersAt, fullName, hasTrait, newId, player, settlementIdOf } from './util';
+import { ouLieu } from './grammaire';
 
 /** Réglages des affaires : valeurs de départ de la fiche, mesurées par simulation (story 013). */
 export const AFFAIRS = {
@@ -265,7 +266,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
       text: `${fullName(p)} promet à ${fullName(giver)} d’aller réclamer à ${fullName(target)} les ${loan.remaining} d qu’${il(target)} lui doit.`, witnesses: [giver.id] });
     finish(state, p, AFFAIRS.minutes.offer);
     // dire où aller (playtest du 13 décembre, C1 : le joueur cherchait le débiteur dans trois onglets)
-    const whereNow = `${Il(target)} est en ce moment à ${state.locations[target.locationId]?.name ?? '…'} ; Requêtes → Affaires t’y mène.`;
+    const whereNow = `${Il(target)} est en ce moment ${ouLieu(state.locations[target.locationId])} ; Requêtes → Affaires t’y mène.`;
     return ok(a.mode === 'rachat'
       ? `La créance est à toi : ${fullName(target)} te doit ${loan.remaining} d. Va ${target.sex === 'F' ? 'la' : 'le'} trouver avant ${dayName(state, loan.nextDueDay)}. ${whereNow}`
       : `Marché conclu avec ${giver.firstName}. Va trouver ${fullName(target)} avant ${dayName(state, loan.nextDueDay)}. ${whereNow}`, AFFAIRS.minutes.offer);
@@ -344,7 +345,7 @@ export function affairJournal(state: GameState): { id: string; title: string; st
     switch (a.step) {
       case 'offre': return { id: a.id, title, status: `${giver.firstName} attend ta réponse`, hint: `Réponds-lui à ${state.settlements[a.settlementId].name}, avant ${by}.`, done: false, later: a.later, goId: giver.id };
       case 'recouvrer': return { id: a.id, title, status: a.mode === 'rachat' ? 'Créance rachetée : à recouvrer' : 'À recouvrer pour ' + giver.firstName,
-        hint: `Va trouver ${fullName(target)}, avant ${by}. ${Il(target)} est en ce moment à ${state.locations[target.locationId]?.name ?? '…'}.`, done: false, later: a.later, goId: target.id };
+        hint: `Va trouver ${fullName(target)}, avant ${by}. ${Il(target)} est en ce moment ${ouLieu(state.locations[target.locationId])}.`, done: false, later: a.later, goId: target.id };
       case 'attente': return { id: a.id, title, status: `Délai accordé : on saura ${dayName(state, a.delayDueDay ?? 0)} si ${target.firstName} paie`, done: false };
       case 'fin': return { id: a.id, title, status: 'Dénouement à lire', hint: a.outcome?.text, done: false, later: a.later };
       default: return { id: a.id, title, status: a.outcome ? (a.outcome.ok ? 'Réussie' : 'Manquée') : 'Close', hint: a.outcome?.text, done: true };

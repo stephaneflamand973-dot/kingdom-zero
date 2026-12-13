@@ -16,6 +16,7 @@ import { xpForNextLevel } from './skills';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, Grade, JobContract, SkillId } from './types';
 import { fullName } from './util';
+import { aLieu, deLieu } from './grammaire';
 
 export const GRADES: Grade[] = ['apprenti', 'compagnon', 'maitre', 'contremaitre'];
 export const GRADE_NAMES: Record<Grade, string> = { apprenti: 'Apprenti', compagnon: 'Compagnon', maitre: 'Maître', contremaitre: 'Contremaître' };
@@ -110,7 +111,7 @@ export function careerReview(state: GameState, k: JobContract, b: Business, w: C
     k.grade = earned;
     (w.gradeHeld ??= {})[WORK_SKILL[b.kind]] = earned;
     const wage = gradeWage(b, w, earned) + (k.raises ?? 0);
-    const text = `${boss} élève ${fullName(w)} au grade de ${GRADE_NAMES[earned].toLowerCase()} à ${b.name} (${Math.max(k.wage, wage)} d de l'heure).`;
+    const text = `${boss} élève ${fullName(w)} au grade de ${GRADE_NAMES[earned].toLowerCase()} ${aLieu(b.name)} (${Math.max(k.wage, wage)} d de l'heure).`;
     logEvent(state, { type: 'promotion', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 3, locationId: b.locationId, text, witnesses: [...b.employees, ...(owner ? [owner.id] : [])] });
     chronicleFn?.(text);
     if (owner) modifyRelation(state, w.id, owner.id, 6, 6);
@@ -118,13 +119,13 @@ export function careerReview(state: GameState, k: JobContract, b: Business, w: C
   const fair = gradeWage(b, w, gradeOf(k)) + (k.raises ?? 0);
   if (fair > k.wage) {
     k.wage = fair;
-    logEvent(state, { type: 'contract', actorId: w.id, businessId: b.id, importance: 1, text: `Ton salaire à ${b.name} passe à ${fair} d de l'heure.` });
+    logEvent(state, { type: 'contract', actorId: w.id, businessId: b.id, importance: 1, text: `Ton salaire ${aLieu(b.name)} passe à ${fair} d de l'heure.` });
   }
   // prime du contremaître : une part des bénéfices qui dépassent la réserve de l'affaire
   if (gradeOf(k) === 'contremaitre') {
     const bonus = Math.floor(Math.max(0, b.treasury - reserveFor(b) * 1.5) * 0.05);
     if (bonus > 0 && transferMoney(state, P.b(b.id), P.c(w.id), bonus)) {
-      logEvent(state, { type: 'dividend', actorId: w.id, businessId: b.id, importance: 2, text: `Prime de contremaître : ${bonus} d sur les bénéfices de ${b.name}.`, witnesses: owner ? [owner.id] : [] });
+      logEvent(state, { type: 'dividend', actorId: w.id, businessId: b.id, importance: 2, text: `Prime de contremaître : ${bonus} d sur les bénéfices ${deLieu(b.name)}.`, witnesses: owner ? [owner.id] : [] });
     }
   }
 }
@@ -155,7 +156,7 @@ export function askRaise(state: GameState): ActionResult {
   if (rand(state) < raiseChance(state, k)) {
     k.raises = (k.raises ?? 0) + 1;
     k.wage += 1;
-    logEvent(state, { type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, importance: 2, text: `${fullName(p)} obtient une augmentation à ${b.name} : ${k.wage} d de l'heure.`, witnesses: owner ? [owner.id] : [] });
+    logEvent(state, { type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, importance: 2, text: `${fullName(p)} obtient une augmentation ${aLieu(b.name)} : ${k.wage} d de l'heure.`, witnesses: owner ? [owner.id] : [] });
     finish(state, p, 10);
     return { ok: true, message: `${boss} accepte : tes gages passent à ${k.wage} d de l’heure.`, minutes: 10 };
   }

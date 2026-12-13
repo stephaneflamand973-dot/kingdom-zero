@@ -9,6 +9,7 @@ import { businessSettlement, charactersAt, clamp, fullName, qty } from './util';
 import { gainXp } from './skills';
 import { isLawman } from './orgs';
 import { addWanted } from './justice';
+import { aLieu, deLieu } from './grammaire';
 
 export interface TheftOutcome { success: boolean; caught: boolean; event: WorldEvent; fine: number; detectedBy: string[]; chased?: boolean; fired?: boolean }
 
@@ -33,7 +34,7 @@ export function attemptTheft(state: GameState, thief: Character, b: Business, it
     // Fait réel connu du seul propriétaire : des biens ont disparu, sans coupable identifié.
     const ev = logEvent(state, {
       type: 'theft', businessId: b.id, locationId: b.locationId, importance: 2,
-      text: n > 1 ? `${n} ${ITEMS[item].plural} ont disparu de ${b.name}. Personne n'a rien vu.` : `${cap(ITEMS[item].one)} a disparu de ${b.name}. Personne n'a rien vu.`,
+      text: n > 1 ? `${n} ${ITEMS[item].plural} ont disparu ${deLieu(b.name)}. Personne n'a rien vu.` : `${cap(ITEMS[item].one)} a disparu ${deLieu(b.name)}. Personne n'a rien vu.`,
       witnesses: b.ownerId ? [b.ownerId] : [], data: { item, n, culprit: thief.id },
     });
     return { success: true, caught: false, event: ev, fine: 0, detectedBy };
@@ -41,7 +42,7 @@ export function attemptTheft(state: GameState, thief: Character, b: Business, it
   const guard = observers.find(o => isLawman(state, o));
   const ev = logEvent(state, {
     type: 'theft_caught', actorId: thief.id, businessId: b.id, locationId: b.locationId, importance: 3,
-    text: `${fullName(thief)} est surpris${thief.sex === 'F' ? 'e' : ''} en train de voler ${n > 1 ? ITEMS[item].plural : ITEMS[item].one} à ${b.name} par ${detectedBy.map(id => fullName(state.characters[id])).join(', ').replace(/, ([^,]*)$/, ' et $1')}.`,
+    text: `${fullName(thief)} est surpris${thief.sex === 'F' ? 'e' : ''} en train de voler ${n > 1 ? ITEMS[item].plural : ITEMS[item].one} ${aLieu(b.name)} par ${detectedBy.map(id => fullName(state.characters[id])).join(', ').replace(/, ([^,]*)$/, ' et $1')}.`,
     witnesses: observers.map(o => o.id), data: { item, n },
   });
   for (const id of observers.map(o => o.id)) applyBeliefEffect(state, id, ev);

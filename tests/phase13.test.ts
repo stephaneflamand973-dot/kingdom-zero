@@ -190,7 +190,7 @@ describe('Scénario : un seigneur avec une affaire, des hommes d’armes et une 
     for (let w = 0; w < 8; w++) {
       const r = liveDays(s, 7);
       while (s.encounter) (await import('../src/engine')).encounterAction(s, 'guard');
-      if (/bénéfices de/.test(r.message)) fromBusiness++;
+      if (/bénéfices (de|du|des) /.test(r.message)) fromBusiness++;
       expect(p.alive).toBe(true);
     }
     expect(garrison(s, h).length).toBe(soldiers); // aucune désertion faute de solde

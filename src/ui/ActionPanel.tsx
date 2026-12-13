@@ -2,6 +2,7 @@ import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, T
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
+import { ouLieu } from '../engine';
 export function nextStop(hour: number): { hour: number; label: string } {
   return hour >= 6 && hour < 12 ? { hour: 12, label: 'à midi' } : hour >= 12 && hour < 18 ? { hour: 18, label: 'à 18h' } : { hour: 6, label: 'au matin' };
 }
@@ -24,7 +25,7 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
         <h3 className="sub">Récit</h3>
         <ol className="feed" aria-live="polite" aria-relevant="additions">
           {feed.length === 0 && <li className="muted">{/* une partie neuve écrit son début dans le récit : un récit vide, c'est une partie reprise (playtest C5) */}
-            La partie reprend : {formatDate(state.time).toLowerCase()}, {formatClock(state.time)}, à {loc.name} ({settlementOf(state, p.locationId).name}), avec {p.money} d en poche.</li>}
+            La partie reprend : {formatDate(state.time).toLowerCase()}, {formatClock(state.time)}, {ouLieu(loc)} ({settlementOf(state, p.locationId).name}), avec {p.money} d en poche.</li>}
           {feed.slice(0, 6).map((f, i) => (
             <li key={f.id} className={`${f.ok ? '' : 'refused'} ${i === 0 ? 'latest' : ''}`}><span className="feed-time">{formatClock(f.time)}</span>{f.text}</li>
           ))}

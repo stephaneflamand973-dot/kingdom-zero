@@ -11,6 +11,7 @@ import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
 import type { Ambition, Business, Character, Festival, GameState, WorldEvent } from './types';
 import { addItem, aliveCharacters, allBusinesses, businessesIn, fullName, hasTrait, manorOf, npcs, qty, residents, settlementIdOf } from './util';
+import { aLieu, leLieu } from './grammaire';
 
 // ── Ambitions ────────────────────────────────────────────────
 
@@ -42,8 +43,8 @@ export function buyBusiness(state: GameState, buyer: Character, b: Business, pri
   logEvent(state, {
     type: 'sale', actorId: buyer.id, targetId: seller?.id, businessId: b.id, locationId: b.locationId, importance: 3,
     text: seller
-      ? `${fullName(seller)} vend ${b.name} à ${fullName(buyer)} pour ${price} d.`
-      : `${fullName(buyer)} rachète ${b.name} à l'intendance pour ${price} d.`,
+      ? `${fullName(seller)} vend ${leLieu(b.name)} à ${fullName(buyer)} pour ${price} d.`
+      : `${fullName(buyer)} rachète ${leLieu(b.name)} à l'intendance pour ${price} d.`,
     witnesses: aliveCharacters(state).map(c => c.id), // affaire publique
   });
   return true;
@@ -80,7 +81,7 @@ export function processAmbitions(state: GameState): void {
         const lender = npcs(state).filter(l => l.id !== c.id && l.id !== deal.seller)
           .sort((x, y) => y.money - x.money || (x.id < y.id ? -1 : 1))
           .find(l => loanTerms(state, l, c, need).ok);
-        if (!lender || !createLoan(state, lender, c, loanTerms(state, lender, c, need), `pour racheter ${deal.b.name}`)) continue;
+        if (!lender || !createLoan(state, lender, c, loanTerms(state, lender, c, need), `pour racheter ${leLieu(deal.b.name)}`)) continue;
       }
       // l'ancien employeur perd un ouvrier
       if (c.employerId) {
@@ -106,7 +107,7 @@ export function jobHopping(state: GameState): void {
       .filter(b => !b.ownerId || getRelation(state, b.ownerId, c.id).affinity > -10)
       .sort((x, y) => y.wage - x.wage || (x.id < y.id ? -1 : 1))[0];
     if (!better || !chance(state, 0.4)) continue;
-    fireEmployee(state, cur, c, `part pour un meilleur salaire à ${better.name} (${better.wage} d/h contre ${cur.wage})`, true);
+    fireEmployee(state, cur, c, `part pour un meilleur salaire ${aLieu(better.name)} (${better.wage} d/h contre ${cur.wage})`, true);
     if (hireBest(state, better, [c])) better.lastStaffChangeDay = toDate(state.time).day;
   }
 }
@@ -155,8 +156,8 @@ export function startFestival(state: GameState, settlementId = 'valcendre'): voi
   logEvent(state, {
     type: 'festival', locationId: tavern.locationId, importance: 2,
     text: n > 0
-      ? `${name} à ${state.settlements[settlementId].name} : l'intendance offre ${n} chopes à ${tavern.name}.`
-      : `${name} à ${state.settlements[settlementId].name} : on se réunit à ${tavern.name}, mais le trésor est trop maigre pour offrir à boire.`,
+      ? `${name} à ${state.settlements[settlementId].name} : l'intendance offre ${n} chopes ${aLieu(tavern.name)}.`
+      : `${name} à ${state.settlements[settlementId].name} : on se réunit ${aLieu(tavern.name)}, mais le trésor est trop maigre pour offrir à boire.`,
     witnesses: residents(state, settlementId).map(c => c.id),
   });
 }

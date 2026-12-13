@@ -20,6 +20,7 @@ import { modifyRelation } from './social';
 import { toDate } from './time';
 import type { ActionResult, Character, GameState, Tourney } from './types';
 import { aliveCharacters, clamp, fullName, newId, residents, settlementIdOf } from './util';
+import { deLieu } from './grammaire';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -190,9 +191,9 @@ function finishTourney(state: GameState, t: Tourney, championId?: string): strin
     if (!champ.title && lord && !lord.isPlayer && lord.alive && !wantedFor(state, champ.id)) {
       champ.title = 'ecuyer';
       joinOrg(state, house, champ, 'vassal');
-      logEvent(state, { type: 'title', actorId: champ.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} arme ${fullName(champ)} écuyer de ${house.name} au soir du tournoi.`, witnesses: [lord.id, ...witnesses] });
-      chronicle(state, `${fullName(lord)} arme ${fullName(champ)} écuyer de ${house.name}.`);
-      out.push(`${lord.firstName} t’arme ${champ.sex === 'F' ? 'écuyère' : 'écuyer'} de ${house.name} : te voilà ${champ.sex === 'F' ? 'vassale' : 'vassal'} de la maison.`);
+      logEvent(state, { type: 'title', actorId: champ.id, targetId: lord.id, importance: 3, text: `${fullName(lord)} arme ${fullName(champ)} écuyer ${deLieu(house.name)} au soir du tournoi.`, witnesses: [lord.id, ...witnesses] });
+      chronicle(state, `${fullName(lord)} arme ${fullName(champ)} écuyer ${deLieu(house.name)}.`);
+      out.push(`${lord.firstName} t’arme ${champ.sex === 'F' ? 'écuyère' : 'écuyer'} ${deLieu(house.name)} : te voilà ${champ.sex === 'F' ? 'vassale' : 'vassal'} de la maison.`);
     }
   }
   return out;

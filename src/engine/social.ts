@@ -5,6 +5,7 @@ import { getEvent, learnEvent, logEvent } from './events';
 import { chance, rand, shuffled } from './rng';
 import type { Character, GameState, Relation, WorldEvent } from './types';
 import { clamp, fullName, hasTrait, residents, settlementIdOf } from './util';
+import { ouLieu } from './grammaire';
 
 const NEUTRAL: Relation = { affinity: 0, trust: 0, lastInteraction: -1 };
 
@@ -151,7 +152,7 @@ export function socialHour(state: GameState, group: Character[], onPair?: (a: Ch
       logEvent(state, {
         type: 'argument', actorId: hasTrait(a, 'colerique') ? a.id : b.id, targetId: hasTrait(a, 'colerique') ? b.id : a.id,
         locationId: a.locationId, importance: 2,
-        text: `${fullName(a)} et ${fullName(b)} se disputent violemment à ${state.locations[a.locationId].name}.`,
+        text: `${fullName(a)} et ${fullName(b)} se disputent violemment ${ouLieu(state.locations[a.locationId])}.`,
         witnesses: group.map(g => g.id),
       });
     } else if (beforeB > -30 && rab.affinity <= -30 && !a.knownEvents.some(id => { const e = getEvent(state, id); return e?.type === 'rivalry' && ((e.actorId === a.id && e.targetId === b.id) || (e.actorId === b.id && e.targetId === a.id)); })) {

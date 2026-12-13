@@ -1,5 +1,6 @@
 // Narration : phrases générées exclusivement à partir de l'état simulé.
 import { getEvent } from './events';
+import { aLieu } from './grammaire';
 import { getRelation, relationLabel } from './social';
 import type { Character, GameState, WorldEvent } from './types';
 import { fullName } from './util';
@@ -10,8 +11,9 @@ export function grievance(state: GameState, who: Character, aboutId: string): st
   evs.sort((a, b) => b.time - a.time);
   for (const e of evs) {
     if (e.type === 'theft_caught') {
-      const where = e.businessId ? state.businesses[e.businessId]?.name : 'au village';
-      return e.witnesses.includes(who.id) ? `Il t'a vu voler à ${where}` : `On lui a raconté que tu as volé à ${where}`;
+      const name = e.businessId ? state.businesses[e.businessId]?.name : undefined;
+      const where = name ? aLieu(name) : 'au village';
+      return e.witnesses.includes(who.id) ? `Il t'a vu voler ${where}` : `On lui a raconté que tu as volé ${where}`;
     }
     if (e.type === 'insult' && e.targetId === who.id) return 'Depuis que tu l’as insulté, il ne te fait plus confiance';
     if (e.type === 'insult') return 'Il a entendu parler de tes insultes';
