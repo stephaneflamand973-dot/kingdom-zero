@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 342 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 343 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2004,8 +2004,12 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   environ 20 ms par jour simulé dans le jeu compilé (mesure de la huitième étape de la phase 15). Les simulations
   de 16 ans lancées hors du navigateur (`tsx`) donnent 26 à 38 ms par jour (cycles des 9 au 11 décembre), puis
   35 à 38 ms après les escortes des habitants et les départs annoncés (stories 010 à 012, 13 décembre), sous le
-  budget de 40 ms par jour simulé (`performance.sim_day_budget_ms` dans `project.yaml`). La marge est mince :
-  une simulation allégée des localités lointaines deviendra utile si une prochaine fonctionnalité alourdit l'heure.
+  budget de 40 ms par jour simulé (`performance.sim_day_budget_ms` dans `project.yaml`). Le 13 décembre, le
+  planificateur des marchands calcule sa courbe de vente d'un seul passage (`netSaleCurve`) au lieu de rejouer la
+  vente pour chaque quantité : sur les graines 42, 7 et 11, mesurées l'une après l'autre sur la même machine, on
+  passe de 25,0–26,5 à 20,8–21,3 ms par jour (−17 à −21 %), avec des résultats identiques à l'unité près (convois,
+  caravanes, escortes, intégrité 0). Les mesures absolues varient d'une session à l'autre ; seule la comparaison
+  sur la même machine compte.
 
 ### Prévu (phases suivantes)
 Suite de la phase 15 (à définir au prochain cycle) ; intégration optionnelle d'un modèle de langage pour les dialogues (le

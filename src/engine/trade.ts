@@ -124,11 +124,36 @@ export function pathRisk(state: GameState, from: string, to: string, escorts = 0
 
 /** Ce que rapporteraient `n` unités livrées à `to`, après les caravanes déjà en route vers là-bas. */
 export function netSale(state: GameState, to: string, it: ItemId, n: number): number {
+  return netSaleCurve(state, to, it, n)[n];
+}
+
+/**
+ * `netSale` pour toutes les quantités de 0 à `maxN` d'un coup : `curve[n]` = ce que rapporteraient n unités livrées
+ * à `to`, après les caravanes déjà en route. Mêmes nombres que `netSale`, en un seul passage sur les acheteurs
+ * (le planificateur des marchands en demande jusqu'à 40 par bien et par destination).
+ */
+export function netSaleCurve(state: GameState, to: string, it: ItemId, maxN: number): number[] {
   let ahead = 0;
   // une charrette en chargement compte déjà : elle part à midi (story 012)
   for (const cv of state.caravans) if (cv.status !== 'arrived' && !cv.returning && cv.to === to) ahead += qty(cv.cargo, it);
-  const before = ahead ? simulateSale(state, to, it, ahead).revenue : 0;
-  return simulateSale(state, to, it, ahead + n).revenue - before;
+  const total = saleCurve(state, to, it, ahead + maxN);
+  const out: number[] = [];
+  for (let n = 0; n <= maxN; n++) out.push(total[ahead + n] - total[ahead]);
+  return out;
+}
+
+/** `simulateSale(state, sid, it, k).revenue` pour k de 0 à `maxN`, en un seul passage sur les acheteurs. */
+function saleCurve(state: GameState, settlementId: string, it: ItemId, maxN: number): number[] {
+  const rev = [0];
+  let revenue = 0;
+  for (const b of buyersOf(state, settlementId, it)) {
+    if (rev.length > maxN) break;
+    const price = bidPrice(state, b, it);
+    const k = Math.min(buyerRoom(b, it), Math.floor(b.treasury / price));
+    for (let i = 0; i < k && rev.length <= maxN; i++) { revenue += price; rev.push(revenue); }
+  }
+  while (rev.length <= maxN) rev.push(revenue);
+  return rev;
 }
 
 /** Les lots qu'un marchand peut prendre ici pour un bien, du moins cher au plus cher (sa halle garde un tiers, les autres la moitié). */
@@ -152,11 +177,13 @@ function merchantPlan(state: GameState, fund: Business, from: string, to: string
   if (!path) return { order: {}, gain: 0 };
   const keep = 1 - 0.5 * pathRisk(state, from, to, 0);
   const lots = Object.fromEntries(ITEM_IDS.map(it => [it, lotsFor(state, fund, from, it)])) as Record<ItemId, Lot[]>;
+  const cap = (it: ItemId) => Math.min(40, lots[it].reduce((t, l) => t + l.n, 0));
+  const curves: Partial<Record<ItemId, number[]>> = {};
   const plan = planCargo({
-    cap: it => Math.min(40, lots[it].reduce((t, l) => t + l.n, 0)),
+    cap,
     cost: (it, n) => lotsCost(lots[it], n),
     spend: (it, n) => lotsCost(lots[it], n, true),
-    revenue: (it, n) => netSale(state, to, it, n) * keep,
+    revenue: (it, n) => (curves[it] ??= netSaleCurve(state, to, it, cap(it)))[n] * keep,
     perUnit: it => TRANSPORT_COST * path.hours * WEIGHT[it],
     room,
     budget: Math.max(0, fund.treasury - Math.floor(reserveFor(fund) / 2)),
