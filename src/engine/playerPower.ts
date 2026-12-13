@@ -329,7 +329,7 @@ function banditsRouted(state: GameState, foes: Fighter[], log: string[]): Action
   const notes: string[] = [];
   const dest = e.destination ? settlementIdOf(state, e.destination) : settlementIdOf(state, p.homeId);
   for (const c of downed) {
-    if (dead.includes(c.id)) { bounty += payBounty(state, p, c); killCharacter(state, c, `tué par ${fullName(p)}`); notes.push(`${c.firstName} est mort`); continue; }
+    if (dead.includes(c.id)) { bounty += payBounty(state, p, c); killCharacter(state, c, `tué par ${fullName(p)}`); notes.push(`${c.firstName} est mort${c.sex === 'F' ? 'e' : ''}`); continue; }
     bounty += payBounty(state, p, c);
     const house = houseOf(state, dest);
     const reward = house ? Math.min(15, house.treasury) : 0; // récompense pour un brigand livré vivant

@@ -393,9 +393,12 @@ function die(state: GameState, c: Character, cause: string): void {
   c.health = 0;
   c.deathTime = state.time;
   const manor = manorOf(state, homeSettlement(state, c).id);
+  // l'accord au féminin (playtest du 13 décembre, C3) : « Ermengarde est morte de vieillesse », « morte assassinée »
+  const fe = c.sex === 'F' ? 'e' : '';
+  cause = cause.replace(/^(tué|assassiné)(?=\s|$)/, `$1${fe}`);
   const death = logEvent(state, {
     type: 'death', actorId: c.id, locationId: c.locationId, importance: 3,
-    text: c.isPlayer ? `Tu meurs ${cause}, à ${c.age} ans.` : `${fullName(c)} est mort ${cause}, à ${c.age} ans.`,
+    text: c.isPlayer ? `Tu meurs ${cause}, à ${c.age} ans.` : `${fullName(c)} est mort${fe} ${cause}, à ${c.age} ans.`,
     witnesses: aliveCharacters(state).map(x => x.id), // nouvelle publique
   });
   // Emploi (un contrat de travail prend fin avec la mort)
@@ -405,7 +408,7 @@ function die(state: GameState, c: Character, cause: string): void {
     if (b) b.employees = b.employees.filter(id => id !== c.id);
     c.employerId = undefined;
   }
-  c.activity = { kind: 'dead', locationId: c.locationId, since: state.time, note: `Mort ${cause}` };
+  c.activity = { kind: 'dead', locationId: c.locationId, since: state.time, note: `Mort${fe} ${cause}` };
   // Succession (phase 5) : dettes, partage, biens, entreprises, tutelle ; sans famille, l'intendance hérite
   const inherited = settleEstate(state, c);
   // Biens : sans famille, l'héritage revient à l'intendance du village

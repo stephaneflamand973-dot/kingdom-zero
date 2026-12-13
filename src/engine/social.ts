@@ -164,7 +164,7 @@ export function socialHour(state: GameState, group: Character[], onPair?: (a: Ch
     } else if (before < 30 && rab.affinity >= 30) {
       logEvent(state, {
         type: 'friendship', actorId: a.id, targetId: b.id, locationId: a.locationId, importance: 2,
-        text: `${fullName(a)} et ${fullName(b)} sont devenus amis au fil des soirées.`,
+        text: `${fullName(a)} et ${fullName(b)} sont ${a.sex === 'F' && b.sex === 'F' ? 'devenues amies' : 'devenus amis'} au fil des soirées.`,
         witnesses: group.map(g => g.id),
       });
     }
