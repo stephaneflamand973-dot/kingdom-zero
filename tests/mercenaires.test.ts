@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   advanceTime, checkIntegrity, checksum, defaultSleep, createWorld, dismissManAtArms, hireSellsword, itemBalance, liveDays, MERC_BOUNTY, MIN_PER_DAY,
   moneyBalance, moveTo, retinue, retinuePayWarning, sellswordInn, sellswordsAt, settlementIdOf, totalItems, totalMoney,
+  pendingAffairCard, chooseAffair,
 } from '../src/engine';
 
 function days(s: ReturnType<typeof createWorld>, n: number) {
@@ -109,8 +110,16 @@ describe('Mercenaires de passage', () => {
     expect(hireSellsword(s, sellswordsAt(s, sid)[0].key).ok).toBe(true);
     // l'histoire du joueur est déjà vécue : aucun chapitre n'arrête la semaine (story 009)
     s.story = { heroId: s.playerId, houseId: 'h_delaval', next: 4, lastDay: 0, flags: [], choices: [] };
-    const r = liveDays(s, 7);
-    expect(r.message).toMatch(/Solde de tes hommes d’armes : (36|42) d\./);
+    // une petite affaire peut arrêter la semaine (story 016) : on y répond et on reprend, chaque bilan chiffrant sa part
+    const end = s.time + 7 * MIN_PER_DAY;
+    let paid = 0;
+    for (let i = 0; i < 12 && s.time < end; i++) {
+      const r = liveDays(s, (end - s.time) / MIN_PER_DAY);
+      paid += Number(r.message.match(/Solde de tes hommes d’armes : (\d+) d\./)?.[1] ?? 0);
+      const c = pendingAffairCard(s);
+      if (c) chooseAffair(s, c.affairId, c.options.filter(o => !o.disabled).slice(-1)[0].id);
+    }
+    expect([36, 42]).toContain(paid);
   });
 
   it('on ne l’engage qu’à l’auberge, et pas sans la prime', () => {

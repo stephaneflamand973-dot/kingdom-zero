@@ -202,8 +202,14 @@ export interface Quest {
   offeredDay: number; deadlineDay: number; acceptedTime?: number;
   status: 'offerte' | 'acceptee' | 'reussie' | 'echouee' | 'expiree' | 'refusee' | 'annulee';
 }
-/** Les affaires (story 013, fiche `design/gdd/quetes-en-cartes.md`). La v1 n'a que « La dette ». */
-export type AffairKind = 'dette';
+/**
+ * Les affaires (story 013, fiche `design/gdd/quetes-en-cartes.md`). « La dette » se joue en plusieurs étapes ;
+ * les petites affaires (story 016) tiennent sur une seule carte, nées d'un fait du jour autour du joueur.
+ */
+export type AffairKind = 'dette' | MomentKind;
+/** Les petites affaires (story 016) : une carte, deux ou trois choix, née d'un fait réel du jour. */
+export type MomentKind = 'pret' | 'aumone' | 'creance' | 'querelle' | 'noces' | 'deuil' | 'requete' | 'des' | 'rixe' | 'cession'
+  | 'salaire' | 'renvoi' | 'malade' | 'fete';
 /**
  * offre : le donneur attend ta réponse ; recouvrer : il faut aller trouver la cible ; attente : un délai court ;
  * fin : le dénouement attend d'être lu ; close : lu, gardé un temps pour le Journal.
@@ -214,7 +220,18 @@ export interface Affair {
   kind: AffairKind;
   giverId: string;
   targetId: string;
-  loanId: string;
+  /** Le prêt en jeu (la dette, une créance du joueur). */
+  loanId?: string;
+  /** Petites affaires : la somme en jeu (prêt demandé, présent, mise, prix d'un atelier). */
+  amount?: number;
+  /** Petites affaires : l'établissement en jeu (atelier à renflouer, atelier à céder). */
+  businessId?: string;
+  /** Petites affaires : la requête (phase 7) que le donneur vient proposer. */
+  questId?: string;
+  /** Petites affaires : la carte ne se montre pas avant ce moment (le soir pour les dés). */
+  showFrom?: number;
+  /** Petites affaires : variante du texte, tirée à la naissance. */
+  variant?: number;
   /** Localité du donneur : c'est là qu'il vient te trouver. */
   settlementId: string;
   /** Le joueur à qui l'affaire est proposée (change à la succession). */
@@ -576,6 +593,8 @@ export interface GameState {
   affairOfferDay?: number;
   /** Jour du dernier arrêt du pilote automatique pour une affaire (une fois par jour au plus, story 015). */
   affairStopDay?: number;
+  /** Petites affaires (story 016) : jour de la dernière carte de chaque sorte, et de chaque personne venue. */
+  momentMemo?: { kinds: Partial<Record<MomentKind, number>>; npcs: Record<string, number> };
   /** Chronique de la lignée du joueur (phase 7). */
   chronicle?: ChronicleEntry[];
   chronicleSeq?: number;

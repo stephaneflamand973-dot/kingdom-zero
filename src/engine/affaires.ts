@@ -2,7 +2,8 @@
 // Affaires en cartes de décision (story 013, fiche design/gdd/quetes-en-cartes.md).
 // Une affaire naît d'un fait du moteur, avance par étapes, et chaque étape se joue sur une carte
 // à 2 ou 3 choix. Chaque choix agit par le moteur (argent, objets, prêts, relations) : rien n'est créé.
-// La v1 n'a qu'une affaire, « La dette » : un habitant manque sa première échéance envers un autre.
+// « La dette » (story 013) : un habitant manque sa première échéance envers un autre. Les petites affaires
+// (story 016, moments.ts) tiennent sur une seule carte ; elles naissent ici, après La dette.
 // ─────────────────────────────────────────────────────────────
 import { P, transferMoney } from './economy';
 import { chronicle, logEvent } from './events';
@@ -10,10 +11,11 @@ import { collectDebt, collectInKind, inKindValue, recordIOU, SEIZE_BUSINESS_MIN 
 import { finish, guard } from './kernel';
 import { chance } from './rng';
 import { localReputation, modifyRelation, REP_GOOD } from './social';
-import { MIN_PER_DAY, START_OFFSET_MIN, toDate, WEEKDAYS } from './time';
+import { MIN_PER_DAY, START_OFFSET_MIN, toDate } from './time';
 import type { ActionResult, Affair, Character, GameState, Loan } from './types';
-import { charactersAt, fullName, hasTrait, newId, player, settlementIdOf } from './util';
+import { charactersAt, de, fullName, hasTrait, newId, player, settlementIdOf } from './util';
 import { ouLieu } from './grammaire';
+import { advanceMoment, bornMoment, byDay, chooseMoment, dayName, momentCard, momentJournal } from './moments';
 
 /** Réglages des affaires : valeurs de départ de la fiche, mesurées par simulation (story 013). */
 export const AFFAIRS = {
@@ -53,16 +55,9 @@ const today = (state: GameState): number => toDate(state.time).day;
 const il = (c: Character) => (c.sex === 'F' ? 'elle' : 'il');
 const Il = (c: Character) => (c.sex === 'F' ? 'Elle' : 'Il');
 const lui = (c: Character) => (c.sex === 'F' ? 'elle' : 'lui');
+/** « s’il », mais « si elle » : « si » ne s’élide que devant « il ». */
+const si = (c: Character) => (c.sex === 'F' ? 'si elle' : 's’il');
 const e = (c: Character) => (c.sex === 'F' ? 'e' : '');
-/** « lundi », « demain »… : le jour d'une échéance, vu d'aujourd'hui. */
-function dayName(state: GameState, day: number): string {
-  const d = day - today(state);
-  if (d <= 0) return 'aujourd’hui';
-  if (d === 1) return 'demain';
-  // au-delà d'une semaine, un nom de jour tromperait (« mardi » pour un délai de deux semaines, playtest C4)
-  if (d >= 7) return `dans ${d} jours`;
-  return WEEKDAYS[day % 7].toLowerCase();
-}
 
 export function affairsOf(state: GameState): Affair[] { return (state.affairs ?? []).filter(a => a.playerId === state.playerId); }
 /** Les affaires acceptées et pas encore dénouées. */
@@ -87,8 +82,8 @@ export function dailyAffairs(state: GameState): void {
   for (const a of state.affairs) advanceAffair(state, a, day);
   state.affairs = state.affairs.filter(a => a.step !== 'close' || day - toDate(a.outcome?.time ?? a.createdTime).day < AFFAIRS.keepDoneDays);
   if (!p?.alive || state.observer || state.affairOfferDay === day) return;
-  if (affairsOf(state).filter(a => a.step === 'offre').length >= AFFAIRS.maxOffers) return;
   const known = new Set(state.affairs.map(a => a.loanId));
+  if (affairsOf(state).filter(a => a.kind === 'dette' && a.step === 'offre').length >= AFFAIRS.maxOffers) { if (bornMoment(state, day)) state.affairOfferDay = day; return; }
   const busy = new Set(state.affairs.filter(a => a.step !== 'close').map(a => a.giverId));
   for (const loan of state.loans) {
     if (loan.status !== 'active' || loan.missed !== 1 || loan.nextDueDay <= day + 1 || known.has(loan.id)) continue;
@@ -106,6 +101,8 @@ export function dailyAffairs(state: GameState): void {
     state.affairOfferDay = day;
     return;
   }
+  // story 016 : sans dette à proposer aujourd'hui, peut-être une petite affaire
+  if (bornMoment(state, day)) state.affairOfferDay = day;
 }
 
 function close(a: Affair): void { a.step = 'close'; a.later = undefined; }
@@ -117,6 +114,7 @@ function conclude(state: GameState, a: Affair, okFor: boolean, text: string): vo
 
 function advanceAffair(state: GameState, a: Affair, day: number): void {
   if (a.step === 'close' || a.step === 'fin') return;
+  if (a.kind !== 'dette') { advanceMoment(state, a); return; }
   const giver = state.characters[a.giverId], target = state.characters[a.targetId], loan = loanOf(state, a);
   // succession (story 015) : l'affaire suit l'héritier si le donneur le connaît ; une créance rachetée s'éteint
   // avec son acquéreur (règle des prêts), et une offre ne se transmet pas
@@ -133,7 +131,7 @@ function advanceAffair(state: GameState, a: Affair, day: number): void {
   }
   if (a.step === 'recouvrer' && state.time >= a.deadline) {
     const what = loan.status === 'defaulted'
-      ? `${fullName(target)} n’a pas payé et ${fullName(giver)} a fait saisir ce qu’${il(target)} avait.`
+      ? `${fullName(target)} n’a pas payé, et ${a.mode === 'rachat' ? 'tu as' : `${fullName(giver)} a`} fait saisir ce qu’${il(target)} avait.`
       : loan.status === 'repaid' ? `${fullName(target)} a fini par payer sans toi.`
       : `${fullName(target)} a versé de quoi tenir une semaine de plus.`;
     if (a.mode === 'mandat') modifyRelation(state, giver.id, state.playerId, -6, -10);
@@ -145,7 +143,8 @@ function advanceAffair(state: GameState, a: Affair, day: number): void {
     const creditor = a.mode === 'rachat' ? 'toi' : giver.firstName;
     if (kept) {
       modifyRelation(state, target.id, state.playerId, 6, 8);
-      conclude(state, a, true, `${fullName(target)} a tenu parole : ${il(target)} a payé ${loan.status === 'repaid' ? 'ce qu’' + il(target) + ' devait' : 'son échéance'} à ${creditor}. ${Il(target)} n’oublie pas les deux semaines que tu lui as données.`);
+      const paidWhat = loan.status === 'repaid' ? 'ce qu’' + il(target) + ' devait' : 'son échéance';
+      conclude(state, a, true, `${fullName(target)} a tenu parole : ${a.mode === 'rachat' ? `${il(target)} t’a payé ${paidWhat}` : `${il(target)} a payé ${paidWhat} à ${creditor}`}. ${Il(target)} n’oublie pas les deux semaines que tu lui as données.`);
       chronicle(state, `${fullName(player(state))} accorde un délai à ${fullName(target)}, qui tient parole.`);
     } else {
       conclude(state, a, false, `${fullName(target)} n’a pas pu payer, même avec le délai. ${loan.status === 'defaulted' ? `${a.mode === 'rachat' ? 'Tu as' : `${giver.firstName} a`} fait saisir ce qu’${il(target)} avait.` : ''}`.trim());
@@ -164,6 +163,7 @@ function free(state: GameState, p: Character): boolean {
 
 /** La carte d'une affaire, si elle attend quelque chose du joueur (sans tenir compte du lieu). */
 export function affairCard(state: GameState, a: Affair): DecisionCard | undefined {
+  if (a.kind !== 'dette') return momentCard(state, a);
   const giver = state.characters[a.giverId], target = state.characters[a.targetId], loan = loanOf(state, a);
   const p = player(state);
   if (!giver || !target) return undefined;
@@ -175,8 +175,8 @@ export function affairCard(state: GameState, a: Affair): DecisionCard | undefine
     const share = Math.round(loan.remaining * AFFAIRS.debtShare);
     const tooBig = loan.remaining >= SEIZE_BUSINESS_MIN ? `Dette trop lourde : un défaut coûterait son affaire à ${target.firstName}.` : undefined;
     return {
-      affairId: a.id, kicker, title: `La dette de ${target.firstName}`,
-      text: `${fullName(giver)} vient te trouver. ${fullName(target)} lui doit ${loan.remaining} d et n’a pas payé son échéance. « Toi, on t’écoute. Va lui parler, il y aura quelque chose pour toi. » Prochaine échéance ${dayName(state, loan.nextDueDay)} : s’${il(target)} manque encore, ce sera la saisie.`,
+      affairId: a.id, kicker, title: `La dette ${de(target.firstName)}`,
+      text: `${fullName(giver)} vient te trouver. ${fullName(target)} lui doit ${loan.remaining} d et n’a pas payé son échéance. « Toi, on t’écoute. Va lui parler, il y aura quelque chose pour toi. » Prochaine échéance ${dayName(state, loan.nextDueDay)} : ${si(target)} manque encore, ce sera la saisie.`,
       options: [
         { id: 'mandat', label: 'Aller réclamer son dû', detail: `Ta part : ${Math.round(AFFAIRS.debtShare * 100)} % de ce que tu rapportes (${share} d si tout est payé).` },
         { id: 'rachat', label: `Racheter la créance (${price} d)`, detail: `Ce que paiera ${target.firstName} sera pour toi, en entier.`, disabled: tooBig ?? (p.money < price ? `Il te faut ${price} d.` : undefined) },
@@ -210,8 +210,10 @@ export function pendingAffairCard(state: GameState): DecisionCard | undefined {
   const face = mine.find(a => a.step === 'recouvrer' && state.characters[a.targetId]?.locationId === p.locationId);
   if (face) return affairCard(state, face);
   const sid = settlementIdOf(state, p.locationId);
-  const offer = mine.find(a => a.step === 'offre' && a.settlementId === sid);
-  return offer ? affairCard(state, offer) : undefined;
+  const offers = mine.filter(a => a.step === 'offre' && a.settlementId === sid && (a.showFrom ?? 0) <= state.time)
+    .sort((x, y) => (x.kind === 'dette' ? 0 : 1) - (y.kind === 'dette' ? 0 : 1));
+  for (const offer of offers) { const c = affairCard(state, offer); if (c) return c; }
+  return undefined;
 }
 
 /** Une carte qui demande une vraie décision (pas un simple dénouement) attend le joueur : le pilote s'arrête (story 015). */
@@ -233,6 +235,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
   const a = (state.affairs ?? []).find(x => x.id === affairId);
   if (!a || a.playerId !== state.playerId) return no('Cette affaire n’est plus d’actualité.');
   if (a.step === 'fin' && optionId === 'lu') { close(a); return ok('', 0); }
+  if (a.kind !== 'dette') return a.step === 'offre' ? chooseMoment(state, a, optionId) : no('Cette affaire n’est plus d’actualité.');
   const g = guard(state); if (g) return g;
   const card = affairCard(state, a);
   const opt = card?.options.find(o => o.id === optionId);
@@ -268,8 +271,8 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     // dire où aller (playtest du 13 décembre, C1 : le joueur cherchait le débiteur dans trois onglets)
     const whereNow = `${Il(target)} est en ce moment ${ouLieu(state.locations[target.locationId])} ; Requêtes → Affaires t’y mène.`;
     return ok(a.mode === 'rachat'
-      ? `La créance est à toi : ${fullName(target)} te doit ${loan.remaining} d. Va ${target.sex === 'F' ? 'la' : 'le'} trouver avant ${dayName(state, loan.nextDueDay)}. ${whereNow}`
-      : `Marché conclu avec ${giver.firstName}. Va trouver ${fullName(target)} avant ${dayName(state, loan.nextDueDay)}. ${whereNow}`, AFFAIRS.minutes.offer);
+      ? `La créance est à toi : ${fullName(target)} te doit ${loan.remaining} d. Va ${target.sex === 'F' ? 'la' : 'le'} trouver ${byDay(state, loan.nextDueDay)}. ${whereNow}`
+      : `Marché conclu avec ${giver.firstName}. Va trouver ${fullName(target)} ${byDay(state, loan.nextDueDay)}. ${whereNow}`, AFFAIRS.minutes.offer);
   }
   // étape « recouvrer » : le joueur est face au débiteur
   const lender = state.characters[loan.lenderId];
@@ -339,13 +342,16 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
 /** Une ligne de Journal par affaire : où elle en est, ce qu'il faut faire, et où. */
 export function affairJournal(state: GameState): { id: string; title: string; status: string; hint?: string; done: boolean; later?: boolean; goId?: string }[] {
   return affairsOf(state).slice().reverse().map(a => {
+    if (a.kind !== 'dette') return { id: a.id, ...momentJournal(state, a) };
     const giver = state.characters[a.giverId], target = state.characters[a.targetId], loan = loanOf(state, a);
-    const title = `La dette de ${target?.firstName ?? '…'} (${giver?.firstName ?? '…'})`;
-    const by = loan ? dayName(state, toDate(a.deadline).day) : '';
+    // une créance du joueur (story 016) : c'est lui le créancier
+    const own = a.giverId === a.playerId;
+    const title = own ? `Ce que te doit ${target?.firstName ?? '…'}` : `La dette de ${target?.firstName ?? '…'} (${giver?.firstName ?? '…'})`;
+    const by = loan ? byDay(state, toDate(a.deadline).day) : '';
     switch (a.step) {
-      case 'offre': return { id: a.id, title, status: `${giver.firstName} attend ta réponse`, hint: `Réponds-lui à ${state.settlements[a.settlementId].name}, avant ${by}.`, done: false, later: a.later, goId: giver.id };
-      case 'recouvrer': return { id: a.id, title, status: a.mode === 'rachat' ? 'Créance rachetée : à recouvrer' : 'À recouvrer pour ' + giver.firstName,
-        hint: `Va trouver ${fullName(target)}, avant ${by}. ${Il(target)} est en ce moment ${ouLieu(state.locations[target.locationId])}.`, done: false, later: a.later, goId: target.id };
+      case 'offre': return { id: a.id, title, status: `${giver.firstName} attend ta réponse`, hint: `Réponds-lui à ${state.settlements[a.settlementId].name}, ${by}.`, done: false, later: a.later, goId: giver.id };
+      case 'recouvrer': return { id: a.id, title, status: own ? 'Ta créance : à recouvrer' : a.mode === 'rachat' ? 'Créance rachetée : à recouvrer' : 'À recouvrer pour ' + giver.firstName,
+        hint: `Va trouver ${fullName(target)}, ${by}. ${Il(target)} est en ce moment ${ouLieu(state.locations[target.locationId])}.`, done: false, later: a.later, goId: target.id };
       case 'attente': return { id: a.id, title, status: `Délai accordé : on saura ${dayName(state, a.delayDueDay ?? 0)} si ${target.firstName} paie`, done: false };
       case 'fin': return { id: a.id, title, status: 'Dénouement à lire', hint: a.outcome?.text, done: false, later: a.later };
       default: return { id: a.id, title, status: a.outcome ? (a.outcome.ok ? 'Réussie' : 'Manquée') : 'Close', hint: a.outcome?.text, done: true };

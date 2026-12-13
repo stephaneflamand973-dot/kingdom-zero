@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 377 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
+| `npm test` | 398 tests automatisés (scénarios A–G, phases 2 à 15, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -1997,6 +1997,78 @@ Preuves de C2 : `production/qa/evidence/articles-requetes-*.png`, `articles-comm
 Preuves : `production/qa/evidence/affaire-carte-offre-*.png`, `affaire-carte-face-*.png`, `affaire-carte-fin-*.png`,
 `affaire-requetes-*.png`, `affaire-journal-*.png` (390 × 844 et 1280 × 800).
 
+## Les petites affaires (story 016, 13 décembre)
+
+Demande de Stéphane : « le jeu est toujours trop monotone ». La mesure lui donnait raison. Un joueur qui enchaîne
+« Vivre une semaine » pendant 2 ans ne recevait que 0,12 à 0,19 décision par semaine, et 91 à 94 % des semaines
+passaient sans aucune.
+
+Les **petites affaires** (`src/engine/moments.ts`, fiche `design/gdd/quetes-en-cartes.md` § v1.1) sont des cartes
+à une seule étape. Chacune naît d'un fait du jour autour du joueur, puis se tranche en un choix. Il y en a 14 :
+
+- un patron à court qui demande un prêt (un vrai prêt du joueur, à 5 % par semaine) ;
+- un affamé qui demande l'aumône ;
+- une échéance manquée envers le joueur ;
+- une querelle à trancher ;
+- des noces ;
+- un deuil ;
+- une requête apportée en personne ;
+- une partie de dés ;
+- une provocation (la bagarre se fait à mains nues, personne n'en meurt) ;
+- un atelier à céder ;
+- des gages impayés ;
+- une place perdue ;
+- un malade à veiller ;
+- la fête du premier jour de chaque saison.
+
+Chaque choix passe par le moteur, et rien n'est créé. Elles utilisent la même carte, le même Journal → Affaires
+et le même arrêt de « Vivre une semaine » que La dette.
+
+**Rythme** (valeurs dans `MOMENTS`) :
+
+- une seule petite affaire attend à la fois, et 2 au plus naissent sur 7 jours ;
+- un tirage par jour, réussi 3 fois sur 10 ;
+- une même sorte revient après un délai, et une même personne après 14 jours ;
+- l'échéance manquée et la fête viennent sans tirage ;
+- la naissance ne touche pas au hasard du monde ;
+- une carte sans réponse se referme à son délai (« L'occasion est passée ») et reste au Journal.
+
+**Mesures** (2 ans de « Vivre une semaine », réponses en tournant sur les options, graines 42, 7 et 11) :
+
+- décisions par semaine : **1,19 / 1,38 / 1,41**, contre 0,12 / 0,15 / 0,19 avant ;
+- semaines sans décision : **25 / 9 / 22 %**, contre 94 / 91 / 91 % ;
+- 3 ou 4 décisions au plus en une semaine, chapitres et La dette compris. Sans le plafond de 2 petites affaires
+  par semaine, on montait à 5 ;
+- intégrité 0, et 34 à 35 ms par jour simulé (32 à 35 ms avant) ;
+- 8 ou 9 sortes de cartes par graine. Après 2 ans, la bourse du joueur atteint 1 400 à 3 000 d.
+
+Quatre anciens tests supposaient une semaine sans arrêt, ou un onglet Affaires sans autre carte que La dette. Leur
+mise en place a été adaptée, sans changer ce qu'ils vérifient : `affaires-dette`, `histoire`, `mercenaires` et
+`playtest-intendant`.
+
+### Playtest du 13 décembre, petites affaires — profil débutant, téléphone
+
+En 4 semaines de jeu, le joueur a vu 2 chapitres et 6 sortes de cartes :
+
+- « Odon te défie aux dés » ;
+- « Perrine a besoin d'argent » (prêt de 65 d) ;
+- une requête de réconciliation ;
+- « Martin a perdu sa place » ;
+- La dette ;
+- la fête de l'été (tournée de 36 d).
+
+| ID | Type | Gravité | Ce qui arrive au joueur | Correction | Statut |
+|---|---|---|---|---|---|
+| C1 | Confusion | 3 | « 14 contre 12 : Odon empoche tes 5 d » : quel total est le mien ? | « Ses 14 contre tes 12 », « Tes 14 contre ses 12 » | corrigé, couvert par un test (vu en échec), pas rejoué en jeu |
+| C2 | Visuel | 3 | « S'elle fait défaut », « jusqu'à le Fournil de Perrine » ; le test trouve aussi « L'échéance de Odon » | « Si elle », « jusqu'au Fournil », « d'Odon », y compris dans La dette publiée | corrigé, couvert par des tests (vus en échec) ; « Si elle » et « jusqu'au » vérifiés en jeu |
+| C3 | Visuel | 4 | « Ermengarde Vasseur est mort de vieillesse », « Agnès Corbin et Perrine Fournier sont devenus amis » | « est morte », « morte assassinée », « devenues amies » | corrigé, couvert par un test (vu en échec), pas revu en jeu |
+| C4 | Visuel | 3 | « Tu t'y engages (avant dans 10 jours) » ; La dette disait aussi « avant dans 20 jours » après un délai | « à tenir d'ici 10 jours », « d'ici mardi », « aujourd'hui même » | corrigé, couvert par un test (vu en échec), vérifié en jeu |
+| C5 | Confusion | 3 | Martin demande « où frapper », mais rien ne permet de le recommander à la ferme où je travaille | L'option reste visible, grisée : « La Ferme des Lebrun n'embauche pas en ce moment. » | corrigé, couvert par un test (vu en échec), vérifié en jeu |
+| — | Point fort | — | La fête arrive le soir du premier jour de l'été, avec une tournée que toute la salle boit ; une carte de prêt où il faut peser 65 d sur 147 | — | — |
+
+Preuves : `production/qa/evidence/story-016-*.png` (390 × 844) : les cartes des dés, du prêt, de la requête, de la
+place perdue et de la fête, le choix du prêt, la tournée, puis Journal → Affaires plein et vide.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -2037,6 +2109,8 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
 - Relations affinité/confiance asymétriques, influence sur les prix, refus de commercer motivés
   par des faits connus (« Aldric Ferrand refuse… Depuis que tu l’as insulté… »), apaisement avec le temps.
 - Succession économique : à la mort d’un propriétaire, l’employé le plus compétent reprend l’affaire.
+- Affaires en cartes de décision : La dette (stories 013 à 015) et 14 petites affaires nées des faits du jour
+  (story 016), soit environ une décision par semaine au pilote automatique.
 - Sauvegarde : six emplacements, une sauvegarde rapide et une automatique quotidienne, export/import JSON, versionnement, somme de
   contrôle, contrôle d’intégrité au chargement.
 - Déterminisme complet (même graine + mêmes actions = même monde, testé).

@@ -1,9 +1,11 @@
-# Affaires en cartes — fiche v1.0
+# Affaires en cartes — fiche v1.1
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
 > avant d'écrire ; part de 20 % et rachat à moitié prix, à mesurer par simulation. Stories 013 à 015.
 > Demande : « D'accord pour les quêtes en cartes de décision, fais la fiche » (13/12/2026).
+> **v1.1 (13/12/2026)** : ajout des *petites affaires* (§ v1.1, story 016) après « le jeu est toujours trop
+> monotone ». Décidé sans attendre, sur l'autorisation de Stéphane de décider seul ; **à relire par lui**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -208,11 +210,13 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 013 | Le moteur des affaires : naissance d'un fait, étapes, délais, dénouement ; La dette | Logic |
 | 014 | La carte de décision sur téléphone, et l'onglet Journal → Affaires | UI |
 | 015 | Les affaires et le pilote automatique, la chronique et l'héritier | Integration |
-| 016 | Le fils perdu | Logic |
-| 017 | La pénurie disputée et la brouille (reprise des requêtes de la phase 7) | Logic |
-| 018 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
+| 016 | Les petites affaires : quatorze cartes à une étape, nées des faits du jour (v1.1) | Logic |
+| 017 | Le fils perdu | Logic |
+| 018 | La pénurie disputée et la brouille (reprise des requêtes de la phase 7) | Logic |
+| 019 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
 
-Après 015, on fait un playtest et une mesure. On décide alors de continuer avec 016 et 017, ou de corriger d'abord.
+Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
+montré un jeu trop calme (§ v1.1) : on a corrigé d'abord, et la numérotation a glissé d'un cran.
 
 ## Mesure de la source de « La dette » (13/12/2026)
 
@@ -221,6 +225,75 @@ manquées** entre PNJ : 3,1 à 4,0 par saison pour tout le royaume (0,4 à 1 par
 sans aucune. Presque toutes tournent au défaut la semaine suivante : l'enjeu est réel. Restant dû : médiane 22 d,
 de 11 d (10 %) à 71 d (90 %). L'affaire naît donc de la première échéance manquée, pas du défaut, pour laisser au
 joueur une semaine pour agir (script `freq-dette.mts`, hors dépôt).
+
+## v1.1 — Les petites affaires (13/12/2026)
+
+**Pourquoi.** Après la story 015, Stéphane a trouvé le jeu « toujours trop monotone ». La mesure lui donne raison.
+Un joueur qui enchaîne « Vivre une semaine » pendant 2 ans ne reçoit que 0,12 à 0,19 décision par semaine, et 91 à
+94 % des semaines passent sans aucune. Les affaires en plusieurs étapes resteront rares, parce que leurs faits
+sources le sont (§ Mesure de la source de « La dette »).
+
+**Règle.** Une *petite affaire* est une carte à une seule étape. Elle naît d'un fait du jour autour du joueur, se
+tranche en un choix, puis se referme. Elle utilise la même carte, le même Journal → Affaires et le même arrêt du
+pilote que La dette. Comme La dette, chaque choix passe par le moteur et a des effets réels et comptés : prêt,
+don, embauche, relation, événement vu par les témoins, chronique.
+
+| Petite affaire | Naît de | Choix |
+|---|---|---|
+| Un prêt | un patron qui connaît le joueur (ou qui sait sa bonne réputation) et dont la caisse ne paie plus les ouvriers | prêter (un vrai prêt du joueur : 5 % par semaine, sur 4 semaines) / donner le quart de la somme / refuser |
+| L'aumône | un habitant sans le sou, affamé, sans rien à manger | une miche / 5 d / rien |
+| Une échéance manquée | un emprunteur du joueur qui manque une échéance | réclamer (l'affaire devient La dette, côté créancier) / accorder 14 jours / attendre |
+| Une querelle | une dispute de la veille entre deux habitants | prendre parti pour l'un / pour l'autre / tenter la paix (la chance dépend de la diplomatie) |
+| Des noces | un mariage | offrir un présent / danser / s'excuser |
+| Un deuil | un décès qui laisse un conjoint ou un enfant adulte | aider le foyer / présenter ses condoléances / passer son chemin |
+| Une requête | une requête de la phase 7 offerte la veille ou le jour même par un habitant | accepter / refuser (comme dans l'onglet Requêtes) |
+| Une partie de dés | un habitant joueur (sociable, bavard, ambitieux ou malhonnête) qui a de quoi miser | miser 5 d / 20 d / décliner |
+| Une provocation | un habitant qui déteste le joueur (affinité ≤ −20) | partir / apaiser / se battre (à mains nues : personne n'en meurt) |
+| Un atelier à céder | un atelier en vente que le joueur peut payer | acheter / refuser |
+| Des gages impayés | un ouvrier impayé ; selon qui le paie (un habitant, l'intendance ou le joueur) | payer, promettre ou renvoyer / avancer ou donner / plaider sa cause |
+| Une place perdue | un renvoi | embaucher (dans l'atelier du joueur) / recommander (là où le joueur travaille ; grisé, avec la raison, si on n'y embauche pas) / donner 5 d / rien |
+| Un malade | un habitant fiévreux qui connaît le joueur | le veiller (la fièvre recule ; une chance sur 6 de l'attraper) / une miche / rien |
+| La fête | le premier jour de chaque saison | payer une tournée au prix du comptoir / danser / rentrer tôt |
+
+**Rythme.** Les valeurs sont dans `MOMENTS` (`src/engine/moments.ts`) :
+
+- un tirage par jour, réussi 3 fois sur 10 (`dailyChance` 0,3) ;
+- une seule petite affaire en attente à la fois ;
+- au plus 2 nées sur 7 jours (`weeklyMax`). Sans ce plafond, la mesure donnait jusqu'à 5 décisions dans une
+  semaine : « Vivre une semaine » devenait une suite d'interruptions. Avec lui, on en compte au plus 3 ou 4, chapitres
+  et La dette compris ;
+- une même sorte ne revient qu'après un délai (`kindCooldownDays`, de 0 à 21 jours), et une même personne après 14
+  jours (`npcCooldownDays`). Parmi les sortes possibles, la moins récente passe d'abord ;
+- l'échéance manquée et la fête viennent sans tirage, car ce sont une conséquence et une date ;
+- la naissance tire au sort avec la graine et le jour, pas avec le hasard du monde. Le monde reste donc identique
+  tant que le joueur n'a pas choisi ;
+- une carte sans réponse se referme à son délai (« L'occasion est passée »), sans reproche, et reste au Journal.
+
+**Mesure.** Sur 2 ans, le joueur enchaîne « Vivre une semaine » et répond aux cartes en tournant sur leurs options
+(graines 42, 7 et 11 ; script `measure2.mts`, hors dépôt) :
+
+| | Avant (v1.0) | Après (v1.1) |
+|---|---|---|
+| décisions par semaine | 0,12 / 0,15 / 0,19 | 1,19 / 1,38 / 1,41 |
+| semaines sans décision | 94 / 91 / 91 % | 25 / 9 / 22 % |
+| au plus en une semaine | — | 4 / 3 / 4 |
+| intégrité (argent et objets) | 0 | 0 |
+| temps d'un jour simulé | 32 à 35 ms | 34 à 35 ms |
+
+Chaque graine a vu 8 ou 9 sortes de cartes, et toutes les options ont été jouées sans refus. Les sommes en jeu
+sont petites : un prêt de 30 à 150 d, des dons de 5 à 20 d, des mises de 5 ou 20 d, une tournée au prix du
+comptoir. Après 2 ans, la bourse du joueur qui travaille atteint 1 400 à 3 000 d, et aucune pièce n'est créée ni
+perdue.
+
+**Playtest (13/12/2026, téléphone, profil débutant).** En 4 semaines de jeu, on a vu 6 sortes de cartes (dés,
+prêt, requête, place perdue, La dette, fête) et 2 chapitres. Les constats C1 à C5 ont été corrigés, chacun avec
+un test vu en échec avant la correction :
+
+- C1 : le total des dés ne disait pas qui avait gagné (vérifié par les tests, pas rejoué en jeu) ;
+- C2 : « s'elle », « jusqu'à le », « de Odon » (« Si elle » et « jusqu'au » revus en jeu ; « d'Odon » par les tests) ;
+- C3 : « Ermengarde est mort », « Agnès et Perrine sont devenus amis » (vérifié par les tests, pas revu en jeu) ;
+- C4 : « avant dans 10 jours » (revu en jeu : « à tenir d'ici 10 jours ») ;
+- C5 : la recommandation disparaissait sans explication (revu en jeu : grisée, avec la raison).
 
 ## Risques et questions ouvertes
 

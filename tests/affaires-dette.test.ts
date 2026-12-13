@@ -36,7 +36,8 @@ function scene(owed = 20, opts: { borrowerMoney?: number } = {}): Scene {
   return { s, p, lender, borrower, loan };
 }
 
-const affairs = (s: GameState): Affair[] => s.affairs ?? [];
+/** Les affaires « La dette » seulement : les petites affaires (story 016) ont leurs propres tests. */
+const affairs = (s: GameState): Affair[] => (s.affairs ?? []).filter(a => a.kind === 'dette');
 /** Le débiteur vient sur le même lieu que le joueur (dans le jeu, le joueur va le trouver). */
 /** Laisse passer le temps jusqu'au lendemain de `day`, le joueur nourri et reposé (il attend sur place). */
 function passUntilAfter(s: GameState, day: number): void {

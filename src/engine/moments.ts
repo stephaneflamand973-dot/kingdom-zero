@@ -1,0 +1,929 @@
+// ─────────────────────────────────────────────────────────────
+// Les petites affaires (story 016, fiche design/gdd/quetes-en-cartes.md, § v1.1).
+// Certains jours, un fait réel autour du joueur devient une carte à une seule étape : un patron à court d'argent,
+// un affamé, un débiteur qui manque son échéance, une dispute, des noces, un deuil, une requête, une partie de dés,
+// un ennemi qui cherche querelle, un atelier qui se cède. Chaque choix agit par le moteur (argent, prêts, objets,
+// relations, rachat, bagarre) : rien n'est créé de rien. La fréquence se règle ici (MOMENTS) et se mesure par
+// simulation : une à deux décisions par semaine vécue, sans jamais en empiler.
+// ─────────────────────────────────────────────────────────────
+import { autoBattle, fighterOf } from './combat';
+import { gearBonus } from './gear';
+import { askPrice, fireEmployee, isHiring, hireBest, P, reserveFor, transferItem, transferMoney } from './economy';
+import { businessesForSale, maxWorkersFor } from './enterprise';
+import { chronicle, logEvent } from './events';
+import { kin } from './family';
+import { activeLoans, businessInTrouble, createLoan, debtOf, MAX_DEBT, ownedBusinesses, SEIZE_BUSINESS_MIN, transferBusiness } from './finance';
+import { accord, aLieu, deLieu, leLieu, LeLieu, ouLieu } from './grammaire';
+import { eatFood, finish, guard } from './kernel';
+import { moveTo } from './player';
+import { acceptedQuests, acceptQuest, declineQuest, openOffers, QUEST_NAMES } from './quests';
+import { chance, randInt } from './rng';
+import { gainXp } from './skills';
+import { applyBeliefEffect, localReputation, modifyRelation, REP_GOOD } from './social';
+import { MIN_PER_DAY, START_OFFSET_MIN, toDate, WEEKDAYS } from './time';
+import type { DecisionCard } from './affaires';
+import type { ActionResult, Affair, Business, Character, GameState, Loan, MomentKind, WorldEvent } from './types';
+import { businessesIn, charactersAt, clamp, de, fullName, hasTrait, newId, player, qty, residents, settlementIdOf } from './util';
+
+/** Réglages des petites affaires (story 016) : valeurs mesurées par simulation, voir la fiche § v1.1. */
+export const MOMENTS = {
+  /** Chance qu'un jour sans autre affaire apporte une petite affaire (s'il y a matière). */
+  dailyChance: 0.3,
+  /** Au plus ce nombre de petites affaires sur sept jours (la fiche : « 1 ou 2 cartes par semaine vécue, pas plus »). */
+  weeklyMax: 2,
+  /** Une même personne ne revient pas avant ce nombre de jours. */
+  npcCooldownDays: 14,
+  /** Une même sorte de carte ne revient pas avant ce nombre de jours. */
+  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0 } as Record<MomentKind, number>,
+  /** Un fait (dispute, noces, décès) n'est plus d'actualité après ce nombre de jours. */
+  freshDays: 2,
+  /** Prêt demandé par un patron à court : bornes, et taux de 5 % par semaine sur 4 semaines (comme `lendMoney`). */
+  loan: { min: 30, max: 150, weeks: 4, rate: 0.05, maxShareOfPurse: 0.5 },
+  /** Présents : aumône, noces, deuil (pauvre / aisé), et la part donnée au lieu d'un prêt. */
+  gifts: { alms: 5, wedding: 10, mourning: 10, mourningPoor: 20, loanGiftShare: 0.25 },
+  /** Mises aux dés. */
+  dice: { small: 5, big: 20, partnerMin: 25 },
+  /** Gages avancés à un ouvrier impayé : au plus cette somme, sans intérêt, sur 2 semaines. */
+  wageAdvanceMax: 20,
+  /** Veiller un malade : chance d'attraper sa fièvre, et part de sa maladie que tes soins abrègent. */
+  sickbed: { contagion: 1 / 6, relief: 0.25 },
+  /** Tournée à la fête : au plus ce nombre de chopes payées. */
+  roundMax: 12,
+  /** Hostilité à partir de laquelle un habitant cherche querelle. */
+  rixeAffinity: -20,
+  /** Temps passé (minutes) selon le choix. */
+  minutes: { short: 10, talk: 20, dice: 30, brawl: 20, feast: 120 },
+  /** Heure à laquelle chaque sorte de carte se présente. */
+  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18 } as Record<MomentKind, number>,
+  /** Délai de réponse : jusqu'à ce soir (0) ou ce nombre de jours de plus. */
+  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0 } as Record<MomentKind, number>,
+} as const;
+
+/** Le nom de chaque sorte, pour la carte et le Journal. */
+export const MOMENT_NAMES: Record<MomentKind, string> = {
+  pret: 'Un prêt', aumone: 'L’aumône', creance: 'Une échéance manquée', querelle: 'Une querelle', noces: 'Des noces',
+  deuil: 'Un deuil', requete: 'Une requête', des: 'Une partie de dés', rixe: 'Une provocation', cession: 'Un atelier à céder',
+  salaire: 'Des gages impayés', renvoi: 'Une place perdue', malade: 'Un malade', fete: 'La fête',
+};
+
+const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
+const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
+const dayStart = (day: number): number => day * MIN_PER_DAY - START_OFFSET_MIN;
+const today = (state: GameState): number => toDate(state.time).day;
+const il = (c: Character) => (c.sex === 'F' ? 'elle' : 'il');
+const Il = (c: Character) => (c.sex === 'F' ? 'Elle' : 'Il');
+const le = (c: Character) => (c.sex === 'F' ? 'la' : 'le');
+const e = (c: Character) => (c.sex === 'F' ? 'e' : '');
+const lui = (c: Character) => (c.sex === 'F' ? 'elle' : 'lui');
+/** « s’il », mais « si elle » : « si » ne s’élide que devant « il ». */
+const si = (c: Character) => (c.sex === 'F' ? 'si elle' : 's’il');
+const Si = (c: Character) => (c.sex === 'F' ? 'Si elle' : 'S’il');
+const Le = (c: Character) => (c.sex === 'F' ? 'La' : 'Le');
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** « le », « la », « les » : le pronom qui reprend un nom d'établissement (le Fournil, la Forge, les Mines). */
+const pro = (name: string) => ({ '': 'le', e: 'la', s: 'les', es: 'les' } as Record<string, string>)[accord(name)] ?? 'le';
+const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
+
+/** « lundi », « demain »… : le jour d'une échéance, vu d'aujourd'hui (aussi pour La dette). */
+export function dayName(state: GameState, day: number): string {
+  const d = day - today(state);
+  if (d <= 0) return 'aujourd’hui';
+  if (d === 1) return 'demain';
+  // au-delà d'une semaine, un nom de jour tromperait (« mardi » pour un délai de deux semaines, playtest C4)
+  if (d >= 7) return `dans ${d} jours`;
+  return WEEKDAYS[day % 7].toLowerCase();
+}
+
+/** Un délai : « d’ici mardi », « d’ici demain », « d’ici 12 jours », « aujourd’hui même » (jamais « avant dans 12 jours », C4). */
+export function byDay(state: GameState, day: number): string {
+  const n = dayName(state, day);
+  return n === 'aujourd’hui' ? 'aujourd’hui même' : `d’ici ${n.replace(/^dans /, '')}`;
+}
+
+/**
+ * Hasard des naissances, tiré d'un hachage (graine, jour, sel) et non du générateur du monde : une carte proposée
+ * ne change rien au cours du monde tant que le joueur n'a pas choisi.
+ */
+function hashRand(state: GameState, day: number, salt: number): number {
+  let t = (state.seed ^ Math.imul(day + 1, 0x9e3779b1) ^ Math.imul(salt + 7, 0x85ebca6b)) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// ── Naissance ────────────────────────────────────────────────
+
+interface Seed { kind: MomentKind; giver: Character; target: Character; amount?: number; businessId?: string; questId?: string; loanId?: string }
+
+/** Les faits récents (depuis hier) de ce type dans la localité, du plus récent au plus ancien. */
+function recentEvents(state: GameState, type: WorldEvent['type'], sid: string, day: number): WorldEvent[] {
+  const since = dayStart(day - MOMENTS.freshDays + 1);
+  const out: WorldEvent[] = [];
+  for (let i = state.events.length - 1; i >= 0; i--) {
+    const ev = state.events[i];
+    if (ev.time < since) break;
+    if (ev.type === type && ev.locationId && settlementIdOf(state, ev.locationId) === sid) out.push(ev);
+  }
+  return out;
+}
+
+/** Le dernier fait qui répond au critère, parmi ceux survenus depuis ce moment. */
+function findSince(state: GameState, since: number, pred: (ev: WorldEvent) => boolean): WorldEvent | undefined {
+  for (let i = state.events.length - 1; i >= 0 && state.events[i].time >= since; i--) if (pred(state.events[i])) return state.events[i];
+  return undefined;
+}
+
+/** Ce que pense cette personne du joueur (0 si elle ne le connaît pas). */
+const aff = (c: Character, p: Character): number => c.relations[p.id]?.affinity ?? 0;
+/** Connaît-elle le joueur, en bien ? */
+const knowsWell = (c: Character, p: Character, min = 5): boolean => !!c.relations[p.id] && aff(c, p) >= min;
+
+/** Les candidats du jour, par sorte : chacun repose sur un fait réel du moteur. */
+export function momentCandidates(state: GameState, p: Character, sid: string, day: number): Seed[] {
+  const out: Seed[] = [];
+  const locals = residents(state, sid).filter(c => c.alive && c.age >= 16 && (c.jailedUntil ?? 0) <= state.time && c.activity.kind !== 'travel');
+  const good = localReputation(state, p.id, sid).score >= REP_GOOD;
+  // 1. un prêt : un patron qui te connaît et dont la caisse ne paie plus les ouvriers
+  for (const n of locals) {
+    if (!(knowsWell(n, p) || (good && aff(n, p) >= 0)) || n.money >= 50 || kin(state, p, n)) continue;
+    const b = ownedBusinesses(state, n).find(x => x.kind !== 'manor' && businessInTrouble(x));
+    if (!b || activeLoans(state, { borrowerId: n.id, lenderId: p.id }).length) continue;
+    const need = b.wage * 8 * Math.max(1, b.employees.length) * 5 - b.treasury;
+    const amount = Math.min(MOMENTS.loan.max, round5(need), Math.floor(p.money * MOMENTS.loan.maxShareOfPurse / 5) * 5);
+    if (amount < MOMENTS.loan.min || debtOf(state, n.id) + Math.round(amount * (1 + MOMENTS.loan.rate * MOMENTS.loan.weeks)) > MAX_DEBT) continue;
+    out.push({ kind: 'pret', giver: n, target: n, amount, businessId: b.id });
+  }
+  // 2. l'aumône : un habitant sans le sou, le ventre vide, et rien à manger sur lui
+  for (const n of locals) {
+    if (n.money >= 10 || n.needs.hunger < 55 || qty(n.inventory, 'bread') + qty(n.inventory, 'grain') > 0 || kin(state, p, n) || aff(n, p) < -10) continue;
+    if (p.money < MOMENTS.gifts.alms && qty(p.inventory, 'bread') === 0) continue;
+    out.push({ kind: 'aumone', giver: n, target: n });
+  }
+  // 3. une querelle d'hier : l'un des deux, qui t'apprécie, vient te prendre à témoin
+  for (const ev of recentEvents(state, 'argument', sid, day)) {
+    const a = ev.actorId ? state.characters[ev.actorId] : undefined, b = ev.targetId ? state.characters[ev.targetId] : undefined;
+    if (!a?.alive || !b?.alive || a.isPlayer || b.isPlayer || a.age < 16 || b.age < 16) continue;
+    const [giver, other] = aff(a, p) >= aff(b, p) ? [a, b] : [b, a];
+    if (!knowsWell(giver, p, 0) || !locals.includes(giver)) continue;
+    out.push({ kind: 'querelle', giver, target: other });
+  }
+  // 4. des noces : l'un des époux te connaît et t'invite
+  for (const ev of recentEvents(state, 'wedding', sid, day)) {
+    const a = ev.actorId ? state.characters[ev.actorId] : undefined, b = ev.targetId ? state.characters[ev.targetId] : undefined;
+    if (!a?.alive || !b?.alive || a.isPlayer || b.isPlayer) continue;
+    const [giver, other] = aff(a, p) >= aff(b, p) ? [a, b] : [b, a];
+    if (!knowsWell(giver, p)) continue;
+    out.push({ kind: 'noces', giver, target: other, amount: MOMENTS.gifts.wedding });
+  }
+  // 5. un deuil : le veuf, la veuve ou l'aîné du défunt reçoit ceux qui viennent
+  for (const ev of recentEvents(state, 'death', sid, day)) {
+    const dead = ev.actorId ? state.characters[ev.actorId] : undefined;
+    if (!dead || dead.alive || dead.isPlayer) continue;
+    const widow = findSince(state, ev.time, x => x.type === 'widowhood' && x.targetId === dead.id)?.actorId;
+    const family = [widow, ...dead.childIds].map(id => (id ? state.characters[id] : undefined))
+      .filter((c): c is Character => !!c?.alive && !c.isPlayer && c.age >= 16 && settlementIdOf(state, c.homeId) === sid);
+    const giver = family[0];
+    if (!giver || kin(state, p, giver) || !(knowsWell(giver, p, 0) || knowsWell(dead, p))) continue;
+    const poor = giver.money < 30;
+    out.push({ kind: 'deuil', giver, target: dead, amount: poor ? MOMENTS.gifts.mourningPoor : MOMENTS.gifts.mourning });
+  }
+  // 6. une requête (phase 7) : le donneur vient la proposer en personne, au lieu d'attendre dans l'onglet
+  const surfaced = new Set((state.affairs ?? []).map(a => a.questId).filter(Boolean));
+  if (acceptedQuests(state).length < 3) {
+    for (const q of openOffers(state)) {
+      const n = state.characters[q.giverId];
+      if (!n?.alive || surfaced.has(q.id) || q.offeredDay < day - 1 || q.deadlineDay <= day || !locals.includes(n)) continue;
+      out.push({ kind: 'requete', giver: n, target: q.targetId ? state.characters[q.targetId] ?? n : n, questId: q.id });
+    }
+  }
+  // 7. une partie de dés : un habitant qui a de quoi miser te défie, le soir
+  if (p.money >= MOMENTS.dice.small) {
+    for (const n of locals) {
+      if (n.money < MOMENTS.dice.partnerMin || aff(n, p) < -5 || n.age > 65 || kin(state, p, n)) continue;
+      if (!(hasTrait(n, 'sociable') || hasTrait(n, 'bavard') || hasTrait(n, 'ambitieux') || hasTrait(n, 'malhonnete'))) continue;
+      out.push({ kind: 'des', giver: n, target: n });
+    }
+  }
+  // 8. une provocation : un habitant qui te hait te barre le chemin
+  if (p.health >= 40) {
+    for (const n of locals) {
+      if (aff(n, p) > MOMENTS.rixeAffinity || n.age > 60 || n.health < 40 || kin(state, p, n)) continue;
+      out.push({ kind: 'rixe', giver: n, target: n });
+    }
+  }
+  // 9. un atelier qui se cède : son patron (âgé, ou ruiné) te l'offre, et tu as de quoi
+  for (const o of businessesForSale(state, p)) {
+    const s = o.seller ? state.characters[o.seller] : undefined;
+    if (!s?.alive || s.isPlayer || settlementIdOf(state, o.b.locationId) !== sid || o.price > p.money || aff(s, p) < 0) continue;
+    out.push({ kind: 'cession', giver: s, target: s, amount: o.price, businessId: o.b.id });
+  }
+  // 10. des gages impayés : un ouvrier n'a pas été payé ; il vient te voir s'il te connaît, ou parce que c'est toi
+  //     qui le paies (son patron peut être un habitant, l'intendance, ou toi)
+  for (const ev of recentEvents(state, 'unpaid', sid, day)) {
+    const w = ev.targetId ? state.characters[ev.targetId] : undefined, boss = ev.actorId ? state.characters[ev.actorId] : undefined;
+    if (!w?.alive || w.isPlayer || w.unpaidWages <= 0 || w.employerId !== ev.businessId || kin(state, p, w)) continue;
+    if (!(boss?.isPlayer || knowsWell(w, p)) || (boss && !boss.alive)) continue;
+    if (out.some(x => x.kind === 'salaire' && x.giver.id === w.id)) continue;
+    out.push({ kind: 'salaire', giver: w, target: boss ?? w, businessId: ev.businessId, amount: w.unpaidWages });
+  }
+  // 11. une place perdue : un habitant qui te connaît vient d'être renvoyé et cherche de l'ouvrage
+  for (const ev of recentEvents(state, 'fire', sid, day)) {
+    const w = ev.targetId ? state.characters[ev.targetId] : undefined;
+    if (!w?.alive || w.isPlayer || w.employerId || !knowsWell(w, p) || kin(state, p, w) || w.age >= 65) continue;
+    if (out.some(x => x.kind === 'renvoi' && x.giver.id === w.id)) continue;
+    const boss = ev.actorId ? state.characters[ev.actorId] : undefined;
+    out.push({ kind: 'renvoi', giver: w, target: boss?.alive && !boss.isPlayer ? boss : w, businessId: ev.businessId });
+  }
+  // 12. un malade : quelqu'un qui te connaît est cloué au lit par la fièvre
+  for (const ev of recentEvents(state, 'sickness', sid, day)) {
+    const c = ev.actorId ? state.characters[ev.actorId] : undefined;
+    if (!c?.alive || c.isPlayer || c.sick <= 0 || !knowsWell(c, p) || kin(state, p, c)) continue;
+    if (out.some(x => x.kind === 'malade' && x.giver.id === c.id)) continue;
+    out.push({ kind: 'malade', giver: c, target: c });
+  }
+  return out;
+}
+
+/** La fête de saison (premier jour de chaque saison, le soir) : le tavernier t'y attend. Elle revient à date fixe. */
+function feastSeed(state: GameState, sid: string, day: number): Seed | undefined {
+  if (toDate(dayStart(day)).dayOfSeason !== 1) return undefined;
+  const tavern = businessesIn(state, sid).find(b => b.kind === 'tavern');
+  const host = tavern?.ownerId ? state.characters[tavern.ownerId] : undefined;
+  return tavern && host?.alive && !host.isPlayer ? { kind: 'fete', giver: host, target: host, businessId: tavern.id } : undefined;
+}
+
+/** Une créance du joueur dont l'échéance vient d'être manquée (prêt accordé par une carte, ou au comptoir). */
+function missedCredit(state: GameState, p: Character, day: number): Seed | undefined {
+  const known = new Set((state.affairs ?? []).map(a => a.loanId).filter(Boolean));
+  for (const loan of state.loans) {
+    if (loan.lenderId !== p.id || loan.status !== 'active' || loan.missed !== 1 || loan.nextDueDay <= day + 1 || known.has(loan.id)) continue;
+    const b = state.characters[loan.borrowerId];
+    if (!b?.alive || b.isPlayer) continue;
+    return { kind: 'creance', giver: b, target: b, loanId: loan.id, amount: loan.remaining };
+  }
+  return undefined;
+}
+
+/**
+ * Chaque jour, après La dette : peut-être une petite affaire. Une créance manquée et la fête de saison viennent
+ * d'abord (une conséquence, une date fixe) ; sinon, une chance par jour (`roll`, tiré par hachage, peut être imposé),
+ * une seule carte en attente à la fois, au plus `weeklyMax` sur sept jours, et parmi les sortes qui ont matière,
+ * la moins récente. Renvoie l'affaire née, s'il y en a une.
+ */
+export function bornMoment(state: GameState, day: number, roll = hashRand(state, day, 1)): Affair | undefined {
+  const p = player(state);
+  if (!p?.alive || p.age < 16 || state.observer) return undefined;
+  const all = state.affairs ??= [];
+  if (all.some(a => a.kind !== 'dette' && a.playerId === p.id && a.step === 'offre')) return undefined;
+  if (state.locations[p.locationId]?.kind === 'road') return undefined;
+  const sid = settlementIdOf(state, p.locationId);
+  const memo = state.momentMemo ??= { kinds: {}, npcs: {} };
+  // une créance manquée (conséquence d'un prêt) et la fête de saison (date fixe) viennent sans tirage
+  let seed = missedCredit(state, p, day) ?? (memo.kinds.fete === day ? undefined : feastSeed(state, sid, day));
+  if (!seed) {
+    const lastWeek = all.filter(a => a.kind !== 'dette' && a.playerId === p.id && toDate(a.createdTime).day > day - 7).length;
+    if (lastWeek >= MOMENTS.weeklyMax) return undefined;
+    if (roll >= MOMENTS.dailyChance) return undefined;
+    const fresh = momentCandidates(state, p, sid, day).filter(s => {
+      const k = memo.kinds[s.kind], n = memo.npcs[s.giver.id];
+      return (k === undefined || day - k >= MOMENTS.kindCooldownDays[s.kind]) && (n === undefined || day - n >= MOMENTS.npcCooldownDays);
+    });
+    if (!fresh.length) return undefined;
+    // la sorte la moins récente d'abord (jamais vue avant tout), puis un tirage parmi ses candidats
+    const kinds = [...new Set(fresh.map(s => s.kind))].sort((a, b) => (memo.kinds[a] ?? -1e9) - (memo.kinds[b] ?? -1e9) || (a < b ? -1 : 1));
+    const pool = fresh.filter(s => s.kind === kinds[0]);
+    seed = pool[Math.floor(hashRand(state, day, 2) * pool.length)];
+  }
+  const hour = MOMENTS.hour[seed.kind];
+  const loan = seed.loanId ? state.loans.find(l => l.id === seed!.loanId) : undefined;
+  const a: Affair = {
+    id: newId(state, 'af'), kind: seed.kind, giverId: seed.giver.id, targetId: seed.target.id, settlementId: sid, playerId: p.id,
+    step: 'offre', createdTime: state.time, choices: [], amount: seed.amount, businessId: seed.businessId, questId: seed.questId, loanId: seed.loanId,
+    showFrom: dayStart(day) + hour * 60,
+    deadline: loan ? dayStart(loan.nextDueDay) : dayStart(day + MOMENTS.extraDays[seed.kind]) + 22 * 60,
+    variant: Math.floor(hashRand(state, day, 3) * 2),
+  };
+  all.push(a);
+  memo.kinds[seed.kind] = day;
+  memo.npcs[seed.giver.id] = day;
+  for (const [id, d] of Object.entries(memo.npcs)) if (day - d > 60) delete memo.npcs[id]; // la mémoire n'a pas à grossir
+  return a;
+}
+
+/** Une petite affaire devient sans objet (personne disparue, requête retirée, délai passé) : elle se referme sans reproche. */
+export function advanceMoment(state: GameState, a: Affair): void {
+  if (a.step !== 'offre') return;
+  const giver = state.characters[a.giverId];
+  const gone = !giver?.alive || a.playerId !== state.playerId || state.time >= a.deadline
+    || (a.kind === 'requete' && (state.quests ?? []).find(q => q.id === a.questId)?.status !== 'offerte')
+    || (a.kind === 'creance' && state.loans.find(l => l.id === a.loanId)?.status !== 'active')
+    || (a.kind === 'cession' && state.businesses[a.businessId ?? '']?.ownerId !== a.giverId)
+    || !momentCard(state, a); // plus rien à décider (gages payés, fièvre tombée…)
+  if (gone) { a.step = 'close'; a.later = undefined; a.outcome = { ok: false, text: 'L’occasion est passée.', time: state.time }; }
+}
+
+// ── Cartes ───────────────────────────────────────────────────
+
+/** Les termes d'un prêt accordé par le joueur sur une carte (4 semaines à 5 %). */
+function loanDue(amount: number): { totalDue: number; installment: number } {
+  const totalDue = Math.round(amount * (1 + MOMENTS.loan.rate * MOMENTS.loan.weeks));
+  return { totalDue, installment: Math.ceil(totalDue / MOMENTS.loan.weeks) };
+}
+/** Chance de réconcilier deux fâchés, ou d'apaiser un furieux : diplomatie et charisme. */
+export function peaceChance(p: Character): number {
+  return clamp(0.3 + p.skills.diplomatie / 150 + (p.attributes.charisme - 5) * 0.05, 0.15, 0.85);
+}
+/** Chance qu'un patron écoute le joueur plaider pour un ouvrier : ce qu'il pense de lui, et sa diplomatie. */
+export function pleaChance(p: Character, boss: Character): number {
+  const r = boss.relations[p.id];
+  return clamp(0.25 + ((r?.affinity ?? 0) + (r?.trust ?? 0)) / 150 + p.skills.diplomatie / 200, 0.1, 0.85);
+}
+/** Chance qu'un patron embauche sur la recommandation du joueur. */
+export function recChance(state: GameState, p: Character, b: Business): number {
+  const r = b.ownerId ? state.characters[b.ownerId]?.relations[p.id] : undefined;
+  return clamp(0.3 + (r?.trust ?? 0) / 100 + (r?.affinity ?? 0) / 200, 0.1, 0.9);
+}
+/** Un atelier du joueur, dans la localité, qui peut prendre un ouvrier de plus. */
+function myOpening(state: GameState, p: Character, sid: string): Business | undefined {
+  return ownedBusinesses(state, p).find(b => b.kind !== 'manor' && settlementIdOf(state, b.locationId) === sid && b.employees.length < maxWorkersFor(b.kind));
+}
+/** L'atelier de la localité où le joueur travaille, tenu par un habitant. */
+function myWorkplace(state: GameState, p: Character, sid: string): Business | undefined {
+  const b = p.employerId ? state.businesses[p.employerId] : undefined;
+  if (!b || b.kind === 'manor' || !b.ownerId || b.ownerId === p.id || settlementIdOf(state, b.locationId) !== sid) return undefined;
+  return b;
+}
+/** Le même atelier, s'il embauche. */
+function myRecommendation(state: GameState, p: Character, sid: string): Business | undefined {
+  const b = myWorkplace(state, p, sid);
+  return b && isHiring(state, b) ? b : undefined;
+}
+/** Une tournée : une chope par personne présente à la taverne (le joueur compris), au prix du comptoir. */
+function roundCost(state: GameState, tavern: Business): { n: number; cost: number } {
+  const n = Math.min(MOMENTS.roundMax, charactersAt(state, tavern.locationId).length + 1, qty(tavern.stock, 'ale'));
+  return { n, cost: n * Math.max(1, askPrice(state, tavern, 'ale')) };
+}
+
+/** Quelqu'un à faire danser aux noces : un ou une célibataire d'âge voisin, qui n'est pas de ta famille. */
+function partnerAt(state: GameState, p: Character, sid: string, except: string[]): Character | undefined {
+  if (p.spouseId && state.characters[p.spouseId]?.alive) return undefined;
+  return residents(state, sid)
+    .filter(c => c.alive && !except.includes(c.id) && c.sex !== p.sex && !c.spouseId && Math.abs(c.age - p.age) <= 10 && c.age >= 16 && !kin(state, p, c))
+    .sort((x, y) => aff(y, p) - aff(x, p) || (x.id < y.id ? -1 : 1))[0];
+}
+
+/** La carte d'une petite affaire en attente. */
+export function momentCard(state: GameState, a: Affair): DecisionCard | undefined {
+  const g = state.characters[a.giverId], t = state.characters[a.targetId];
+  const p = player(state);
+  if (!g || !t || a.step !== 'offre') return undefined;
+  const kicker = `Une affaire · ${MOMENT_NAMES[a.kind as MomentKind]}`;
+  const v = a.variant ?? 0;
+  const card = (title: string, text: string, options: DecisionCard['options']): DecisionCard => ({ affairId: a.id, kicker, title, text, options });
+  switch (a.kind) {
+    case 'pret': {
+      const b = state.businesses[a.businessId ?? ''], amount = a.amount ?? 0;
+      if (!b) return undefined;
+      const { totalDue } = loanDue(amount);
+      const gift = round5(amount * MOMENTS.gifts.loanGiftShare);
+      const text = v === 0
+        ? `${fullName(g)} vient te trouver, le bonnet à la main. ${LeLieu(b.name)} n’a plus de quoi payer ses ouvriers cette semaine. « Prête-moi ${amount} d : je t’en rendrai ${totalDue} en quatre semaines, sur ma parole. »`
+        : `« Je ne te le demanderais pas si j’avais le choix. » ${fullName(g)} te montre la caisse ${deLieu(b.name)}, presque vide : il lui faut ${amount} d pour tenir. ${Il(g)} t’en rendrait ${totalDue} en quatre semaines.`;
+      return card(`${g.firstName} a besoin d’argent`, text, [
+        { id: 'preter', label: `Prêter ${amount} d`, detail: `${totalDue} d te reviendront en quatre semaines. ${Si(g)} fait défaut, ses biens seront saisis pour toi${amount >= SEIZE_BUSINESS_MIN ? `, jusqu’${aLieu(b.name)} s’il le faut` : ''}.`, disabled: p.money < amount ? `Il te faut ${amount} d.` : undefined },
+        { id: 'donner', label: `Lui donner ${gift} d, sans retour`, detail: `${Il(g)} ne l’oubliera pas, et on le saura.`, disabled: p.money < gift ? `Il te faut ${gift} d.` : undefined },
+        { id: 'refuser', label: 'Refuser', detail: `${Il(g)} ira frapper à une autre porte.` },
+      ]);
+    }
+    case 'aumone': {
+      const bread = qty(p.inventory, 'bread') > 0;
+      const text = v === 0
+        ? `${fullName(g)} t’arrête au coin de la rue. ${Il(g)} n’a pas mangé depuis hier, et sa bourse est vide. « Ce que tu pourras, ${p.firstName}. Dieu te le rendra. »`
+        : `Tu reconnais ${fullName(g)}, assis${e(g)} contre un mur, les traits tirés par la faim. ${Il(g)} te regarde passer sans oser rien demander.`;
+      return card(`${g.firstName} a faim`, text, [
+        { id: 'pain', label: 'Lui donner une miche', detail: 'De quoi tenir la journée.', disabled: bread ? undefined : 'Tu n’as pas de pain sur toi.' },
+        { id: 'pieces', label: `Lui donner ${MOMENTS.gifts.alms} d`, detail: 'De quoi s’acheter du pain.', disabled: p.money < MOMENTS.gifts.alms ? `Il te faut ${MOMENTS.gifts.alms} d.` : undefined },
+        { id: 'rien', label: 'Passer ton chemin', detail: 'Tu as tes propres soucis.' },
+      ]);
+    }
+    case 'creance': {
+      const loan = state.loans.find(l => l.id === a.loanId);
+      if (!loan) return undefined;
+      return card(`L’échéance ${de(g.firstName)}`, `${fullName(g)} n’a pas pu te verser son échéance. ${Il(g)} te doit encore ${loan.remaining} d. Prochaine échéance ${dayName(state, loan.nextDueDay)} : ${si(g)} la manque aussi, ses biens seront saisis pour toi${loan.remaining >= SEIZE_BUSINESS_MIN && ownedBusinesses(state, g).some(b => b.kind !== 'manor') ? ', et son atelier avec' : ''}.`, [
+        { id: 'reclamer', label: 'Aller lui réclamer ton dû', detail: `${Il(g)} est en ce moment ${ouLieu(state.locations[g.locationId])}. Les témoins s’en souviendront.` },
+        { id: 'delai', label: 'Lui accorder 14 jours', detail: `${Il(g)} s’en souviendra.` },
+        { id: 'attendre', label: 'Attendre l’échéance', detail: 'La loi fera le reste, s’il le faut.' },
+      ]);
+    }
+    case 'querelle': {
+      const text = v === 0
+        ? `${fullName(g)} et ${fullName(t)} se sont disputé${g.sex === 'F' && t.sex === 'F' ? 'es' : 's'}, et tout le quartier l’a entendu. ${g.firstName} vient te prendre à témoin : « Dis-${le(t)}, toi, qui a raison ! » ${t.firstName} attend ta réponse, les bras croisés.`
+        : `On ne parle que de la brouille entre ${fullName(g)} et ${fullName(t)}. ${g.firstName} t’attrape par la manche : « Toi, on t’écoute. Dis-${le(t)} devant tout le monde, qui a raison. »`;
+      return card(`${g.firstName} contre ${t.firstName}`, text, [
+        { id: 'pour', label: `Donner raison à ${g.firstName}`, detail: `${t.firstName} ne te le pardonnera pas de sitôt.` },
+        { id: 'contre', label: `Donner raison à ${t.firstName}`, detail: `${g.firstName} se sentira trahi${e(g)}.` },
+        { id: 'paix', label: 'Tenter de les réconcilier', detail: `Il faut du tact (${Math.round(peaceChance(p) * 100)} % de chances). Raté, tu les fâches tous les deux.` },
+      ]);
+    }
+    case 'noces': {
+      const gift = a.amount ?? MOMENTS.gifts.wedding;
+      const partner = partnerAt(state, p, a.settlementId, [g.id, t.id]);
+      const text = v === 0
+        ? `${fullName(g)} épouse ${fullName(t)}. On danse déjà sur la place, et ${g.firstName} t’a fait dire que tu serais ${p.sex === 'F' ? 'la bienvenue' : 'le bienvenu'} au banquet.`
+        : `Les cloches sonnent pour ${g.firstName} et ${t.firstName}. Une place t’attend à leur table, si tu veux bien la prendre.`;
+      return card(`Les noces ${de(g.firstName)} et ${t.firstName}`, text, [
+        { id: 'present', label: `Y aller avec un présent (${gift} d)`, detail: 'Deux heures de fête. Les mariés s’en souviendront, et les invités aussi.', disabled: p.money < gift ? `Il te faut ${gift} d.` : undefined },
+        { id: 'danser', label: 'Y aller les mains vides', detail: partner ? `Deux heures de fête. ${partner.firstName} y sera aussi…` : 'Deux heures de fête, à danser et à boire.' },
+        { id: 'excuser', label: 'T’excuser', detail: 'Le travail n’attend pas.' },
+      ]);
+    }
+    case 'deuil': {
+      const gift = a.amount ?? MOMENTS.gifts.mourning;
+      const who = t.childIds.includes(g.id) ? (g.sex === 'F' ? 'sa fille' : 'son fils') : (g.sex === 'F' ? 'sa veuve' : 'son veuf');
+      const poor = g.money < 30;
+      return card(`Le deuil ${de(g.firstName)}`, `${fullName(t)} est mort${e(t)}. ${g.firstName}, ${who}, reçoit ceux qui viennent ${le(t)} pleurer${poor ? ' ; on dit qu’il ne reste presque rien au foyer' : ''}.`, [
+        { id: 'aider', label: `Aider la famille (${gift} d)`, detail: poor ? 'Ce sera du pain sur la table.' : 'Un geste qu’on n’oublie pas.', disabled: p.money < gift ? `Il te faut ${gift} d.` : undefined },
+        { id: 'condoleances', label: 'Présenter tes condoléances', detail: 'Une demi-heure, quelques mots.' },
+        { id: 'passer', label: 'Passer ton chemin', detail: `Tu connaissais à peine ${t.firstName}.` },
+      ]);
+    }
+    case 'requete': {
+      const q = (state.quests ?? []).find(x => x.id === a.questId);
+      if (!q) return undefined;
+      const full = acceptedQuests(state).length >= 3;
+      return card(`${QUEST_NAMES[q.kind]} : ${g.firstName}`, `${fullName(g)} vient te trouver. ${q.text}`, [
+        { id: 'accepter', label: 'Accepter', detail: `Tu t’y engages, à tenir ${byDay(state, q.deadlineDay)} ; Requêtes te dira où aller.`, disabled: full ? 'Tu as déjà trois engagements en cours.' : undefined },
+        { id: 'refuser', label: 'Refuser poliment', detail: `${g.firstName} trouvera quelqu’un d’autre.` },
+      ]);
+    }
+    case 'des': {
+      const { small, big } = MOMENTS.dice;
+      const text = v === 0
+        ? `La journée finie, ${fullName(g)} sort trois dés de sa bourse et te défie : « Une partie, pour voir si la chance t’aime ? »`
+        : `« Tu as l’air d’avoir la main heureuse ce soir. » ${fullName(g)} fait rouler ses dés sur la table et pose une pièce à côté.`;
+      return card(`${g.firstName} te défie aux dés`, text, [
+        { id: 'petite', label: `Miser ${small} d`, detail: 'Le plus gros total gagne la mise.', disabled: p.money < small ? `Il te faut ${small} d.` : undefined },
+        { id: 'grosse', label: `Miser ${big} d`, detail: hasTrait(g, 'colerique') ? `${g.firstName} n’aime pas perdre.` : 'Gros jeu, grosse prise.', disabled: p.money < big ? `Il te faut ${big} d.` : g.money < big ? `${g.firstName} n’a pas de quoi miser autant.` : undefined },
+        { id: 'decliner', label: 'Décliner', detail: 'Le jeu, c’est pour les fous.' },
+      ]);
+    }
+    case 'rixe': {
+      const text = v === 0
+        ? `${fullName(g)} te barre le chemin, les poings serrés. « Toi… ça fait longtemps que j’attends ça. » Les badauds s’arrêtent pour voir.`
+        : `${fullName(g)} a bu, et ${il(g)} t’a vu${e(p)}. ${Il(g)} crache par terre devant toi et lance, assez fort pour que tout le monde entende : « Alors, on fait moins ${p.sex === 'F' ? 'la fière' : 'le fier'} ? »`;
+      return card(`${g.firstName} te cherche`, text, [
+        { id: 'battre', label: 'Lui faire face', detail: `Une bagarre à mains nues : on n’y meurt pas, mais on y laisse des plumes (ta force ${p.attributes.force}, la sienne ${g.attributes.force}).` },
+        { id: 'apaiser', label: `${Le(g)} calmer`, detail: `Avec des mots (${Math.round(peaceChance(p) * 100)} % de chances). Raté, ${il(g)} frappe le premier.` },
+        { id: 'partir', label: 'Passer ton chemin', detail: 'On te verra filer.' },
+      ]);
+    }
+    case 'salaire': {
+      const b = state.businesses[a.businessId ?? ''];
+      if (!b || g.unpaidWages <= 0 || g.employerId !== b.id) return undefined;
+      const advance = Math.min(MOMENTS.wageAdvanceMax, g.unpaidWages);
+      if (t.id === p.id) {
+        // c'est toi le patron : ton ouvrier vient réclamer son dû
+        return card(`${g.firstName} réclame ses gages`, `${fullName(g)} t’attend devant ${leLieu(b.name)}. La caisse est vide, et tu lui dois ${g.unpaidWages} d de gages. « J’ai une famille à nourrir, moi. »`, [
+          { id: 'payer', label: `${Le(g)} payer de ta bourse (${g.unpaidWages} d)`, detail: `${Il(g)} retournera au travail le cœur léger.`, disabled: p.money < g.unpaidWages ? `Il te faut ${g.unpaidWages} d.` : undefined },
+          { id: 'promettre', label: 'Lui promettre pour la semaine prochaine', detail: `${Il(g)} attendra… peut-être.` },
+          { id: 'renvoyer', label: `${Le(g)} renvoyer`, detail: `Une bouche de moins à payer ; l’arriéré est perdu pour ${lui(g)}.` },
+        ]);
+      }
+      if (t.id === g.id) {
+        // l'intendance (personne à qui plaider) ne paie plus ses journaliers
+        return card(`Les gages ${de(g.firstName)}`, `${fullName(g)} travaille pour ${leLieu(b.name)}, mais le trésor est vide : on lui doit ${g.unpaidWages} d de gages. « Je n’ai plus de quoi manger, ${p.firstName}. Rien qu’en attendant qu’on me paie. »`, [
+          { id: 'avancer', label: `Lui avancer ${advance} d`, detail: `Sans intérêt : ${il(g)} te les rendra en deux semaines, une fois payé${e(g)}.`, disabled: p.money < advance ? `Il te faut ${advance} d.` : undefined },
+          { id: 'donner', label: `Lui donner ${MOMENTS.gifts.alms} d`, disabled: p.money < MOMENTS.gifts.alms ? `Il te faut ${MOMENTS.gifts.alms} d.` : undefined },
+          { id: 'rien', label: 'Ne pas t’en mêler', detail: 'Ce n’est pas toi qui le paies.' },
+        ]);
+      }
+      return card(`Les gages ${de(g.firstName)}`, `${fullName(g)} n’a pas été payé${e(g)} depuis des jours : la caisse ${deLieu(b.name)} est vide, et ${t.firstName} lui doit ${g.unpaidWages} d. « ${t.firstName} t’écoutera peut-être, toi. Moi, je n’ai plus de quoi manger. »`, [
+        { id: 'plaider', label: `Parler à ${t.firstName} en sa faveur`, detail: `${t.firstName} a ${t.money >= g.unpaidWages ? 'de quoi payer sur sa bourse' : t.money > 0 ? 'peu d’argent sur lui' : 'les poches vides'}, ${si(t)} veut bien t’écouter (${Math.round(pleaChance(p, t) * 100)} %).` },
+        { id: 'avancer', label: `Lui avancer ${advance} d`, detail: `Sans intérêt : ${il(g)} te les rendra en deux semaines, une fois payé${e(g)}.`, disabled: p.money < advance ? `Il te faut ${advance} d.` : undefined },
+        { id: 'rien', label: 'Ne pas t’en mêler', detail: `C’est l’affaire ${de(t.firstName)}.` },
+      ]);
+    }
+    case 'renvoi': {
+      const old = state.businesses[a.businessId ?? ''];
+      const mine = myOpening(state, p, a.settlementId), work = myWorkplace(state, p, a.settlementId), rec = myRecommendation(state, p, a.settlementId);
+      const opts: DecisionCard['options'] = [];
+      if (mine) opts.push({ id: 'embaucher', label: `L’embaucher ${aLieu(mine.name)}`, detail: `${mine.wage} d de l’heure, sur la caisse ${deLieu(mine.name)}.`, disabled: mine.treasury < reserveFor(mine) * 1.2 ? 'La caisse ne paierait pas un ouvrier de plus.' : undefined });
+      else if (rec) opts.push({ id: 'recommander', label: `${Le(g)} recommander à ${state.characters[rec.ownerId!].firstName}`, detail: `${cap(aLieu(rec.name))}, on embauche : ${Math.round(recChance(state, p, rec) * 100)} % de chances qu’on ${le(g)} prenne sur ta parole.` });
+      // l'atelier où tu travailles n'embauche pas : l'option reste visible, grisée, et dit pourquoi (playtest C5)
+      else if (work) opts.push({ id: 'recommander', label: `${Le(g)} recommander à ${state.characters[work.ownerId!].firstName}`, disabled: `${LeLieu(work.name)} n’embauche pas en ce moment.` });
+      opts.push({ id: 'donner', label: `Lui donner ${MOMENTS.gifts.alms} d pour tenir`, disabled: p.money < MOMENTS.gifts.alms ? `Il te faut ${MOMENTS.gifts.alms} d.` : undefined });
+      opts.push({ id: 'rien', label: 'Lui souhaiter bonne chance' });
+      return card(`${g.firstName} a perdu sa place`, `${old ? `${t.id !== g.id ? fullName(t) : 'On'} a renvoyé ${fullName(g)} ${deLieu(old.name)}` : `${fullName(g)} a perdu sa place`}. ${Il(g)} cherche de l’ouvrage, n’importe lequel, et vient te demander si tu sais où frapper.`, opts);
+    }
+    case 'malade': {
+      if (g.sick <= 0) return undefined;
+      const bread = qty(p.inventory, 'bread') > 0;
+      const alone = !g.spouseId && !g.childIds.some(id => state.characters[id]?.alive && state.characters[id].age >= 14);
+      return card(`${g.firstName} est malade`, `${fullName(g)} est cloué${e(g)} au lit par la fièvre. ${alone ? 'Personne ne passe ' + le(g) + ' voir.' : 'Les siens se relaient à son chevet, épuisés.'}`, [
+        { id: 'veiller', label: `${Le(g)} veiller une soirée`, detail: `Tes soins abrégeront sa fièvre, mais elle se prend (une chance sur ${Math.round(1 / MOMENTS.sickbed.contagion)}).` },
+        { id: 'pain', label: 'Lui porter une miche', detail: 'Sans t’attarder.', disabled: bread ? undefined : 'Tu n’as pas de pain sur toi.' },
+        { id: 'rien', label: 'Garder tes distances', detail: 'La fièvre ne pardonne pas.' },
+      ]);
+    }
+    case 'fete': {
+      const tavern = state.businesses[a.businessId ?? ''];
+      if (!tavern) return undefined;
+      const round = roundCost(state, tavern);
+      const fest = state.festivals.find(f => f.day === today(state) && f.settlementId === a.settlementId);
+      return card(fest?.name ?? 'La fête de saison', `C’est jour de fête à ${state.settlements[a.settlementId].name}${fest?.alePaid ? ' : l’intendance offre la bière' : ''}. ${fullName(g)} a sorti les tonneaux ${aLieu(tavern.name)}, on chante déjà, et on te fait signe d’entrer.`, [
+        { id: 'tournee', label: `Payer une tournée (${round.cost} d)`, detail: `${round.n} chope${round.n > 1 ? 's' : ''} pour l’assistance : on boira à ta santé.`, disabled: round.n === 0 ? 'Les tonneaux sont vides.' : p.money < round.cost ? `Il te faut ${round.cost} d.` : undefined },
+        { id: 'danser', label: 'Danser et chanter', detail: 'Deux heures de fête, sans dépenser un denier.' },
+        { id: 'rentrer', label: 'Rentrer tôt', detail: 'Demain, on travaille.' },
+      ]);
+    }
+    case 'cession': {
+      const b = state.businesses[a.businessId ?? ''], price = a.amount ?? 0;
+      if (!b) return undefined;
+      const why = g.age >= 62 ? `se fait vieu${g.sex === 'F' ? 'ille' : 'x'} et n’a plus la force de tenir` : `n’a plus de quoi faire tourner`;
+      return card(`${LeLieu(b.name)} à céder`, `${fullName(g)} ${why} ${leLieu(b.name)}. « À toi, je ${pro(b.name)} laisserais pour ${price} d. » ${b.employees.length} ouvrier${b.employees.length > 1 ? 's' : ''}, ${b.treasury} d en caisse.`, [
+        { id: 'acheter', label: `Racheter ${leLieu(b.name)} (${price} d)`, detail: `Un contremaître ${pro(b.name)} fera tourner ; à toi les bénéfices, et les soucis.`, disabled: p.money < price ? `Il te faut ${price} d.` : undefined },
+        { id: 'refuser', label: 'Refuser', detail: `${g.firstName} cherchera un autre acheteur.` },
+      ]);
+    }
+  }
+  return undefined;
+}
+
+// ── Choix ────────────────────────────────────────────────────
+
+/** Les témoins présents (le joueur exclu) apprennent un geste et en jugent son auteur. */
+function witnessed(state: GameState, ev: WorldEvent, except: string[]): void {
+  for (const w of ev.witnesses) if (!except.includes(w)) applyBeliefEffect(state, w, ev);
+}
+
+/** Une petite affaire se tranche : le choix agit, la carte se referme et reste au Journal. */
+export function chooseMoment(state: GameState, a: Affair, optionId: string): ActionResult {
+  const gd = guard(state); if (gd) return gd;
+  const card = momentCard(state, a);
+  const opt = card?.options.find(o => o.id === optionId);
+  if (!card || !opt) return no('Ce choix n’existe pas.');
+  if (opt.disabled) return no(opt.disabled);
+  const p = player(state), g = state.characters[a.giverId], t = state.characters[a.targetId];
+  const here = charactersAt(state, p.locationId).map(c => c.id);
+  const done = (message: string, minutes: number, good = true): ActionResult => {
+    a.choices.push(opt.label);
+    a.step = 'close';
+    a.later = undefined;
+    a.outcome = { ok: good, text: message, time: state.time };
+    if (minutes > 0) finish(state, p, minutes);
+    return ok(message, minutes);
+  };
+  switch (a.kind) {
+    case 'pret': {
+      const b = state.businesses[a.businessId ?? ''], amount = a.amount ?? 0;
+      if (optionId === 'preter') {
+        const { totalDue, installment } = loanDue(amount);
+        const loan = createLoan(state, p, g, { ok: true, amount, weeklyRate: MOMENTS.loan.rate, weeks: MOMENTS.loan.weeks, totalDue, installment }, `pour renflouer ${leLieu(b.name)}`, here);
+        if (!loan) return no(`Il te faut ${amount} d.`);
+        transferMoney(state, P.c(g.id), P.b(b.id), Math.min(g.money, amount));
+        modifyRelation(state, g.id, p.id, 6, 6);
+        return done(`Tu prêtes ${amount} d à ${g.firstName}, qui file payer ses ouvriers. ${Il(g)} te versera ${installment} d chaque semaine (${totalDue} d en tout) ; ${si(g)} manque une échéance, tu en seras averti${e(p)}.`, MOMENTS.minutes.short);
+      }
+      if (optionId === 'donner') {
+        const gift = round5(amount * MOMENTS.gifts.loanGiftShare);
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), gift)) return no(`Il te faut ${gift} d.`);
+        transferMoney(state, P.c(g.id), P.b(b.id), Math.min(g.money, gift));
+        modifyRelation(state, g.id, p.id, 12, 8);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} donne ${gift} d à ${fullName(g)} pour ${leLieu(b.name)}, sans rien demander en retour.` });
+        witnessed(state, ev, [g.id]);
+        return done(`Tu donnes ${gift} d à ${g.firstName}, sans rien demander. ${Il(g)} serre ta main longtemps.`, MOMENTS.minutes.short);
+      }
+      modifyRelation(state, g.id, p.id, -3, 0);
+      return done(`Tu refuses. ${g.firstName} baisse les yeux et s’en va frapper à une autre porte.`, 0, false);
+    }
+    case 'aumone': {
+      if (optionId === 'pain') {
+        if (!transferItem(state, P.c(p.id), P.c(g.id), 'bread', 1)) return no('Tu n’as pas de pain sur toi.');
+        eatFood(state, g);
+        modifyRelation(state, g.id, p.id, 14, 8);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} donne une miche de pain à ${fullName(g)}, qui avait faim.` });
+        witnessed(state, ev, [g.id]);
+        return done(`Tu tends une miche à ${g.firstName}, qui la dévore sur place.`, MOMENTS.minutes.short);
+      }
+      if (optionId === 'pieces') {
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), MOMENTS.gifts.alms)) return no(`Il te faut ${MOMENTS.gifts.alms} d.`);
+        modifyRelation(state, g.id, p.id, 8, 5);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} fait l’aumône à ${fullName(g)}.` });
+        witnessed(state, ev, [g.id]);
+        return done(`Tu glisses ${MOMENTS.gifts.alms} d dans la main ${de(g.firstName)}. ${Il(g)} court chez le boulanger.`, MOMENTS.minutes.short);
+      }
+      modifyRelation(state, g.id, p.id, -2, 0);
+      return done(`Tu passes ton chemin. ${g.firstName} ne dit rien.`, 0, false);
+    }
+    case 'creance': {
+      const loan = state.loans.find(l => l.id === a.loanId) as Loan;
+      if (optionId === 'reclamer') {
+        // l'affaire devient La dette, côté créancier : la carte « Face à … » s'ouvrira devant le débiteur
+        a.choices.push(opt.label);
+        a.kind = 'dette'; a.mode = 'rachat'; a.step = 'recouvrer'; a.giverId = p.id; a.later = undefined;
+        a.deadline = Math.max(a.deadline, state.time + 60);
+        return ok(`Va trouver ${fullName(g)} ${byDay(state, loan.nextDueDay)}. ${Il(g)} est en ce moment ${ouLieu(state.locations[g.locationId])} ; Requêtes → Affaires t’y mène.`, 0);
+      }
+      if (optionId === 'delai') {
+        loan.nextDueDay += 14; loan.finalDueDay += 14; loan.missed = 0;
+        modifyRelation(state, g.id, p.id, 10, 8);
+        a.choices.push(opt.label);
+        a.kind = 'dette'; a.mode = 'rachat'; a.step = 'attente'; a.giverId = p.id; a.delayDueDay = loan.nextDueDay; a.later = undefined;
+        logEvent(state, { type: 'loan', actorId: p.id, targetId: g.id, importance: 1, locationId: p.locationId,
+          text: `${fullName(p)} accorde 14 jours à ${fullName(g)} pour sa dette.`, witnesses: [g.id] });
+        return ok(`Tu fais dire à ${g.firstName} que tu attendras quatorze jours. ${Il(g)} viendra te remercier.`, 0);
+      }
+      return done(`Tu laisses courir. ${g.firstName} doit toujours ${loan.remaining} d ; l’échéance de ${dayName(state, loan.nextDueDay)} dira le reste.`, 0);
+    }
+    case 'querelle': {
+      gainXp(state, p, 'diplomatie', optionId === 'paix' ? 2 : 1);
+      if (optionId === 'pour' || optionId === 'contre') {
+        const [win, lose] = optionId === 'pour' ? [g, t] : [t, g];
+        modifyRelation(state, win.id, p.id, 10, 5);
+        modifyRelation(state, lose.id, p.id, -12, -6);
+        logEvent(state, { type: 'argument', actorId: p.id, targetId: lose.id, locationId: p.locationId, importance: 1, witnesses: [...here, win.id, lose.id],
+          text: `${fullName(p)} donne raison à ${fullName(win)} contre ${fullName(lose)}.` });
+        return done(`Tu donnes raison à ${win.firstName}. ${win.firstName} te serre l’épaule ; ${lose.firstName} tourne les talons sans un mot.`, MOMENTS.minutes.talk);
+      }
+      if (chance(state, peaceChance(p))) {
+        modifyRelation(state, g.id, t.id, 20, 10); modifyRelation(state, t.id, g.id, 20, 10);
+        modifyRelation(state, g.id, p.id, 6, 5); modifyRelation(state, t.id, p.id, 6, 5);
+        gainXp(state, p, 'diplomatie', 2);
+        const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: [...here, g.id, t.id],
+          text: `${fullName(p)} réconcilie ${fullName(g)} et ${fullName(t)}.` });
+        witnessed(state, ev, [g.id, t.id]);
+        chronicle(state, `${fullName(p)} réconcilie ${fullName(g)} et ${fullName(t)}.`);
+        return done(`Tu trouves les mots. ${g.firstName} et ${t.firstName} finissent par se serrer la main, et on t’en sait gré.`, MOMENTS.minutes.talk);
+      }
+      modifyRelation(state, g.id, p.id, -4, -2); modifyRelation(state, t.id, p.id, -4, -2);
+      modifyRelation(state, g.id, t.id, -5, 0); modifyRelation(state, t.id, g.id, -5, 0);
+      return done(`Tes paroles tombent à plat : ${g.firstName} et ${t.firstName} s’en prennent à toi, puis l’un à l’autre de plus belle.`, MOMENTS.minutes.talk, false);
+    }
+    case 'noces': {
+      if (optionId === 'excuser') {
+        modifyRelation(state, g.id, p.id, -2, 0);
+        return done(`Tu fais porter tes vœux à ${g.firstName} et ${t.firstName}, sans y aller.`, 0, false);
+      }
+      const gift = a.amount ?? MOMENTS.gifts.wedding;
+      const guests = [...new Set([...here, g.id, t.id])];
+      let text: string;
+      if (optionId === 'present') {
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), gift)) return no(`Il te faut ${gift} d.`);
+        modifyRelation(state, g.id, p.id, 10, 5); modifyRelation(state, t.id, p.id, 8, 4);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: guests,
+          text: `${fullName(p)} offre ${gift} d aux noces ${deNom(g)} et ${fullName(t)}.` });
+        witnessed(state, ev, [g.id, t.id]);
+        text = `Tu offres ${gift} d aux mariés. ${g.firstName} t’embrasse, et on boit à ta santé.`;
+      } else {
+        modifyRelation(state, g.id, p.id, 4, 2); modifyRelation(state, t.id, p.id, 3, 1);
+        text = `Tu danses et tu bois aux noces ${de(g.firstName)} et ${t.firstName}.`;
+      }
+      p.needs.social = clamp(p.needs.social + 30, 0, 100);
+      const partner = partnerAt(state, p, a.settlementId, [g.id, t.id]);
+      if (partner) {
+        modifyRelation(state, partner.id, p.id, 8, 3); modifyRelation(state, p.id, partner.id, 8, 3);
+        text += ` ${fullName(partner)} ne te lâche pas de la soirée.`;
+      }
+      return done(text, MOMENTS.minutes.feast);
+    }
+    case 'deuil': {
+      if (optionId === 'aider') {
+        const gift = a.amount ?? MOMENTS.gifts.mourning;
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), gift)) return no(`Il te faut ${gift} d.`);
+        modifyRelation(state, g.id, p.id, 14, 8);
+        const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
+          text: `${fullName(p)} aide la famille de feu ${fullName(t)} (${gift} d).` });
+        witnessed(state, ev, [g.id]);
+        return done(`Tu laisses ${gift} d à ${g.firstName}, qui ne trouve pas ses mots.`, 30);
+      }
+      if (optionId === 'condoleances') {
+        modifyRelation(state, g.id, p.id, 6, 3);
+        return done(`Tu restes un moment auprès ${de(g.firstName)}. ${Il(g)} te remercie d’être venu${e(p)}.`, 30);
+      }
+      modifyRelation(state, g.id, p.id, -1, 0);
+      return done(`Tu passes ton chemin.`, 0, false);
+    }
+    case 'requete': {
+      const q = (state.quests ?? []).find(x => x.id === a.questId);
+      if (!q) return no('Cette requête n’est plus d’actualité.');
+      if (optionId === 'accepter') {
+        const r = acceptQuest(state, q.id);
+        if (!r.ok) return r;
+        a.choices.push(opt.label); a.step = 'close'; a.later = undefined; a.outcome = { ok: true, text: r.message, time: state.time };
+        return { ...r, message: `${r.message} Requêtes te dira où aller.` };
+      }
+      declineQuest(state, q.id);
+      return done(`Tu déclines poliment. ${g.firstName} trouvera quelqu’un d’autre.`, 0, false);
+    }
+    case 'des': {
+      if (optionId === 'decliner') return done(`Tu déclines. ${g.firstName} hausse les épaules et cherche un autre joueur.`, 0, false);
+      const stake = optionId === 'grosse' ? MOMENTS.dice.big : MOMENTS.dice.small;
+      const roll = () => randInt(state, 1, 6) + randInt(state, 1, 6) + randInt(state, 1, 6);
+      let mine = roll(), theirs = roll();
+      if (mine === theirs) { mine = roll(); theirs = roll(); }
+      if (mine === theirs) return done(`${mine} partout, deux fois de suite : ${g.firstName} éclate de rire et reprend ses dés. Partie nulle.`, MOMENTS.minutes.dice);
+      if (mine > theirs) {
+        const paid = Math.min(stake, g.money);
+        if (paid > 0) transferMoney(state, P.c(g.id), P.c(p.id), paid);
+        if (stake === MOMENTS.dice.big && hasTrait(g, 'colerique') && chance(state, 0.5)) {
+          modifyRelation(state, g.id, p.id, -10, -6);
+          logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
+            text: `${fullName(g)} accuse ${fullName(p)} d’avoir triché aux dés.` });
+          return done(`Tes ${mine} contre ses ${theirs} : tu gagnes ${paid} d. ${g.firstName} renverse la table et t’accuse d’avoir triché devant tout le monde.`, MOMENTS.minutes.dice);
+        }
+        modifyRelation(state, g.id, p.id, -2, 0);
+        return done(`Tes ${mine} contre ses ${theirs} : tu ramasses ${paid} d. ${g.firstName} grimace et réclame sa revanche pour une autre fois.`, MOMENTS.minutes.dice);
+      }
+      transferMoney(state, P.c(p.id), P.c(g.id), stake);
+      modifyRelation(state, g.id, p.id, 3, 0);
+      return done(`Ses ${theirs} contre tes ${mine} : ${g.firstName} empoche tes ${stake} d en riant.`, MOMENTS.minutes.dice, false);
+    }
+    case 'rixe': {
+      if (optionId === 'partir') {
+        modifyRelation(state, g.id, p.id, -2, 0);
+        for (const w of here) if (w !== g.id) modifyRelation(state, w, p.id, -1, 0);
+        return done(`Tu passes ton chemin sous les quolibets. ${g.firstName} crie victoire.`, 0, false);
+      }
+      if (optionId === 'apaiser' && chance(state, peaceChance(p))) {
+        modifyRelation(state, g.id, p.id, 15, 5);
+        gainXp(state, p, 'diplomatie', 2);
+        return done(`Tu parles calmement, longtemps. ${g.firstName} finit par baisser les poings et s’en va en grommelant.`, MOMENTS.minutes.talk);
+      }
+      // la bagarre : à mains nues, la moitié des coups portent vraiment, et personne n'y meurt
+      const me = fighterOf(p), him = fighterOf(g);
+      for (const f of [me, him]) f.attack -= gearBonus(state.characters[f.id]).attack; // à mains nues : pas d'armes
+      const r = autoBattle(state, [me], [him], 4);
+      const lost = (c: Character, f: typeof me) => Math.round((c.health - f.hp) / 2);
+      const myLoss = lost(p, me), hisLoss = lost(g, him);
+      p.health = Math.max(15, p.health - myLoss);
+      g.health = Math.max(15, g.health - hisLoss);
+      gainXp(state, p, 'combat', 2);
+      const won = r.winner === 'a' || (r.winner === 'none' && hisLoss > myLoss);
+      const opened = optionId === 'apaiser' ? `Tes mots ne servent à rien : ${g.firstName} frappe le premier. ` : '';
+      logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
+        text: won ? `${fullName(p)} rosse ${fullName(g)}, qui l’avait provoqué${e(p)}.` : `${fullName(g)} rosse ${fullName(p)} devant tout le monde.` });
+      if (won) {
+        modifyRelation(state, g.id, p.id, -3, 6);
+        for (const w of here) if (w !== g.id) modifyRelation(state, w, p.id, 1, 2);
+        return done(`${opened}Les coups pleuvent. ${g.firstName} finit au sol, et les badauds t’applaudissent (santé −${myLoss}).`, MOMENTS.minutes.brawl);
+      }
+      modifyRelation(state, g.id, p.id, 5, 0);
+      return done(`${opened}Les coups pleuvent, et ${g.firstName} a le dessus. Tu te relèves en crachant du sang (santé −${myLoss}).`, MOMENTS.minutes.brawl, false);
+    }
+    case 'salaire': {
+      const b = state.businesses[a.businessId ?? ''];
+      if (optionId === 'payer') {
+        const due = g.unpaidWages;
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), due)) return no(`Il te faut ${due} d.`);
+        g.unpaidWages = 0;
+        modifyRelation(state, g.id, p.id, 8, 10);
+        return done(`Tu verses ${due} d à ${g.firstName}, qui retourne au travail.`, MOMENTS.minutes.short);
+      }
+      if (optionId === 'promettre') {
+        modifyRelation(state, g.id, p.id, -3, -6);
+        return done(`${g.firstName} repart sans un mot. ${Il(g)} attendra, pour l’instant.`, MOMENTS.minutes.short, false);
+      }
+      if (optionId === 'renvoyer') {
+        fireEmployee(state, b, g, 'la caisse ne permet plus de payer');
+        return done(`Tu renvoies ${g.firstName}. ${Il(g)} part sans ses gages, et sans te saluer.`, MOMENTS.minutes.short, false);
+      }
+      if (optionId === 'donner') {
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), MOMENTS.gifts.alms)) return no(`Il te faut ${MOMENTS.gifts.alms} d.`);
+        modifyRelation(state, g.id, p.id, 6, 4);
+        return done(`Tu donnes ${MOMENTS.gifts.alms} d à ${g.firstName}, de quoi manger quelques jours.`, MOMENTS.minutes.short);
+      }
+      if (optionId === 'plaider') {
+        gainXp(state, p, 'diplomatie', 1);
+        if (!chance(state, pleaChance(p, t))) {
+          modifyRelation(state, t.id, p.id, -6, -3); modifyRelation(state, g.id, p.id, 3, 2);
+          return done(`${t.firstName} t’écoute à peine : « Mêle-toi de tes affaires. » ${g.firstName} te remercie quand même d’avoir essayé.`, MOMENTS.minutes.talk, false);
+        }
+        const paid = Math.min(t.money, g.unpaidWages);
+        if (paid <= 0) {
+          modifyRelation(state, g.id, p.id, 4, 3);
+          return done(`${t.firstName} retourne ses poches devant toi : pas un denier. « Dès que la caisse se remplit, ${g.firstName} sera payé${e(g)} le premier. »`, MOMENTS.minutes.talk, false);
+        }
+        transferMoney(state, P.c(t.id), P.c(g.id), paid);
+        g.unpaidWages -= paid;
+        modifyRelation(state, g.id, p.id, 10, 6); modifyRelation(state, t.id, p.id, -2, 1);
+        const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, businessId: b?.id, locationId: p.locationId, importance: 2, witnesses: [...here, g.id, t.id],
+          text: `${fullName(p)} obtient ${de(fullName(t))} qu’${il(t)} paie ${paid} d de gages à ${fullName(g)}.` });
+        witnessed(state, ev, [g.id, t.id]);
+        return done(`${t.firstName} grommelle, puis sort ${paid} d de sa bourse pour ${g.firstName}${g.unpaidWages > 0 ? ` (il lui en doit encore ${g.unpaidWages})` : ''}.`, MOMENTS.minutes.talk);
+      }
+      if (optionId === 'avancer') {
+        const advance = Math.min(MOMENTS.wageAdvanceMax, g.unpaidWages);
+        const loan = createLoan(state, p, g, { ok: true, amount: advance, weeklyRate: 0, weeks: 2, totalDue: advance, installment: Math.ceil(advance / 2) }, 'en attendant ses gages', here);
+        if (!loan) return no(`Il te faut ${advance} d.`);
+        modifyRelation(state, g.id, p.id, 8, 6);
+        return done(`Tu avances ${advance} d à ${g.firstName}, qui te les rendra en deux semaines.`, MOMENTS.minutes.short);
+      }
+      return done(`Tu ne t’en mêles pas.`, 0, false);
+    }
+    case 'renvoi': {
+      if (optionId === 'embaucher') {
+        const b = myOpening(state, p, a.settlementId);
+        if (!b) return no('Ton atelier ne peut plus prendre personne.');
+        if (b.maxWorkers <= b.employees.length) b.maxWorkers = b.employees.length + 1;
+        const hired = hireBest(state, b, [g]);
+        if (!hired) return no(`${g.firstName} ne peut pas entrer ${aLieu(b.name)}.`);
+        modifyRelation(state, g.id, p.id, 14, 10);
+        return done(`${g.firstName} entre ${aLieu(b.name)} dès demain, à ${b.wage} d de l’heure. ${Il(g)} ne l’oubliera pas.`, MOMENTS.minutes.short);
+      }
+      if (optionId === 'recommander') {
+        const b = myRecommendation(state, p, a.settlementId);
+        if (!b) return no('On n’embauche plus.');
+        const boss = state.characters[b.ownerId!];
+        if (chance(state, recChance(state, p, b)) && hireBest(state, b, [g])) {
+          modifyRelation(state, g.id, p.id, 12, 8);
+          return done(`${boss.firstName} prend ${g.firstName} ${aLieu(b.name)} sur ta parole. Vous voilà compagnons d’atelier.`, MOMENTS.minutes.talk);
+        }
+        modifyRelation(state, g.id, p.id, 4, 2);
+        return done(`${boss.firstName} secoue la tête : « Pas en ce moment. » ${g.firstName} te remercie d’avoir essayé.`, MOMENTS.minutes.talk, false);
+      }
+      if (optionId === 'donner') {
+        if (!transferMoney(state, P.c(p.id), P.c(g.id), MOMENTS.gifts.alms)) return no(`Il te faut ${MOMENTS.gifts.alms} d.`);
+        modifyRelation(state, g.id, p.id, 6, 4);
+        return done(`Tu donnes ${MOMENTS.gifts.alms} d à ${g.firstName} pour tenir jusqu’à sa prochaine place.`, MOMENTS.minutes.short);
+      }
+      return done(`Tu souhaites bonne chance à ${g.firstName}.`, 0, false);
+    }
+    case 'malade': {
+      if (optionId === 'veiller') {
+        g.sick = Math.max(1, Math.round(g.sick * (1 - MOMENTS.sickbed.relief)));
+        modifyRelation(state, g.id, p.id, 12, 8);
+        let caught = '';
+        if (p.sick <= 0 && chance(state, MOMENTS.sickbed.contagion * (p.perks?.includes('robuste') ? 0.5 : 1))) {
+          p.sick = randInt(state, 18, 40);
+          logEvent(state, { type: 'sickness', actorId: p.id, importance: 3, locationId: p.locationId, witnesses: [],
+            text: `Tu as pris la fièvre au chevet ${deNom(g)}.` });
+          caught = ' Au matin, tu frissonnes : tu as pris sa fièvre.';
+        }
+        return done(`Tu passes la soirée au chevet ${de(g.firstName)}, à changer les linges et à lui faire boire du bouillon.${caught}`, MOMENTS.minutes.feast, !caught);
+      }
+      if (optionId === 'pain') {
+        if (!transferItem(state, P.c(p.id), P.c(g.id), 'bread', 1)) return no('Tu n’as pas de pain sur toi.');
+        modifyRelation(state, g.id, p.id, 8, 4);
+        return done(`Tu laisses une miche au chevet ${de(g.firstName)}.`, MOMENTS.minutes.short);
+      }
+      return done(`Tu gardes tes distances.`, 0, false);
+    }
+    case 'fete': {
+      if (optionId === 'rentrer') return done(`Tu rentres tôt. On chante encore quand tu t’endors.`, 0, false);
+      const tavern = state.businesses[a.businessId ?? ''];
+      if (tavern && p.locationId !== tavern.locationId) { const r = moveTo(state, tavern.locationId); if (!r.ok) return r; }
+      p.needs.social = clamp(p.needs.social + 30, 0, 100);
+      const crowd = charactersAt(state, p.locationId).map(c => c.id);
+      if (optionId === 'tournee' && tavern) {
+        const round = roundCost(state, tavern);
+        if (!round.n || !transferMoney(state, P.c(p.id), P.b(tavern.id), round.cost)) return no(`Il te faut ${round.cost} d.`);
+        tavern.stock.ale = Math.max(0, qty(tavern.stock, 'ale') - round.n);
+        for (const c of crowd) modifyRelation(state, c, p.id, 3, 1);
+        const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: crowd,
+          text: `${fullName(p)} paie une tournée ${aLieu(tavern.name)} pour la fête.` });
+        witnessed(state, ev, []);
+        return done(`Tu paies ${round.n} chope${round.n > 1 ? 's' : ''} (${round.cost} d). ${crowd.length > 1 ? 'Toute la salle' : 'Le tavernier'} boit à ta santé.`, MOMENTS.minutes.feast);
+      }
+      for (const c of crowd.slice(0, 4)) modifyRelation(state, c, p.id, 2, 0);
+      const partner = partnerAt(state, p, a.settlementId, [g.id]);
+      if (partner) { modifyRelation(state, partner.id, p.id, 6, 2); modifyRelation(state, p.id, partner.id, 6, 2); }
+      return done(`Tu danses et tu chantes jusqu’à la nuit${partner ? `, et ${fullName(partner)} danse surtout avec toi` : ''}.`, MOMENTS.minutes.feast);
+    }
+    case 'cession': {
+      const b = state.businesses[a.businessId ?? ''], price = a.amount ?? 0;
+      if (optionId === 'refuser') {
+        return done(`Tu déclines. ${g.firstName} cherchera un autre acheteur.`, 0, false);
+      }
+      if (!transferMoney(state, P.c(p.id), P.c(g.id), price)) return no(`Il te faut ${price} d.`);
+      transferBusiness(state, b, p, g);
+      logEvent(state, { type: 'sale', actorId: p.id, targetId: g.id, businessId: b.id, locationId: b.locationId, importance: 3,
+        text: `${fullName(g)} vend ${leLieu(b.name)} à ${fullName(p)} pour ${price} d.`,
+        witnesses: residents(state, a.settlementId).map(c => c.id) });
+      chronicle(state, `${fullName(p)} rachète ${leLieu(b.name)} à ${fullName(g)}.`);
+      return done(`Marché conclu : ${g.firstName} te remet les clés ${deLieu(b.name)} (${price} d). Un contremaître ${pro(b.name)} fera tourner ; l’onglet Biens te ${pro(b.name)} montre.`, 30);
+    }
+  }
+  return no('Ce choix n’existe pas.');
+}
+
+/** « de Jeanne Moreau », « d’Odon Ferrand » : le complément de nom d'une personne. */
+function deNom(c: Character): string {
+  return de(fullName(c));
+}
+
+// ── Journal ──────────────────────────────────────────────────
+
+/** Le titre et l'état d'une petite affaire, pour le Journal. */
+export function momentJournal(state: GameState, a: Affair): { title: string; status: string; hint?: string; done: boolean; later?: boolean; goId?: string } {
+  const g = state.characters[a.giverId];
+  const name = MOMENT_NAMES[a.kind as MomentKind];
+  const title = `${name} — ${g ? fullName(g) : '…'}`;
+  if (a.step === 'offre') {
+    return { title, status: `${g?.firstName ?? '…'} attend ta réponse`, hint: `À trancher ${byDay(state, toDate(a.deadline).day)}, à ${state.settlements[a.settlementId].name}.`, done: false, later: a.later };
+  }
+  return { title, status: a.choices.length ? `Choix : ${a.choices[a.choices.length - 1]}` : 'Laissée passer', hint: a.outcome?.text, done: true };
+}
+

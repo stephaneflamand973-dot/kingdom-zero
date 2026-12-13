@@ -451,7 +451,7 @@ function AffairsHere({ state, act, where }: { state: GameState; act: Game['act']
 /** Story 014 : les affaires en cours (où en est chacune, que faire, et où) et les dernières dénouées. */
 function AffairLog({ state, onAffair }: { state: GameState; onAffair?: (id: string) => void }) {
   const rows = affairJournal(state);
-  if (!rows.length) return <p className="muted">Aucune affaire pour l’instant. Quand quelqu’un qui te connaît a besoin d’aide (une dette à recouvrer…), il vient te trouver.</p>;
+  if (!rows.length) return <p className="muted">Aucune affaire pour l’instant. Les gens du pays viendront te trouver quand la vie leur en donnera l’occasion : un prêt à consentir, une querelle à trancher, des noces, une dette à recouvrer…</p>;
   return (
     <ol className="affair-log">
       {rows.map(r => (

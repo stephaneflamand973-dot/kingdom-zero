@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createWorld, player, liveDays, storyTick, openChapter, chooseStory, storyLog, totalMoney, totalItems, serialize, deserialize,
   businessesIn, settlementIdOf, getRelation, setChapterLater, chapterWaiting, STORY_MEDALLION_PRICE, STORY_MIN_DAYS_BETWEEN, STORY_INHERITANCE,
+  pendingAffairCard, chooseAffair,
 } from '../src/engine';
 import type { GameState } from '../src/engine';
 
@@ -164,9 +165,15 @@ describe('Story 009 : l’histoire, le pilote automatique et la lignée', () => 
     const s = scene();
     reach(s, 0);
     const t0 = s.time;
-    const r = liveDays(s, 7);
-    expect(r.message).not.toContain('Un chapitre de ton histoire s’ouvre');
-    expect(s.time - t0, r.message).toBeGreaterThan(6 * DAY); // un tournoi peut l'arrêter quelques heures plus tôt
+    // le pilote peut s'arrêter pour autre chose (un tournoi, une petite affaire de la story 016) : on répond, on reprend
+    const stops: string[] = [];
+    for (let i = 0; i < 12 && s.time - t0 < 6 * DAY; i++) {
+      stops.push(liveDays(s, 7 - (s.time - t0) / DAY).message);
+      const c = pendingAffairCard(s);
+      if (c) chooseAffair(s, c.affairId, c.options.filter(o => !o.disabled).slice(-1)[0].id);
+    }
+    expect(stops.join(' ')).not.toContain('Un chapitre de ton histoire s’ouvre');
+    expect(s.time - t0, stops.join(' | ')).toBeGreaterThan(6 * DAY); // un tournoi peut l'arrêter quelques heures plus tôt
     expect(s.story!.open).toBe(0);
   }, 60_000);
 
