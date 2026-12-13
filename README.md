@@ -476,7 +476,7 @@ ordinaire. Un grade ne redescend pas, et un maître le reste chez un nouveau pat
   héritier.
 - L'apprenti, peu coûteux, n'est renvoyé que si la caisse est vraiment vide.
 
-L'onglet Affaires affiche l'échelle des grades, la barre de progression de la compétence, la vitesse
+L'onglet Biens (autrefois « Affaires ») affiche l'échelle des grades, la barre de progression de la compétence, la vitesse
 d'apprentissage et ce qu'il manque pour le grade suivant.
 
 Mesuré sur des carrières simulées (fournil et forge) : apprenti deux à trois semaines, maître vers la
@@ -527,7 +527,7 @@ cabaret trouve sa clientèle. La fiche de fondation affiche la **demande locale*
 moyenne pour le pain et la bière, faible pour les outils et le négoce face à un concurrent), et le message
 indique où se trouve l'affaire et comment la diriger.
 
-**Diriger ses affaires depuis l'onglet Affaires.** Chaque affaire du joueur y affiche désormais son
+**Diriger ses affaires depuis l'onglet Biens.** Chaque affaire du joueur y affiche désormais son
 **diagnostic** (elle tourne, caisse trop maigre pour embaucher et combien déposer, matière première manquante,
 réserves pleines) et ses commandes : gages, effectif et stock visé se règlent à distance ; la caisse se gère sur
 place, avec un lien pour s'y rendre et un bouton « déposer le nécessaire ». La fondation affiche un **fonds
@@ -850,7 +850,7 @@ nouvelles aux besoins opposés, reliées par **cinq nouvelles routes** :
 
 ## Phase 15 — les caravanes affrétées par le joueur (deuxième étape)
 
-Les écarts de prix entre localités deviennent une affaire pour le joueur. Dans l'onglet **Affaires**, section
+Les écarts de prix entre localités deviennent une affaire pour le joueur. Dans l'onglet **Biens**, section
 **Charrettes**, on affrète une charrette depuis la localité où l'on se trouve :
 
 - **Le devis** liste, pour chaque bien vendu ici et acheté là-bas :
@@ -1984,8 +1984,13 @@ cible de la fiche, 2 à 4 affaires par saison, demandera les affaires suivantes 
 | C4 | Confusion | 3 | Après un délai de 14 jours, le Journal dit « on saura mardi » | Au-delà d'une semaine : « dans 14 jours » ; une seule notification au lieu de deux | corrigé, couvert par un test |
 | — | Point fort | — | La carte s'ouvre d'elle-même en arrivant devant le débiteur ; trois choix qui font hésiter ; après « exiger », il passe à « Méfiant » | — | — |
 
-Question pour Stéphane : l'onglet **Affaires** (emploi, logement, entreprises) porte le même nom que ces affaires.
-Faut-il renommer l'un des deux (par exemple l'onglet en « Biens » ou ces affaires en « Services ») ?
+Nom de l'onglet (décidé avec Stéphane le 13 décembre) : l'onglet **Affaires** (emploi, logement, entreprises, charrettes,
+dettes) portait le même nom que ces affaires. Il s'appelle désormais **Biens** ; « affaires » reste le nom des histoires
+en cartes de décision (Requêtes → Affaires, Journal → Affaires). Seul l'affichage change : l'identifiant interne de
+l'onglet reste `affaires`, aucune sauvegarde n'est touchée. L'aide (touche ?), le message de fondation d'un établissement
+et celui d'une promesse payée en partie (« Biens, « On te doit » ») disent « Biens ». Les tableaux de playtest plus haut
+gardent l'ancien nom, celui que voyaient les joueurs. Preuve : `production/qa/evidence/onglet-biens-390x844.png` et
+`onglet-biens-1280x800.png`.
 
 Preuves : `production/qa/evidence/affaire-carte-offre-*.png`, `affaire-carte-face-*.png`, `affaire-carte-fin-*.png`,
 `affaire-requetes-*.png`, `affaire-journal-*.png` (390 × 844 et 1280 × 800).

@@ -119,7 +119,7 @@ export function useGame() {
       r = { ok: false, message: `Une erreur inattendue a interrompu l’action (${(err as Error).message}). La partie continue ; pense à sauvegarder.`, minutes: 0 };
     }
     push(r.message, r.ok);
-    // le récit est hors de l'écran (onglet Affaires, page défilée…) : le résultat s'affiche aussi en notification (C8)
+    // le récit est hors de l'écran (onglet Biens, page défilée…) : le résultat s'affiche aussi en notification (C8)
     if (r.message && !feedVisible()) {
       toastSeq.current += 1;
       const t: Toast = { id: toastSeq.current, text: r.message, tone: r.ok ? 'info' : 'bad', title: r.ok ? 'C’est fait' : 'Impossible' };

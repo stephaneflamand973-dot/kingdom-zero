@@ -43,7 +43,12 @@
 - src/ui/App.tsx
 - src/ui/SidePanels.tsx
 - src/ui/styles.css
+- src/ui/HelpModal.tsx
+- src/ui/useGame.ts
+- src/engine/enterprise.ts
+- src/engine/quests.ts
 - production/qa/evidence/affaire-*.png
+- production/qa/evidence/onglet-biens-*.png
 
 ---
 

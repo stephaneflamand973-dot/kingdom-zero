@@ -22,7 +22,7 @@ import type { Game } from './useGame';
 
 type Tab = 'perso' | 'famille' | 'inv' | 'affaires' | 'rel' | 'journal' | 'monde' | 'pouvoir' | 'requetes';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'perso', label: 'Personnage' }, { id: 'famille', label: 'Famille' }, { id: 'inv', label: 'Besace' }, { id: 'affaires', label: 'Affaires' }, { id: 'rel', label: 'Relations' },
+  { id: 'perso', label: 'Personnage' }, { id: 'famille', label: 'Famille' }, { id: 'inv', label: 'Besace' }, { id: 'affaires', label: 'Biens' }, { id: 'rel', label: 'Relations' },
   { id: 'journal', label: 'Journal' }, { id: 'monde', label: 'Monde' }, { id: 'pouvoir', label: 'Pouvoir' }, { id: 'requetes', label: 'Requêtes' },
 ];
 
@@ -153,7 +153,7 @@ function Inv({ game }: { game: Game }) {
   );
 }
 
-// démissionner se confirme aussi depuis Affaires, comme sur la carte de l'atelier (playtest C3, puis C97)
+// démissionner se confirme aussi depuis l'onglet Biens, comme sur la carte de l'atelier (playtest C3, puis C97)
 function QuitButton({ game }: { game: Game }) {
   const [ask, setAsk] = useState(false);
   if (!ask) return <button className="btn sm ghost" disabled={!!game.state.gameOver} onClick={() => setAsk(true)}>Démissionner</button>;

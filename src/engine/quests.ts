@@ -296,7 +296,7 @@ export function completeQuest(state: GameState, questId: string): ActionResult {
   state.questsKept = (state.questsKept ?? 0) + 1;
   if (state.questsKept === 1 || q.kind === 'reconciliation' || q.kind === 'humiliation' || q.kind === 'secours' || q.reward >= 40) chronicle(state, text);
   if (minutes) finish(state, p, minutes);
-  return ok(`Promesse tenue envers ${giver.firstName}.${paid ? ` Tu reçois ${paid} d.` : ''}${short ? (owed ? ` ${giver.firstName} n’a pas tout : ${giver.sex === 'F' ? 'elle' : 'il'} te doit encore ${owed.remaining} d, à rendre sous deux semaines (Affaires, « On te doit »).` : ` (${giver.firstName} n’a pas pu payer les ${q.reward} d promis.)`) : ''}`, minutes);
+  return ok(`Promesse tenue envers ${giver.firstName}.${paid ? ` Tu reçois ${paid} d.` : ''}${short ? (owed ? ` ${giver.firstName} n’a pas tout : ${giver.sex === 'F' ? 'elle' : 'il'} te doit encore ${owed.remaining} d, à rendre sous deux semaines (Biens, « On te doit »).` : ` (${giver.firstName} n’a pas pu payer les ${q.reward} d promis.)`) : ''}`, minutes);
 }
 
 function failQuest(state: GameState, q: Quest, why: string): void {
