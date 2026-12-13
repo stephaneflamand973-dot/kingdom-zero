@@ -274,9 +274,16 @@ export const NPC_ESCORT_MIN_COMBAT = 15;
 const NPC_ESCORT_MARKET_KEEP = 60, NPC_ESCORT_PURSE_KEEP = 20;
 
 /** Les habitants d'une localité prêts à s'engager : adultes en forme, sans place ni capitaine, aptes au combat. */
+/** Sans place ce jour-là, ou homme d'armes hors service (garde qui n'est pas à son poste, soldat qui ne patrouille pas). */
+function offDuty(c: Character): boolean {
+  if (c.profession === 'garde') return c.activity.kind !== 'work';
+  if (c.profession === 'soldat') return c.activity.kind !== 'patrol';
+  return !c.employerId;
+}
+
 export function npcEscortCandidates(state: GameState, sid: string): Character[] {
   return residents(state, sid)
-    .filter(c => c.alive && !c.isPlayer && c.age >= 18 && c.age <= 55 && !c.employerId && !c.captainId && !c.mercenary && !c.departed && c.profession !== 'seigneur'
+    .filter(c => c.alive && !c.isPlayer && c.age >= 18 && c.age <= 55 && offDuty(c) && !c.captainId && !c.mercenary && !c.departed && c.profession !== 'seigneur'
       && c.health > 60 && c.skills.combat >= NPC_ESCORT_MIN_COMBAT && !isJailed(state, c)
       && c.activity.kind !== 'sleep' && c.activity.kind !== 'travel' && c.activity.kind !== 'ambush'
       && settlementIdOf(state, c.locationId) === sid && !orgsOf(state, c.id, 'gang').length)

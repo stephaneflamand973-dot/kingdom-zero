@@ -95,4 +95,16 @@ describe('Story 010 : des habitants s’engagent comme escortes', () => {
     expect(encounterEscorts(s).map(c => c.id)).toContain(recruit.id);
     expect(npcEscortsOf(s, cv).length).toBeGreaterThan(0);
   });
+  it('un garde du manoir hors service peut s’engager, pas celui qui est à son poste', () => {
+    const { s, recruit } = scene();
+    const manor = s.businesses[s.settlements.staubin.manorId];
+    recruit.profession = 'garde'; recruit.employerId = manor.id;
+    expect(npcEscortCandidates(s, 'staubin').map(c => c.id)).toContain(recruit.id);
+    recruit.activity = { kind: 'work', locationId: recruit.locationId, since: s.time };
+    expect(npcEscortCandidates(s, 'staubin').map(c => c.id)).not.toContain(recruit.id);
+    // un ouvrier qui a une place n'est pas libre, même en dehors de ses heures
+    recruit.profession = 'journalier'; recruit.employerId = businessesIn(s, 'staubin').find(b => b.kind !== 'manor')!.id;
+    recruit.activity = { kind: 'idle', locationId: recruit.locationId, since: s.time };
+    expect(npcEscortCandidates(s, 'staubin').map(c => c.id)).not.toContain(recruit.id);
+  });
 });
