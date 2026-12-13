@@ -1,6 +1,8 @@
 # Affaires en cartes — fiche v1.0
 
-> Statut : **proposée** (13/12/2026), à valider par Stéphane avant toute story.
+> Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
+> les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
+> avant d'écrire ; part de 20 % et rachat à moitié prix, à mesurer par simulation. Stories 013 à 015.
 > Demande : « D'accord pour les quêtes en cartes de décision, fais la fiche » (13/12/2026).
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
@@ -211,6 +213,14 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 018 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer avec 016 et 017, ou de corriger d'abord.
+
+## Mesure de la source de « La dette » (13/12/2026)
+
+Avant d'écrire, on a compté sur 16 ans (graines 42, 7, 11, simulation sans joueur) les **premières échéances
+manquées** entre PNJ : 3,1 à 4,0 par saison pour tout le royaume (0,4 à 1 par localité), 2 à 5 saisons sur 65
+sans aucune. Presque toutes tournent au défaut la semaine suivante : l'enjeu est réel. Restant dû : médiane 22 d,
+de 11 d (10 %) à 71 d (90 %). L'affaire naît donc de la première échéance manquée, pas du défaut, pour laisser au
+joueur une semaine pour agir (script `freq-dette.mts`, hors dépôt).
 
 ## Risques et questions ouvertes
 
