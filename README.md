@@ -1597,7 +1597,7 @@ fuie, puis la requête « Nouvelles » d'Hugo Daubenton acceptée et le départ 
 |---|---|---|---|---|
 | C32 | « Jusqu'au matin » (touche J) laisse passer la nuit éveillé : énergie 42 → 12, « Épuisé ». On s'attendait à dormir | 3 | La nuit, le bouton s'appelle « Veiller jusqu'au matin », et son info-bulle renvoie à « Repos » | corrigé et vérifié en jeu |
 | C33 | Dans le combat : « Ils n'ont pas envie de discuter. le brigand au foulard touche… » (phrase en minuscule) | 4 | Chaque ligne du combat commence par une majuscule (test `playtest-combat`, qui échoue sans le correctif). Le tirage au sort est inchangé | corrigé ; vérifié par le test, pas encore revu en combat |
-| C34 | Pendant l'embuscade, le récit du combat grandissait et poussait les boutons d'environ 225 px : un second tapotement tombe sur un autre geste | 3 | Le résultat du tour et le récit du combat ont une hauteur fixe, avec défilement | corrigé, non vérifié en jeu (pas d'autre embuscade dans la session) |
+| C34 | Pendant l'embuscade, le récit du combat grandissait et poussait les boutons d'environ 225 px : un second tapotement tombe sur un autre geste | 3 | Le résultat du tour et le récit du combat ont une hauteur fixe, avec défilement | corrigé ; vérifié en jeu plus tard (voir sous le tableau) |
 | C35 | La requête disait Hugo au Grand Domaine ; le temps d'y aller (17 min), il était parti au Moulin-Fournil. On poursuit les habitants d'un lieu à l'autre | 3 | Dans l'onglet Requêtes, le nom d'une personne de ta localité t'emmène à elle et ouvre la conversation si elle y est encore. Un tapotement sur « Hugo Daubenton » : trajet de 22 min, puis le dialogue s'ouvre et la requête s'accepte | corrigé et vérifié en jeu |
 
 À noter, sans correction : l'objectif affiché retombe sur « Avoir deux repas d'avance » chaque fois que la
@@ -1719,11 +1719,11 @@ Profil débutant, sur ordinateur, même partie neuve : une journée à la ferme,
 
 | ID | Constat | Gravité | Correction | Statut |
 |---|---|---|---|---|
-| C55 | Après un achat, la bourse retombait sous 20 d et l'objectif « Gagner ses premiers deniers » redevenait l'objectif affiché, alors que le joueur venait de toucher son premier salaire | 3 | Un premier salaire touché reste acquis (journal des travaux du joueur) | corrigé ; test qui échouait avant ; non vérifié en jeu (la bourse est restée au-dessus de 20 d) |
+| C55 | Après un achat, la bourse retombait sous 20 d et l'objectif « Gagner ses premiers deniers » redevenait l'objectif affiché, alors que le joueur venait de toucher son premier salaire | 3 | Un premier salaire touché reste acquis (journal des travaux du joueur) | corrigé ; test qui échouait avant ; vérifié en jeu le 14 décembre (bourse retombée à 11 d après le lit, l'objectif reste « Devenir maître de son métier ») |
 | C56 | Compagnon à Valcendre, le joueur loue sans le savoir une chambre à Clairmarché, à 6 h de route de son atelier | 3 | Le message de location prévient : « Attention : ton travail, à Fournil de Perrine, est à Valcendre, dans une autre localité » | corrigé et vérifié en jeu |
 | C57 | Au bout de 6 h de route, le récit disait « Tu te rends à Grand-Place (6 h) », sans nommer la ville | 4 | « Tu arrives à Valcendre (Place du Puits) après 6 h 13 de route » | corrigé et vérifié en jeu |
 | C58 | Après avoir rendu sa chambre d'auberge, le joueur se voyait offrir « Dormir au foyer », gratuit, à la place du lit payant : le foyer restait à l'auberge | 2 | Rendre son logement ramène le foyer sur la place ; le message dit que la semaine payée n'est pas remboursée | corrigé et vérifié en jeu (« Louer un lit (12 d) » revient) |
-| C59 | En rentrant vers son atelier, la fenêtre de départ disait « tes heures à Fournil de Perrine attendront » | 4 | La mention n'apparaît que si l'on s'éloigne de la localité de son travail | corrigé ; non vérifié en jeu (renvoyé à l'arrivée) |
+| C59 | En rentrant vers son atelier, la fenêtre de départ disait « tes heures à Fournil de Perrine attendront » | 4 | La mention n'apparaît que si l'on s'éloigne de la localité de son travail | corrigé ; vérifié en jeu plus tard (retour de Clairmarché, voir plus bas) |
 | C60 | Dans « Premiers pas », les coches se décalaient selon la longueur du conseil | 4 | La coche garde sa largeur | corrigé et vérifié en jeu |
 
 Observé, non changé : le pilote automatique fait entrer en apprentissage puis passer compagnon en une semaine (voir C7, rythme des carrières) ; le joueur est renvoyé quand l'atelier croule sous les stocks, ce qui est logique mais arrive sans signe avant-coureur.
@@ -1768,7 +1768,7 @@ Profil méthodique, sur téléphone. L'onglet Pouvoir dit : « Engage un adulte 
 |---|---|---|---|---|
 | C66 | Un sans-emploi présent qu'on ne peut pas engager : aucun bouton, aucune raison. La règle (habiter la localité, ne servir personne, n'appartenir à aucune maison, etc.) n'était écrite nulle part | 3 | Le dialogue d'un sans-emploi qu'on ne peut pas engager affiche « Engager comme homme d'armes », grisé, avec la raison (« n'habite pas Clairmarché », « sert déjà quelqu'un »…). L'onglet Pouvoir précise « qui habite la localité » et « ouvre son dialogue » | corrigé et vérifié en jeu (« Foulques sert déjà quelqu'un ») |
 
-Toujours non vérifié en jeu : les cartes d'alliés en combat (C43), faute d'homme d'armes engagé.
+Non vérifié en jeu à ce moment-là : les cartes d'alliés en combat (C43), faute d'homme d'armes engagé (vérifié le 6 décembre, voir plus bas).
 
 ## Playtest du 5 décembre, vingt-septième boucle — l'infobulle de la carte
 
@@ -2310,6 +2310,32 @@ exacts, aucune mort de faim ; graine 7 : 26,7 ms par jour simulé, sous le budge
 et sur ordinateur (1280 × 720), profil débutant, sur une partie de 40 semaines au fournil : le journal se lit comme
 une vie (dettes, plainte, maladie, promotion) ; une carte « La dette » et un rechargement en pleine partie se passent
 sans erreur. Preuves : `production/qa/evidence/cycle-2026-12-13-ma-vie-*.png`.
+
+## Une compagne de métier, pas un compagnon (cycle du 14 décembre)
+
+Toutes les stories du plan étant livrées, ce cycle a repris les constats restés « non vérifiés en jeu » du README :
+C34, C43 et C59 avaient en fait été vérifiés plus tard (cases du tableau mises à jour) ; seul C55 restait à voir.
+Partie neuve sur téléphone (390 × 844), profil casseur : prénom vide refusé avec un message clair, double clic sur
+« Au hasard », « Commencer » et « Louer un lit » sans double effet (le lit n'est payé qu'une fois), rechargement en
+pleine partie qui reprend à l'identique, aucune erreur dans la console.
+
+- **C55 vérifié en jeu** : après le premier salaire (18 d) et 5 d gagnés aux dés, le lit à 12 d fait retomber la
+  bourse à 11 d ; l'objectif affiché reste « Devenir maître de son métier ».
+- **C1 (lisibilité, gravité 3) — corrigé et vérifié en jeu** : le récit de la semaine disait « Nouvelle place :
+  apprenti au Fournil de Perrine » et « (apprenti au …) » pour une joueuse. La place s'accorde désormais
+  (`GRADE_LABEL_F`, `src/engine/playerPower.ts`) : « apprentie », « compagnonne », « maîtresse »,
+  « contremaîtresse ». Test ajouté dans `tests/recit.test.ts`, vu en échec avant la correction. Vu en jeu : « Nouvelle
+  place : apprentie au Fournil de Perrine. » (téléphone) et « 48 h de travail (maîtresse au Fournil de Perrine) »
+  (ordinateur, 1280 × 720).
+- **C2 (confusion, gravité 4) — ouvert, noté** : juste après l'embauche, à 0 d, l'objectif passe à « Avoir deux repas
+  d'avance », car avoir un patron compte comme « Gagner ses premiers deniers » (`goals()`, `src/ui/HelpModal.tsx`).
+  C'est voulu dans le code ; laissé tel quel.
+- Reste au masculin ailleurs : les noms de grade de `career.ts` (« au grade de compagnon », « Ta place ·
+  Contremaître »). Suite possible, hors de ce cycle.
+
+Vérifié : 483 tests (fuzz et migrations compris) ; 16 ans simulés (graine 42 : intégrité, argent et objets exacts,
+aucune mort de faim ; graine 7 : 27,8 ms par jour simulé, sous le budget de 40 ms). Preuves :
+`production/qa/evidence/cycle-2026-12-14-*.png`.
 
 ## Playtests
 

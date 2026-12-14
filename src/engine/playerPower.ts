@@ -654,10 +654,12 @@ function snapshot(state: GameState, p: Character): Snapshot {
     money: p.money, life: p.lifestyle ?? 'frugal', health: Math.round(p.health),
     biz: Object.fromEntries(ownedBusinesses(state, p).map(b => [b.id, b.treasury])),
     house: h ? { id: h.id, treasury: h.treasury, soldiers: garrison(state, h).length } : undefined,
-    job: k ? `${GRADE_LABEL[k.grade ?? 'compagnon']} ${aLieu(state.businesses[k.businessId].name)}` : undefined,
+    job: k ? `${(p.sex === 'F' ? GRADE_LABEL_F : GRADE_LABEL)[k.grade ?? 'compagnon']} ${aLieu(state.businesses[k.businessId].name)}` : undefined,
   };
 }
 const GRADE_LABEL: Record<string, string> = { apprenti: 'apprenti', compagnon: 'compagnon', maitre: 'maître', contremaitre: 'contremaître' };
+/** La place d'une femme s'accorde (« apprentie au Fournil de Perrine », playtest du 14/12/2026, C1). */
+const GRADE_LABEL_F: Record<string, string> = { apprenti: 'apprentie', compagnon: 'compagnonne', maitre: 'maîtresse', contremaitre: 'contremaîtresse' };
 
 const COUNT_WORDS = ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'];
 

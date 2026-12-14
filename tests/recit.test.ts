@@ -169,7 +169,7 @@ describe('Le récit de la semaine (story 021)', () => {
     expect((all.match(/satisfaite? de ton travail/g) ?? []).length).toBe(1); // … et le récit le dit une fois
     expect(all).not.toMatch(/du travail d’Aélis/);
     expect(s.events.some(e => e.type === 'dividend' && e.actorId === s.playerId && e.businessId)).toBe(true); // contremaître, primée…
-    expect(all).toMatch(/ h de travail \(contremaître au [^)]+\), et \d+ d de prime\./); // … et la prime se lit avec les heures
+    expect(all).toMatch(/ h de travail \(contremaîtresse au [^)]+\), et \d+ d de prime\./); // … et la prime se lit avec les heures
     expect(all).not.toMatch(/Prime de contremaître/);
     expect(told.some(m => /Nouvelle place : /.test(m))).toBe(true); // une promotion en chemin…
     for (const m of told) { // … qui ne nomme pas deux fois la nouvelle place
@@ -177,6 +177,9 @@ describe('Le récit de la semaine (story 021)', () => {
       if (job) expect(m).not.toContain(`(${job})`);
     }
     expect(all).not.toMatch(BAD);
+    // Aélis est une femme : sa place s'accorde (playtest du 14/12, C1 : « Nouvelle place : apprenti » pour Héloïse)
+    expect(all).not.toMatch(/(Nouvelle place : |\()(apprenti|compagnon|maître|contremaître) /);
+    expect(all).toMatch(/Nouvelle place : (apprentie|compagnonne|maîtresse|contremaîtresse) au /);
     expect(aliveCharacters(s).length).toBeGreaterThan(0);
   });
 });
