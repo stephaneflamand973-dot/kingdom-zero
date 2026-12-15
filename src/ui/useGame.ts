@@ -6,6 +6,11 @@ import { sound } from './audio';
 import { cloudStore, cloudSync, flushCloud, memoryStore } from './cloud';
 
 export interface Feed { id: number; time: number; text: string; ok: boolean }
+/** Ajoute une ligne au récit (les 30 dernières). Un résultat sans texte n'y laisse pas de ligne vide (« Compris » sous
+ *  la fin d'une affaire ; playtest du 15/12/2026). */
+export function feedWith(feed: Feed[], item: Feed): Feed[] {
+  return item.text ? [item, ...feed].slice(0, 30) : feed;
+}
 export type ToastTone = 'good' | 'bad' | 'info' | 'major';
 export interface Toast { id: number; text: string; tone: ToastTone; title: string; count?: number }
 
@@ -101,7 +106,7 @@ export function useGame() {
   const push = useCallback((text: string, ok: boolean) => {
     seq.current += 1;
     const item = { id: seq.current, time: ref.current.time, text, ok };
-    setFeed(f => [item, ...f].slice(0, 30));
+    setFeed(f => feedWith(f, item));
   }, []);
 
   /** Exécute une action du moteur, journalise son résultat et rafraîchit l'affichage. */

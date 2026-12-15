@@ -9,7 +9,7 @@ import { refusalText } from './narrative';
 import { getRelation, localReputation, modifyRelation, reputationLabel, REP_BAD, REP_GOOD } from './social';
 import { toDate } from './time';
 import type { ActionResult, Business, Character, GameState, Grade, ItemId, JobContract, SupplyOrder } from './types';
-import { careerReview, GRADE_NAMES, gradeWage, hiringGrade, journeymanSkill } from './career';
+import { careerReview, gradeName, gradeWage, hiringGrade, journeymanSkill } from './career';
 import { gainXp } from './skills';
 import { businessesIn, fullName, newId, player, qty, roadPath, settlementIdOf, de } from './util';
 import { aLieu, LeLieu } from './grammaire';
@@ -95,12 +95,12 @@ export function signContract(state: GameState, businessId: string): ActionResult
     type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, locationId: b.locationId, importance: 2,
     text: o.grade === 'apprenti'
       ? `${fullName(p)} entre en apprentissage ${aLieu(b.name)}${owner ? ` auprès ${de(fullName(owner))}` : ''} : ${o.wage} d de l'heure.`
-      : `${fullName(p)} est ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${GRADE_NAMES[o.grade ?? 'compagnon'].toLowerCase()} ${aLieu(b.name)} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
+      : `${fullName(p)} est ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${gradeName(o.grade ?? 'compagnon', p.sex).toLowerCase()} ${aLieu(b.name)} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
     witnesses: owner ? [owner.id] : [],
   });
   if (o.grade === 'apprenti') {
     chronicle(state, ev.text);
-    return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} ${aLieu(b.name)} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras compagnon.`, minutes: 0, eventIds: [ev.id] };
+    return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} ${aLieu(b.name)} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras ${gradeName('compagnon', p.sex).toLowerCase()}.`, minutes: 0, eventIds: [ev.id] };
   }
   return { ok: true, message: `${o.byReputation ? `${o.byReputation} ` : ''}Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} ${aLieu(b.name)} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
 }

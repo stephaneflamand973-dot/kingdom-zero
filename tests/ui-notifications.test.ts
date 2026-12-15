@@ -49,3 +49,16 @@ describe('Réputation', () => {
     expect(reputationLabel(many.score, many.known)).toBe('Ordinaire');
   });
 });
+
+describe('Le récit', () => {
+  // Playtest du 15/12/2026 : « Compris » sous la fin d'une affaire ajoutait une ligne vide (« 06h32 » seul).
+  it('ignore un résultat sans texte et garde les trente dernières lignes', async () => {
+    const { feedWith } = await import('../src/ui/useGame');
+    const one = feedWith([], { id: 1, time: 0, text: 'Tu travailles 2 h.', ok: true });
+    expect(feedWith(one, { id: 2, time: 5, text: '', ok: true })).toBe(one);
+    let f = one;
+    for (let i = 0; i < 40; i++) f = feedWith(f, { id: i + 3, time: i, text: `ligne ${i}`, ok: true });
+    expect(f).toHaveLength(30);
+    expect(f[0].text).toBe('ligne 39');
+  });
+});

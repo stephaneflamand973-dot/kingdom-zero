@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 483 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 490 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2330,12 +2330,41 @@ pleine partie qui reprend à l'identique, aucune erreur dans la console.
 - **C2 (confusion, gravité 4) — ouvert, noté** : juste après l'embauche, à 0 d, l'objectif passe à « Avoir deux repas
   d'avance », car avoir un patron compte comme « Gagner ses premiers deniers » (`goals()`, `src/ui/HelpModal.tsx`).
   C'est voulu dans le code ; laissé tel quel.
-- Reste au masculin ailleurs : les noms de grade de `career.ts` (« au grade de compagnon », « Ta place ·
+- Reste au masculin ailleurs (fait le 15 décembre, section suivante) : les noms de grade de `career.ts` (« au grade de compagnon », « Ta place ·
   Contremaître »). Suite possible, hors de ce cycle.
 
 Vérifié : 483 tests (fuzz et migrations compris) ; 16 ans simulés (graine 42 : intégrité, argent et objets exacts,
 aucune mort de faim ; graine 7 : 27,8 ms par jour simulé, sous le budget de 40 ms). Preuves :
 `production/qa/evidence/cycle-2026-12-14-*.png`.
+
+## Les grades au féminin, et le récit sans ligne vide (cycle du 15 décembre)
+
+Suite de C1 du 14 décembre : une joueuse n'est plus « compagnon » ni « contremaître » ailleurs que dans le récit. Le
+grade s'accorde partout où il nomme une personne (`gradeName`, `src/engine/career.ts`) :
+
+- la promotion (« … élève Aélis Garnier au grade de compagnonne au Fournil de Perrine »), pour la joueuse comme pour
+  les habitantes ;
+- l'embauche (« engagée comme compagnonne ») et l'apprentissage (« À Artisanat 17, tu passeras compagnonne. ») ;
+- la prime (« Prime de contremaîtresse : 4 d sur les bénéfices… ») ;
+- l'onglet Biens : « Ta place · Contremaîtresse », « Place de compagnonne », l'échelle Apprentie · Compagnonne ·
+  Maîtresse · Contremaîtresse et « Pour passer maîtresse ».
+
+Les montants, les grades et les règles ne changent pas : 16 ans simulés donnent les mêmes 330 775 échanges que la
+veille.
+
+Playtest du jour, sur la partie d'Aélis après 40 semaines (contremaîtresse au fournil), profil méthodique, téléphone
+puis ordinateur :
+
+| ID | Type | Gravité | Constat | Statut |
+|---|---|---|---|---|
+| C1 | visuel / lisibilité | 3 | Sur téléphone, « Contremaîtresse », plus long que « Contremaître », faisait déborder la carte de carrière : la jauge et le bouton « Demander une augmentation » étaient coupés à droite | corrigé : l'échelle passe sur deux lignes quand elle ne tient pas (`.grades`, `src/ui/styles.css`) ; vérifié en jeu (téléphone : deux lignes ; ordinateur : une ligne) |
+| C2 | lisibilité | 4 | La carte de carrière disait « ton patron », « si le patron meurt » alors que Perrine est une patronne | corrigé : « ta patronne », « si la patronne meurt » ; vérifié en jeu |
+| C3 | visuel | 3 | « Compris » sous la fin d'une affaire ajoutait au récit une ligne vide (l'heure seule), depuis la story 014 | corrigé : le récit ignore un résultat sans texte (`feedWith`, `src/ui/useGame.ts`), test vu en échec ; vérifié en jeu en rejouant la même scène |
+| C4 | frustration | 3 | Après avoir accepté d'aller réclamer la dette de Gilles, « Vivre une semaine » laisse passer les 7 jours sans prévenir ; l'affaire échoue (« Tu n'es pas allée trouver Gilles à temps ») | ouvert : à décider (arrêter les jours ou prévenir avant l'échéance d'une affaire acceptée) |
+
+Vérifié : 490 tests (6 sur les grades et 1 sur le récit, vus en échec d'abord ; fuzz et migrations compris) ; 16 ans
+simulés (graine 42 : intégrité, argent et objets exacts, aucune mort de faim ; graine 7 : 19,7 ms par jour simulé, sous
+le budget de 40 ms). Preuves : `production/qa/evidence/cycle-2026-12-15-*.png`.
 
 ## Playtests
 

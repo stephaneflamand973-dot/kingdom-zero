@@ -5,7 +5,7 @@ import {
   houseOfPlayer, HOUSE_FOUNDING, foundHouse, houseTreasury, warTargets, declareWar, challengeGangLeader, activeWar,
   gangOf, retinue, retinueCap, recruitsHere, recruitsInTown, hireManAtArms, dismissManAtArms, gangRaid, leaveGang, RETINUE_BOUNTY, RETINUE_PAY,
   designateHeir, heirOptions, tryForChild, PERKS, perkText, fighterOf, GEAR, LIFESTYLES, lifestyleOf, lifestyleCost, AUTO_LIFE, setLifestyle, type Lifestyle,
-  affairJournal, activeAffairs, AFFAIRS, acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, GRADE_NAMES, raiseChance,
+  affairJournal, activeAffairs, AFFAIRS, acceptedQuests, openOffers, quests, QUEST_NAMES, socialRank, askRaise, careerStatus, GRADES, gradeName, raiseChance,
   activeIncidents, moveTo, INCIDENT_EFFECTS, INCIDENT_NAMES, toDate, residents, businessesIn, settlementIdOf, aliveCharacters, ATTR_NAMES, formatClock, formatDate, fullName, getEvent, getRelation, ITEMS, ITEM_ICON, ITEM_IDS,
   activeContract, activeLoans, ambitionLabel, quitJob, repayLoan, reputationTags, orgList, landsOf, soldiersOf,
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationByPlace, reputationLabel, SKILL_NAMES, xpForNextLevel,
@@ -1008,29 +1008,34 @@ function Carriere({ game }: { game: Game }) {
   const c = careerStatus(state);
   if (!c) return null;
   const idx = GRADES.indexOf(c.grade);
+  const sex = state.characters[state.playerId].sex;
+  // Perrine est « ta patronne », pas « ton patron » (playtest du 15/12/2026, profil méthodique)
+  const ownerId = state.businesses[c.contract.businessId]?.ownerId;
+  const fem = !!ownerId && state.characters[ownerId]?.sex === 'F';
+  const tonPatron = fem ? 'ta patronne' : 'ton patron';
   const pct = Math.min(100, Math.round(c.xp / c.xpNeeded * 100));
   const chance = Math.round(raiseChance(state, c.contract) * 100);
   return (
     <div className="career">
-      <ol className="grades" aria-label={`Grade : ${GRADE_NAMES[c.grade]}`}>
-        {GRADES.map((g, i) => <li key={g} className={i < idx ? 'past' : i === idx ? 'now' : ''}>{GRADE_NAMES[g]}</li>)}
+      <ol className="grades" aria-label={`Grade : ${gradeName(c.grade, sex)}`}>
+        {GRADES.map((g, i) => <li key={g} className={i < idx ? 'past' : i === idx ? 'now' : ''}>{gradeName(g, sex)}</li>)}
       </ol>
       <div className="skill" title={`${Math.round(c.xp)} / ${Math.round(c.xpNeeded)} avant le prochain point`}>
         <span>{SKILL_NAMES[c.skill]}</span>
         <div className="gauge-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className="gauge-fill" style={{ width: `${pct}%`, background: 'linear-gradient(90deg,#b8862f,#e3a83b)' }} /></div>
         <b>{c.level}</b>
       </div>
-      <p className="muted small">{c.rate > 1 ? `Tu apprends ${c.rate.toLocaleString('fr-FR')} fois plus vite ici${c.grade === 'apprenti' ? ' (apprentissage)' : ' (ton patron en sait plus que toi)'}.` : 'Tu n’apprends plus rien de ton patron : seule la pratique te fait progresser.'}</p>
+      <p className="muted small">{c.rate > 1 ? `Tu apprends ${c.rate.toLocaleString('fr-FR')} fois plus vite ici${c.grade === 'apprenti' ? ' (apprentissage)' : ` (${tonPatron} en sait plus que toi)`}.` : `Tu n’apprends plus rien de ${tonPatron} : seule la pratique te fait progresser.`}</p>
       {c.next ? (
         <div className="next-grade">
-          <b>Pour passer {GRADE_NAMES[c.next.grade].toLowerCase()}</b> <span className="muted small">({c.next.wage} d/h)</span>
+          <b>Pour passer {gradeName(c.next.grade, sex).toLowerCase()}</b> <span className="muted small">({c.next.wage} d/h)</span>
           <ul>{c.next.needs.map(n => <li key={n.label} className={n.ok ? 'ok' : ''}>{n.ok ? '✔' : '○'} {n.label}</li>)}</ul>
           <p className="muted small">La promotion est décidée à la revue du lundi, après une semaine où tu as fait tes heures.</p>
         </div>
-      ) : <p className="small">Tu es au sommet de l’atelier : prime sur les bénéfices chaque lundi, et l’affaire te revient si le patron meurt sans héritier.</p>}
+      ) : <p className="small">Tu es au sommet de l’atelier : prime sur les bénéfices chaque lundi, et l’affaire te revient si {fem ? 'la patronne' : 'le patron'} meurt sans héritier.</p>}
       {c.grade !== 'apprenti' && (
         <button className="btn sm" disabled={!!state.gameOver || c.raiseInDays > 0} onClick={() => act(askRaise)}
-          title="Dépend de la confiance du patron, de ton ancienneté, de ta diplomatie et de la santé de la caisse">
+          title={`Dépend de la confiance de ${tonPatron}, de ton ancienneté, de ta diplomatie et de la santé de la caisse`}>
           Demander une augmentation <small>{c.raiseInDays > 0 ? `dans ${c.raiseInDays} j` : `≈ ${chance} % · en personne`}</small>
         </button>
       )}

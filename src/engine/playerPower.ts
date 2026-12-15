@@ -22,6 +22,7 @@ import { kin, PREGNANCY_DAYS, wed } from './family';
 import { MIN_PER_DAY, formatDate, formatDuration } from './time';
 import type { ActionResult, Character, GameState, Lifestyle, Organization, WorldEvent } from './types';
 import { activeContract, jobOffer, signContract } from './contracts';
+import { gradeName } from './career';
 import { ownedBusinesses } from './finance';
 import { ownerFlow, reserveFor } from './economy';
 import { businessesIn, charactersAt, clamp, fullName, hereSettlement, player, qty, roadPath, settlementIdOf, de } from './util';
@@ -654,12 +655,9 @@ function snapshot(state: GameState, p: Character): Snapshot {
     money: p.money, life: p.lifestyle ?? 'frugal', health: Math.round(p.health),
     biz: Object.fromEntries(ownedBusinesses(state, p).map(b => [b.id, b.treasury])),
     house: h ? { id: h.id, treasury: h.treasury, soldiers: garrison(state, h).length } : undefined,
-    job: k ? `${(p.sex === 'F' ? GRADE_LABEL_F : GRADE_LABEL)[k.grade ?? 'compagnon']} ${aLieu(state.businesses[k.businessId].name)}` : undefined,
+    job: k ? `${gradeName(k.grade ?? 'compagnon', p.sex).toLowerCase()} ${aLieu(state.businesses[k.businessId].name)}` : undefined,
   };
 }
-const GRADE_LABEL: Record<string, string> = { apprenti: 'apprenti', compagnon: 'compagnon', maitre: 'maître', contremaitre: 'contremaître' };
-/** La place d'une femme s'accorde (« apprentie au Fournil de Perrine », playtest du 14/12/2026, C1). */
-const GRADE_LABEL_F: Record<string, string> = { apprenti: 'apprentie', compagnon: 'compagnonne', maitre: 'maîtresse', contremaitre: 'contremaîtresse' };
 
 const COUNT_WORDS = ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'];
 
@@ -812,7 +810,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   // la place se dit une fois : « Nouvelle place » la nomme quand elle vient de changer (story 021)
   const moved = !!after.job && after.job !== before.job && after.life === before.life;
   if (hoursWorked) lines.push(`${hoursWorked} h de travail${after.job && !moved ? ` (${after.job})` : ''}${week.bonus ? `, et ${week.bonus} d de prime` : ''}.`);
-  else if (week.bonus) lines.push(`Prime de contremaître : ${week.bonus} d.`);
+  else if (week.bonus) lines.push(`Prime de ${gradeName('contremaitre', p.sex).toLowerCase()} : ${week.bonus} d.`);
   if (soldePaid) lines.push(`Solde de tes hommes d’armes : ${soldePaid} d.`);
   // le train de vie suit la bourse (playtest C75) : le dire, puisque c'est de l'argent dépensé
   if (after.life !== before.life) lines.push(`Train de vie : ${LIFESTYLES[after.life as Lifestyle].name.toLowerCase()}, à la mesure de ta bourse.`);

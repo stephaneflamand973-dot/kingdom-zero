@@ -20,6 +20,9 @@ import { aLieu, deLieu } from './grammaire';
 
 export const GRADES: Grade[] = ['apprenti', 'compagnon', 'maitre', 'contremaitre'];
 export const GRADE_NAMES: Record<Grade, string> = { apprenti: 'Apprenti', compagnon: 'Compagnon', maitre: 'Maître', contremaitre: 'Contremaître' };
+const GRADE_NAMES_F: Record<Grade, string> = { apprenti: 'Apprentie', compagnon: 'Compagnonne', maitre: 'Maîtresse', contremaitre: 'Contremaîtresse' };
+/** Le grade d'une personne, accordé à son sexe (« Compagnonne », « Contremaîtresse » ; playtest du 14/12/2026, C1). */
+export function gradeName(g: Grade, sex: 'M' | 'F'): string { return (sex === 'F' ? GRADE_NAMES_F : GRADE_NAMES)[g]; }
 export const MASTER_SKILL = 45;
 export const FOREMAN_SKILL = 65;
 export const FOREMAN_GESTION = 12;
@@ -111,7 +114,7 @@ export function careerReview(state: GameState, k: JobContract, b: Business, w: C
     k.grade = earned;
     (w.gradeHeld ??= {})[WORK_SKILL[b.kind]] = earned;
     const wage = gradeWage(b, w, earned) + (k.raises ?? 0);
-    const text = `${boss} élève ${fullName(w)} au grade de ${GRADE_NAMES[earned].toLowerCase()} ${aLieu(b.name)} (${Math.max(k.wage, wage)} d de l'heure).`;
+    const text = `${boss} élève ${fullName(w)} au grade de ${gradeName(earned, w.sex).toLowerCase()} ${aLieu(b.name)} (${Math.max(k.wage, wage)} d de l'heure).`;
     logEvent(state, { type: 'promotion', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 3, locationId: b.locationId, text, witnesses: [...b.employees, ...(owner ? [owner.id] : [])] });
     chronicleFn?.(text);
     if (owner) modifyRelation(state, w.id, owner.id, 6, 6);
@@ -125,7 +128,7 @@ export function careerReview(state: GameState, k: JobContract, b: Business, w: C
   if (gradeOf(k) === 'contremaitre') {
     const bonus = Math.floor(Math.max(0, b.treasury - reserveFor(b) * 1.5) * 0.05);
     if (bonus > 0 && transferMoney(state, P.b(b.id), P.c(w.id), bonus)) {
-      logEvent(state, { type: 'dividend', actorId: w.id, businessId: b.id, importance: 2, data: { amount: bonus }, text: `Prime de contremaître : ${bonus} d sur les bénéfices ${deLieu(b.name)}.`, witnesses: owner ? [owner.id] : [] });
+      logEvent(state, { type: 'dividend', actorId: w.id, businessId: b.id, importance: 2, data: { amount: bonus }, text: `Prime de ${gradeName('contremaitre', w.sex).toLowerCase()} : ${bonus} d sur les bénéfices ${deLieu(b.name)}.`, witnesses: owner ? [owner.id] : [] });
     }
   }
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   businessesIn, GEAR, GEAR_IDS, gearPriceFor, buyGear, repairCost, repairGear, retinue,
-  GRADE_NAMES, gradeOf, foundingCost, opportunityLabel, businessDiagnosis, moveTo, recommendedCapital,
+  gradeName, gradeOf, foundingCost, opportunityLabel, businessDiagnosis, moveTo, recommendedCapital,
   activeContract, applyForJob, businessesForSale, deliver, jobOffer, openOrders, quitJob, takeOrder, MAX_TAKEN_ORDERS, orderDelay, roadPath, referencePrice,
   masteryNotes, sellOwnBusiness, saleOffer, weekResult, reserveFor, type Books,
   buyHome, carryCapacity, found, FOUNDABLE, FOUNDING_COST, hasAccess, ITEM_IDS, leaveHome, ownerOrder, propertiesAt, purchaseBusiness,
@@ -211,14 +211,14 @@ function ContractRow({ game, b }: { game: Game; b: Business }) {
     <div className="contract-row">
       {k && k.businessId === b.id ? (
         <div className="work-row">
-          <div className="work-info"><strong>Ta place · {GRADE_NAMES[gradeOf(k)]}</strong><span>{k.wage} d/h · {k.hoursThisWeek}/{k.hoursPerWeek} h cette semaine{k.strikes ? ` · ${k.strikes} avertissement` : ''}</span></div>
+          <div className="work-info"><strong>Ta place · {gradeName(gradeOf(k), p.sex)}</strong><span>{k.wage} d/h · {k.hoursThisWeek}/{k.hoursPerWeek} h cette semaine{k.strikes ? ` · ${k.strikes} avertissement` : ''}</span></div>
           {askQuit
             ? <div className="slot-btns"><span className="small">Quitter ta place ?</span><button className="btn sm danger" onClick={() => { setAskQuit(false); act(quitJob); }}>Oui</button><button className="btn sm ghost" autoFocus onClick={() => setAskQuit(false)}>Non</button></div>
             : <button className="btn sm ghost" disabled={over} onClick={() => setAskQuit(true)}>Démissionner</button>}
         </div>
       ) : b.kind !== 'market' && b.ownerId !== p.id && ( /* pas de « place » à demander dans sa propre affaire (playtest C45) */
         <div className="work-row">
-          <div className="work-info"><strong>{offer.grade === 'apprenti' ? 'Apprentissage' : `Place de ${GRADE_NAMES[offer.grade ?? 'compagnon'].toLowerCase()}`}</strong><span>{offer.ok
+          <div className="work-info"><strong>{offer.grade === 'apprenti' ? 'Apprentissage' : `Place de ${gradeName(offer.grade ?? 'compagnon', p.sex).toLowerCase()}`}</strong><span>{offer.ok
             ? offer.grade === 'apprenti' ? `${offer.wage} d/h seulement, mais on t’apprend le métier (${offer.hours} h par semaine au minimum)` : `${offer.wage} d/h garantis, ${offer.hours} h par semaine au minimum${offer.byReputation ? ' · on t’engage sur ta réputation' : ''}`
             : offer.reason}</span></div>
           <button className="btn sm" disabled={!offer.ok || over} onClick={() => act(s => applyForJob(s, b.id))}>{offer.grade === 'apprenti' ? 'Entrer en apprentissage' : 'Demander'}</button>

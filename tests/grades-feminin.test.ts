@@ -1,0 +1,87 @@
+// Cycle du 15/12/2026 (suite du constat C1 du playtest du 14/12) : une joueuse n'est plus « compagnon » ni
+// « contremaître ». Le grade s'accorde partout où il nomme une personne : promotion, embauche, prime, onglet Biens.
+// Les règles (grades, salaires, primes) ne changent pas : seuls les mots changent.
+import { describe, expect, it } from 'vitest';
+import {
+  advanceTime, applyForJob, businessesIn, careerReview, createWorld, gradeName, journeymanSkill, minutesUntilHour, player,
+  reserveFor, type Business, type GameState,
+} from '../src/engine';
+
+/** Une partie neuve, joueuse ou joueur, embauché(e) au fournil de Valcendre. */
+function hired(sex: 'F' | 'M', skill?: number) {
+  const s: GameState = createWorld(811, { firstName: sex === 'F' ? 'Aélis' : 'Aubin', lastName: 'Garnier', sex, age: 22, perks: [] });
+  const p = player(s);
+  const b = businessesIn(s, 'valcendre').find(x => x.kind === 'bakery') as Business;
+  if (skill !== undefined) p.skills.artisanat = skill;
+  // une compagnonne n'est engagée que si la patronne la connaît (quelques journées faites pour elle)
+  s.characters[b.ownerId!].relations[p.id] = { affinity: 30, trust: 30, lastInteraction: 0 };
+  p.locationId = b.locationId;
+  advanceTime(s, minutesUntilHour(s.time, b.openFrom + 1));
+  p.locationId = b.locationId;
+  const r = applyForJob(s, b.id);
+  const k = s.contracts.find(c => c.status === 'active' && c.workerId === p.id)!;
+  return { s, p, b, r, k };
+}
+
+/** Fait gravir les quatre grades, une revue du lundi à la fois. */
+function climb(sex: 'F' | 'M') {
+  const h = hired(sex);
+  const { s, p, b, k } = h;
+  p.skills.artisanat = journeymanSkill(b) + 1; k.goodWeeks = 1;
+  careerReview(s, k, b, p);
+  p.skills.artisanat = 50; k.goodWeeks = 4;
+  careerReview(s, k, b, p);
+  p.skills.artisanat = 70; p.skills.gestion = 12; k.goodWeeks = 12;
+  careerReview(s, k, b, p);
+  return { ...h, promotions: s.events.filter(e => e.type === 'promotion' && e.actorId === p.id).map(e => e.text) };
+}
+
+describe('Les grades au féminin', () => {
+  it('nomme les quatre grades selon la personne', () => {
+    expect(['apprenti', 'compagnon', 'maitre', 'contremaitre'].map(g => gradeName(g as never, 'F')))
+      .toEqual(['Apprentie', 'Compagnonne', 'Maîtresse', 'Contremaîtresse']);
+    expect(['apprenti', 'compagnon', 'maitre', 'contremaitre'].map(g => gradeName(g as never, 'M')))
+      .toEqual(['Apprenti', 'Compagnon', 'Maître', 'Contremaître']);
+  });
+
+  it('une joueuse est élevée au grade de compagnonne, de maîtresse puis de contremaîtresse', () => {
+    const { promotions } = climb('F');
+    expect(promotions).toHaveLength(3);
+    expect(promotions[0]).toMatch(/au grade de compagnonne au /);
+    expect(promotions[1]).toMatch(/au grade de maîtresse au /);
+    expect(promotions[2]).toMatch(/au grade de contremaîtresse au /);
+  });
+
+  it('un joueur garde les grades au masculin', () => {
+    const { promotions } = climb('M');
+    expect(promotions[0]).toMatch(/au grade de compagnon au /);
+    expect(promotions[1]).toMatch(/au grade de maître au /);
+    expect(promotions[2]).toMatch(/au grade de contremaître au /);
+  });
+
+  it('la prime d’une contremaîtresse se dit « Prime de contremaîtresse », sans changer son montant', () => {
+    for (const sex of ['F', 'M'] as const) {
+      const { s, p, b, k } = climb(sex);
+      b.treasury = reserveFor(b) * 1.5 + 200;
+      const purse = p.money;
+      careerReview(s, k, b, p);
+      const prime = s.events.filter(e => e.type === 'dividend' && e.actorId === p.id).at(-1)!;
+      expect(prime.text).toMatch(sex === 'F' ? /^Prime de contremaîtresse : 10 d / : /^Prime de contremaître : 10 d /);
+      expect(p.money - purse).toBe(10);
+    }
+  });
+
+  it('une joueuse est engagée comme compagnonne', () => {
+    const { s, p, b, r } = hired('F', 40);
+    expect(r.ok).toBe(true);
+    const hire = s.events.filter(e => e.type === 'contract' && e.actorId === p.id && e.businessId === b.id).at(-1)!;
+    expect(hire.text).toMatch(/est engagée comme compagnonne au /);
+  });
+
+  it('une apprentie apprend qu’elle passera compagnonne', () => {
+    const { r } = hired('F', 0);
+    expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/tu passeras compagnonne\./);
+    expect(hired('M', 0).r.message).toMatch(/tu passeras compagnon\./);
+  });
+});
