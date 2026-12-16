@@ -97,7 +97,7 @@ export function careerStatus(state: GameState): CareerStatus | undefined {
     const g = GRADES[idx + 1];
     const needs = g === 'compagnon' ? [{ label: `${SKILL_NAMES[skill]} ${level}/${journeymanSkill(b)}`, ok: level >= journeymanSkill(b) }]
       : g === 'maitre' ? [{ label: `${SKILL_NAMES[skill]} ${level}/${MASTER_SKILL}`, ok: level >= MASTER_SKILL }, { label: `semaines satisfaisantes ${k.goodWeeks}/4`, ok: k.goodWeeks >= 4 }]
-      : [{ label: `${SKILL_NAMES[skill]} ${level}/${FOREMAN_SKILL}`, ok: level >= FOREMAN_SKILL }, { label: `semaines satisfaisantes ${k.goodWeeks}/10`, ok: k.goodWeeks >= 10 }, { label: `Gestion ${p.skills.gestion}/${FOREMAN_GESTION} (s'apprend en secondant le patron, une fois maître)`, ok: p.skills.gestion >= FOREMAN_GESTION }];
+      : [{ label: `${SKILL_NAMES[skill]} ${level}/${FOREMAN_SKILL}`, ok: level >= FOREMAN_SKILL }, { label: `semaines satisfaisantes ${k.goodWeeks}/10`, ok: k.goodWeeks >= 10 }, { label: `Gestion ${p.skills.gestion}/${FOREMAN_GESTION} (s'apprend en secondant ${b.ownerId && state.characters[b.ownerId]?.sex === 'F' ? 'la patronne' : 'le patron'}, une fois ${gradeName('maitre', p.sex).toLowerCase()})`, ok: p.skills.gestion >= FOREMAN_GESTION }];
     next = { grade: g, wage: gradeWage(b, p, g) + (k.raises ?? 0), needs };
   }
   return { contract: k, business: b, grade, skill, level, xp: p.skillXp[skill] ?? 0, xpNeeded: xpForNextLevel(level), wage: k.wage, rate: learningRate(state, p, b), next,

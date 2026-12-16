@@ -62,3 +62,16 @@ describe('Le récit', () => {
     expect(f[0].text).toBe('ligne 39');
   });
 });
+
+describe('Les notifications après une action', () => {
+  // Playtest du 15/12/2026 au soir : l'embauche s'affichait deux fois (« C'est fait » puis « Nouvelle »).
+  it('ne répètent pas l’événement que le message de l’action vient de dire', async () => {
+    const { withoutEcho } = await import('../src/ui/useGame');
+    const ev = (id: string, text: string) => ({ id, text }) as never;
+    const evs = [ev('e7', 'Aélis est engagée comme compagnonne au Fournil de Perrine.'), ev('e8', 'Perrine Fournier tombe malade.')];
+    const r = { ok: true, minutes: 0, message: 'Te voilà engagée au Fournil de Perrine.', eventIds: ['e7'] };
+    expect(withoutEcho(evs, r).map((e: { id: string }) => e.id)).toEqual(['e8']);
+    expect(withoutEcho(evs, { ...r, eventIds: undefined, message: 'Perrine Fournier tombe malade.' }).map((e: { id: string }) => e.id)).toEqual(['e7']);
+  });
+});
+

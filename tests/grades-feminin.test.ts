@@ -3,8 +3,8 @@
 // Les règles (grades, salaires, primes) ne changent pas : seuls les mots changent.
 import { describe, expect, it } from 'vitest';
 import {
-  advanceTime, applyForJob, businessesIn, careerReview, createWorld, gradeName, journeymanSkill, minutesUntilHour, player,
-  reserveFor, type Business, type GameState,
+  advanceTime, applyForJob, businessesIn, careerReview, careerStatus, createWorld, gradeName, journeymanSkill, minutesUntilHour,
+  perkText, PERKS, player, reserveFor, type Business, type GameState,
 } from '../src/engine';
 
 /** Une partie neuve, joueuse ou joueur, embauché(e) au fournil de Valcendre. */
@@ -84,4 +84,25 @@ describe('Les grades au féminin', () => {
     expect(r.message).toMatch(/tu passeras compagnonne\./);
     expect(hired('M', 0).r.message).toMatch(/tu passeras compagnon\./);
   });
+
+  // Playtest du 15/12/2026 au soir (profil pressé, ordinateur) : Perrine est une patronne, et l'atout se lit au féminin.
+  it('à l’embauche chez une patronne, les heures ne dépendent plus « du bon vouloir de la patronne »', () => {
+    const { s, b, r } = hired('F', 40);
+    expect(s.characters[b.ownerId!].sex).toBe('F');
+    expect(r.message).toMatch(/du bon vouloir de la patronne\.$/);
+  });
+
+  it('pour passer contremaîtresse, la gestion s’apprend « en secondant la patronne »', () => {
+    const { s, p, k } = climb('F');
+    k.grade = 'maitre';
+    p.skills.gestion = 0;
+    expect(careerStatus(s)!.next!.needs.map(n => n.label).join(' ')).toMatch(/en secondant la patronne,/);
+  });
+
+  it('« Fille d’artisan » entre directement comme compagnonne', () => {
+    const fils = PERKS.find(x => x.id === 'fils_d_artisan')!;
+    expect(perkText(fils, 'F').description).toMatch(/comme compagnonne dans/);
+    expect(perkText(fils, 'M').description).toMatch(/comme compagnon dans/);
+  });
 });
+

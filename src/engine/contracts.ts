@@ -102,7 +102,7 @@ export function signContract(state: GameState, businessId: string): ActionResult
     chronicle(state, ev.text);
     return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} ${aLieu(b.name)} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras ${gradeName('compagnon', p.sex).toLowerCase()}.`, minutes: 0, eventIds: [ev.id] };
   }
-  return { ok: true, message: `${o.byReputation ? `${o.byReputation} ` : ''}Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} ${aLieu(b.name)} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir du patron.`, minutes: 0, eventIds: [ev.id] };
+  return { ok: true, message: `${o.byReputation ? `${o.byReputation} ` : ''}Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} ${aLieu(b.name)} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir ${owner?.sex === 'F' ? 'de la patronne' : 'du patron'}.`, minutes: 0, eventIds: [ev.id] };
 }
 
 export function endContract(_state: GameState, c: JobContract, reason: string): void {

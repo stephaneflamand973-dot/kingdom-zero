@@ -30,6 +30,12 @@ export function notableFor(state: GameState, sinceSeq: number): WorldEvent[] {
     && (e.actorId === p.id || e.targetId === p.id || known.has(e.id))).reverse();
 }
 
+/** Les nouvelles à notifier après une action, sans celles que son message vient de dire (son propre événement,
+ *  ou un texte repris tel quel) : l'embauche ne s'affiche plus deux fois (playtest du 15/12/2026). */
+export function withoutEcho(evs: WorldEvent[], r: ActionResult): WorldEvent[] {
+  return evs.filter(e => !r.eventIds?.includes(e.id) && !r.message.includes(e.text));
+}
+
 /** Le récit (fil des actions) est-il visible à l'écran ? */
 function feedVisible(): boolean {
   if (typeof document === 'undefined') return true;
@@ -132,7 +138,7 @@ export function useGame() {
     }
     const me = ref.current.characters[pid];
     sound.play(!r.ok ? 'fail' : me && me.money !== money0 ? 'coin' : 'click');
-    notify(notableFor(ref.current, seq0).filter(e => !r.message.includes(e.text)), pid);
+    notify(withoutEcho(notableFor(ref.current, seq0), r), pid);
     const day = toDate(ref.current.time).day;
     if (store && day !== lastAutoDay.current) { // sauvegarde automatique chaque matin
       lastAutoDay.current = day;

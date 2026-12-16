@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 490 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 494 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2365,6 +2365,30 @@ puis ordinateur :
 Vérifié : 490 tests (6 sur les grades et 1 sur le récit, vus en échec d'abord ; fuzz et migrations compris) ; 16 ans
 simulés (graine 42 : intégrité, argent et objets exacts, aucune mort de faim ; graine 7 : 19,7 ms par jour simulé, sous
 le budget de 40 ms). Preuves : `production/qa/evidence/cycle-2026-12-15-*.png`.
+
+## La patronne, et une seule notification à l'embauche (cycle du 16 décembre)
+
+Toutes les stories sont livrées. C4 (une affaire acceptée échoue pendant « Vivre une semaine ») touche la règle 8 de
+la fiche validée (`design/gdd/quetes-en-cartes.md`, « le pilote s'arrête sur une carte qui demande une décision ») :
+il attend la décision de Stéphane et n'est pas changé ici.
+
+Partie neuve sur ordinateur (1280 × 720), profil pressé : une joueuse « Fille d'artisan » se fait embaucher au
+Fournil de Perrine dès la première heure, travaille 8 h, vend le médaillon du chapitre 1 (le chapitre 2 suit : « il
+cherche qui a vendu un médaillon »), puis vit une semaine. Puis, au téléphone, la partie d'Aélis devenue maîtresse.
+
+| ID | Type | Gravité | Constat | Statut |
+|---|---|---|---|---|
+| C1 | lisibilité | 4 | L'atout « Fille d'artisan » disait « entre directement comme compagnon » | corrigé (`perks.ts`) ; vérifié en jeu |
+| C2 | lisibilité | 4 | « Tes heures ne dépendent plus du bon vouloir du patron » chez Perrine ; « s'apprend en secondant le patron, une fois maître » pour une joueuse | corrigé : « de la patronne », « en secondant la patronne, une fois maîtresse » (`contracts.ts`, `career.ts`) ; vérifié en jeu (ordinateur, puis téléphone) |
+| C3 | ennui | 4 | L'embauche s'affichait deux fois : « C'est fait » puis « Nouvelle », le même fait en d'autres mots | corrigé : une action ne notifie plus son propre événement, que son message vient de dire (`withoutEcho`, `src/ui/useGame.ts`) ; vérifié en jeu |
+| — | point fort | — | Les chapitres suivent le choix précédent (vendre le médaillon amène Arnoul à chercher le vendeur) | — |
+
+Vu en jeu au passage : « Place de compagnonne », « Ta place · Compagnonne », « engagée comme compagnonne » et
+« (compagnonne au Fournil de Perrine) » sur ordinateur (corrections du 15 décembre).
+
+Vérifié : 494 tests (4 nouveaux, vus en échec d'abord ; fuzz et migrations compris) ; 16 ans simulés (graine 42 :
+intégrité, argent et objets exacts, aucune mort de faim, mêmes 330 775 échanges ; graine 7 : 27,6 ms par jour simulé,
+sous le budget de 40 ms). Preuves : `production/qa/evidence/cycle-2026-12-16-*.png`.
 
 ## Playtests
 
