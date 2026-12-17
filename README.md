@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 494 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 496 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2389,6 +2389,27 @@ Vu en jeu au passage : « Place de compagnonne », « Ta place · Compagnonne »
 Vérifié : 494 tests (4 nouveaux, vus en échec d'abord ; fuzz et migrations compris) ; 16 ans simulés (graine 42 :
 intégrité, argent et objets exacts, aucune mort de faim, mêmes 330 775 échanges ; graine 7 : 27,6 ms par jour simulé,
 sous le budget de 40 ms). Preuves : `production/qa/evidence/cycle-2026-12-16-*.png`.
+
+## La nouvelle place dite une seule fois (cycle du 17 décembre)
+
+Toutes les stories sont livrées ; C4 attend toujours la décision de Stéphane (règle 8 de la fiche validée).
+
+Partie neuve au téléphone (390 × 844), profil débutant : un garçon avec le « Petit pécule » regarde la Halle fermée à
+6 h puis ouverte à 7 h, la carte de la Région (« risque d'embuscade 31 % »), loue puis rend une charrette, travaille
+8 h à la ferme, puis vit une semaine.
+
+| ID | Type | Gravité | Constat | Statut |
+|---|---|---|---|---|
+| C1 | ennui | 4 | Le récit de la semaine disait l'embauche deux fois : « Nouvelle place : apprenti au Fournil de Perrine » puis, dans les faits marquants, « Aymeric de Nulle-Part entre en apprentissage au Fournil de Perrine… » | corrigé : quand la place change, la ligne « Nouvelle place » la dit et le fait d'embauche du pilote n'est plus repris (`weekFacts(…, { placeSaid })`, `src/engine/playerPower.ts`) ; la ligne est écrite même quand le train de vie ne change pas, si le joueur n'a pas encore travaillé ; vérifié en jeu (graine 42, téléphone puis ordinateur) |
+| — | point fort | — | Le conseil de la charrette est clair : « Aucun achat d'ici ne rapporterait là-bas aujourd'hui », chaque ligne « à perte » (voulu en début de partie) | — |
+| — | point fort | — | Le chapitre 2 suit le choix du chapitre 1 | — |
+
+Une embauche que la ligne « Nouvelle place » ne dit pas (celle d'un autre habitant, ou une semaine sans changement
+de place) reste un fait marquant.
+
+Vérifié : 496 tests (2 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets
+exacts, aucune mort de faim, mêmes 330 775 échanges ; graine 7 : 25,7 ms par jour simulé, sous le budget de 40 ms).
+Preuves : `production/qa/evidence/cycle-2026-12-17-*.png` (dont l'avant, « avant-embauche-redite »).
 
 ## Playtests
 

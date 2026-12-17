@@ -182,4 +182,28 @@ describe('Le récit de la semaine (story 021)', () => {
     expect(all).toMatch(/Nouvelle place : (apprentie|compagnonne|maîtresse|contremaîtresse) au /);
     expect(aliveCharacters(s).length).toBeGreaterThan(0);
   });
+
+  // Playtest du 17/12/2026 (profil débutant, téléphone) : « Nouvelle place : apprenti au Fournil de Perrine », puis
+  // parmi les faits marquants « Aymeric … entre en apprentissage au Fournil de Perrine » : la même embauche, deux fois.
+  it('la semaine où le pilote trouve une place, le récit la nomme une fois, en tutoyant', () => {
+    const s = createWorld(42, { firstName: 'Aymeric', lastName: 'Garnier', sex: 'M', age: 24, perks: ['pecule'] });
+    let m = '';
+    for (let i = 0; i < 6 && !/Nouvelle place/.test(m); i++) {
+      const ch = openChapter(s); if (ch?.options?.length) chooseStory(s, (ch.options.find(o => !o.disabled) ?? ch.options[0]).id);
+      m = liveDays(s, 7).message;
+    }
+    expect(m).toMatch(/Nouvelle place : apprenti au Fournil de Perrine\./);
+    expect(m).not.toMatch(/Aymeric Garnier entre en apprentissage/);
+    const hire = s.events.find(e => e.type === 'contract' && e.actorId === s.playerId)!;
+    expect(hire.data?.told).toBe(1); // et pas de notification à part
+  });
+
+  it('une embauche que la ligne de la place ne dit pas reste un fait', () => {
+    const sc = scene();
+    const k = contract(sc.s);
+    const hire = logEvent(sc.s, { type: 'contract', actorId: sc.p.id, businessId: k.businessId, importance: 2, text: 'Aélis Garnier entre en apprentissage au fournil.' });
+    expect(weekFacts(sc.s, sc.p, sc.seq0).facts).toContain(hire.text);
+    expect(weekFacts(sc.s, sc.p, sc.seq0, { placeSaid: true }).facts).not.toContain(hire.text);
+  });
 });
+

@@ -675,10 +675,12 @@ export interface WeekFacts { facts: string[]; bonus: number }
  * fois chacun) ; mais :
  * - la satisfaction du patron ne se dit qu'à la première bonne semaine d'une place, et après un avertissement ;
  * - la prime de contremaître n'est plus un fait : son montant rejoint la ligne du travail (`bonus`) ;
- * - les tournois annoncés ensemble tiennent en une phrase.
+ * - les tournois annoncés ensemble tiennent en une phrase ;
+ * - l'embauche du joueur à sa place actuelle se tait quand le récit nomme déjà la nouvelle place (`placeSaid` ;
+ *   playtest du 17/12/2026 : « Nouvelle place : apprenti… », puis « Aymeric … entre en apprentissage… »).
  * Les faits ainsi tus ou redits sont marqués `told` (pas de notification en double). Aucun dé, aucun effet.
  */
-export function weekFacts(state: GameState, p: Character, seq0: number): WeekFacts {
+export function weekFacts(state: GameState, p: Character, seq0: number, opts: { placeSaid?: boolean } = {}): WeekFacts {
   const seen = new Set<string>();
   const evs = state.events.filter(e => Number(e.id.slice(1)) > seq0 && e.importance >= 2 && (e.actorId === p.id || e.targetId === p.id || p.knownEvents.includes(e.id)))
     .filter(e => !seen.has(e.text) && !!seen.add(e.text)); // un fait répété ne compte qu'une fois
@@ -698,6 +700,8 @@ export function weekFacts(state: GameState, p: Character, seq0: number): WeekFac
     } else if (e.type === 'dividend' && e.actorId === p.id && e.businessId) {
       told(e);
       bonus += Number(e.data?.amount ?? /(\d+) d/.exec(e.text)?.[1] ?? 0);
+    } else if (opts.placeSaid && e.type === 'contract' && e.actorId === p.id && e.businessId && e.businessId === activeContract(state, p.id)?.businessId) {
+      told(e);
     } else if (tourneys.length > 1 && tourneys.includes(e)) {
       told(e);
       if (e !== tourneys[tourneys.length - 1]) continue;
@@ -806,15 +810,17 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const elapsed = state.time - t0;
   const after = snapshot(state, p);
   const lines: string[] = [`Bourse ${before.money} → ${after.money} d.`];
-  const week = weekFacts(state, p, seq0);
-  // la place se dit une fois : « Nouvelle place » la nomme quand elle vient de changer (story 021)
-  const moved = !!after.job && after.job !== before.job && after.life === before.life;
+  // la place se dit une fois : « Nouvelle place » la nomme quand elle vient de changer (story 021), ou la ligne des
+  // heures quand le train de vie prend la ligne d'à côté ; l'embauche n'est alors plus un fait marquant (17/12/2026)
+  const placeChanged = !!after.job && after.job !== before.job;
+  const moved = placeChanged && after.life === before.life;
+  const week = weekFacts(state, p, seq0, { placeSaid: placeChanged });
   if (hoursWorked) lines.push(`${hoursWorked} h de travail${after.job && !moved ? ` (${after.job})` : ''}${week.bonus ? `, et ${week.bonus} d de prime` : ''}.`);
   else if (week.bonus) lines.push(`Prime de ${gradeName('contremaitre', p.sex).toLowerCase()} : ${week.bonus} d.`);
   if (soldePaid) lines.push(`Solde de tes hommes d’armes : ${soldePaid} d.`);
   // le train de vie suit la bourse (playtest C75) : le dire, puisque c'est de l'argent dépensé
   if (after.life !== before.life) lines.push(`Train de vie : ${LIFESTYLES[after.life as Lifestyle].name.toLowerCase()}, à la mesure de ta bourse.`);
-  else if (after.job && after.job !== before.job) lines.push(`Nouvelle place : ${after.job}.`);
+  if (placeChanged && (moved || !hoursWorked)) lines.push(`Nouvelle place : ${after.job}.`);
   for (const [id, t] of Object.entries(after.biz)) {
     const b = state.businesses[id];
     lines.push(`${b.name} : caisse ${before.biz[id] ?? 0} → ${t} d, ${b.employees.length} ouvrier${b.employees.length > 1 ? 's' : ''}.`);
