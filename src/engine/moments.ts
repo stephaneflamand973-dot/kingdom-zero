@@ -1074,7 +1074,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         transferMoney(state, P.c(g.id), P.b(b.id), Math.min(g.money, gift));
         modifyRelation(state, g.id, p.id, 12, 8);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} donne ${gift} d à ${fullName(g)} pour ${leLieu(b.name)}, sans rien demander en retour.` });
+          text: `Tu donnes ${gift} d à ${fullName(g)} pour ${leLieu(b.name)}, sans rien demander en retour.` });
         witnessed(state, ev, [g.id]);
         return done(`Tu donnes ${gift} d à ${g.firstName}, sans rien demander. ${Il(g)} serre ta main longtemps.`, MOMENTS.minutes.short);
       }
@@ -1087,7 +1087,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         eatFood(state, g);
         modifyRelation(state, g.id, p.id, 14, 8);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} donne une miche de pain à ${fullName(g)}, qui avait faim.` });
+          text: `Tu donnes une miche de pain à ${fullName(g)}, qui avait faim.` });
         witnessed(state, ev, [g.id]);
         return done(`Tu tends une miche à ${g.firstName}, qui la dévore sur place.`, MOMENTS.minutes.short);
       }
@@ -1095,7 +1095,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         if (!transferMoney(state, P.c(p.id), P.c(g.id), MOMENTS.gifts.alms)) return no(`Il te faut ${MOMENTS.gifts.alms} d.`);
         modifyRelation(state, g.id, p.id, 8, 5);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} fait l’aumône à ${fullName(g)}.` });
+          text: `Tu fais l’aumône à ${fullName(g)}.` });
         witnessed(state, ev, [g.id]);
         return done(`Tu glisses ${MOMENTS.gifts.alms} d dans la main ${de(g.firstName)}. ${Il(g)} court chez le boulanger.`, MOMENTS.minutes.short);
       }
@@ -1117,7 +1117,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         a.choices.push(opt.label);
         a.kind = 'dette'; a.mode = 'rachat'; a.step = 'attente'; a.giverId = p.id; a.delayDueDay = loan.nextDueDay; a.later = undefined;
         logEvent(state, { type: 'loan', actorId: p.id, targetId: g.id, importance: 1, locationId: p.locationId,
-          text: `${fullName(p)} accorde 14 jours à ${fullName(g)} pour sa dette.`, witnesses: [g.id] });
+          text: `Tu accordes 14 jours à ${fullName(g)} pour sa dette.`, witnesses: [g.id] });
         return ok(`Tu fais dire à ${g.firstName} que tu attendras quatorze jours. ${Il(g)} viendra te remercier.`, 0);
       }
       return done(`Tu laisses courir. ${g.firstName} doit toujours ${loan.remaining} d ; l’échéance de ${dayName(state, loan.nextDueDay)} dira le reste.`, 0);
@@ -1129,7 +1129,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         modifyRelation(state, win.id, p.id, 10, 5);
         modifyRelation(state, lose.id, p.id, -12, -6);
         logEvent(state, { type: 'argument', actorId: p.id, targetId: lose.id, locationId: p.locationId, importance: 1, witnesses: [...here, win.id, lose.id],
-          text: `${fullName(p)} donne raison à ${fullName(win)} contre ${fullName(lose)}.` });
+          text: `Tu donnes raison à ${fullName(win)} contre ${fullName(lose)}.` });
         return done(`Tu donnes raison à ${win.firstName}. ${win.firstName} te serre l’épaule ; ${lose.firstName} tourne les talons sans un mot.`, MOMENTS.minutes.talk);
       }
       if (chance(state, peaceChance(p))) {
@@ -1137,7 +1137,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         modifyRelation(state, g.id, p.id, 6, 5); modifyRelation(state, t.id, p.id, 6, 5);
         gainXp(state, p, 'diplomatie', 2);
         const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: [...here, g.id, t.id],
-          text: `${fullName(p)} réconcilie ${fullName(g)} et ${fullName(t)}.` });
+          text: `Tu réconcilies ${fullName(g)} et ${fullName(t)}.` });
         witnessed(state, ev, [g.id, t.id]);
         chronicle(state, `${fullName(p)} réconcilie ${fullName(g)} et ${fullName(t)}.`);
         return done(`Tu trouves les mots. ${g.firstName} et ${t.firstName} finissent par se serrer la main, et on t’en sait gré.`, MOMENTS.minutes.talk);
@@ -1158,7 +1158,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         if (!transferMoney(state, P.c(p.id), P.c(g.id), gift)) return no(`Il te faut ${gift} d.`);
         modifyRelation(state, g.id, p.id, 10, 5); modifyRelation(state, t.id, p.id, 8, 4);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: guests,
-          text: `${fullName(p)} offre ${gift} d aux noces ${deNom(g)} et ${fullName(t)}.` });
+          text: `Tu offres ${gift} d aux noces ${deNom(g)} et ${fullName(t)}.` });
         witnessed(state, ev, [g.id, t.id]);
         text = `Tu offres ${gift} d aux mariés. ${g.firstName} t’embrasse, et on boit à ta santé.`;
       } else {
@@ -1179,7 +1179,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         if (!transferMoney(state, P.c(p.id), P.c(g.id), gift)) return no(`Il te faut ${gift} d.`);
         modifyRelation(state, g.id, p.id, 14, 8);
         const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} aide la famille de feu ${fullName(t)} (${gift} d).` });
+          text: `Tu aides la famille de feu ${fullName(t)} (${gift} d).` });
         witnessed(state, ev, [g.id]);
         return done(`Tu laisses ${gift} d à ${g.firstName}, qui ne trouve pas ses mots.`, 30);
       }
@@ -1215,7 +1215,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         if (stake === MOMENTS.dice.big && hasTrait(g, 'colerique') && chance(state, 0.5)) {
           modifyRelation(state, g.id, p.id, -10, -6);
           logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
-            text: `${fullName(g)} accuse ${fullName(p)} d’avoir triché aux dés.` });
+            text: `${fullName(g)} t’accuse d’avoir triché aux dés.` });
           remember(state, a, g, -1, 'tricheur');
           return done(`Tes ${mine} contre ses ${theirs} : tu gagnes ${paid} d. ${g.firstName} renverse la table et t’accuse d’avoir triché devant tout le monde.`, MOMENTS.minutes.dice);
         }
@@ -1249,7 +1249,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
       const won = r.winner === 'a' || (r.winner === 'none' && hisLoss > myLoss);
       const opened = optionId === 'apaiser' ? `Tes mots ne servent à rien : ${g.firstName} frappe le premier. ` : '';
       logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
-        text: won ? `${fullName(p)} rosse ${fullName(g)}, qui l’avait provoqué${e(p)}.` : `${fullName(g)} rosse ${fullName(p)} devant tout le monde.` });
+        text: won ? `Tu rosses ${fullName(g)}, qui t’avait provoqué${e(p)}.` : `${fullName(g)} te rosse devant tout le monde.` });
       if (won) {
         modifyRelation(state, g.id, p.id, -3, 6);
         remember(state, a, g, -1, 'rosse');
@@ -1296,7 +1296,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         g.unpaidWages -= paid;
         modifyRelation(state, g.id, p.id, 10, 6); modifyRelation(state, t.id, p.id, -2, 1);
         const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, businessId: b?.id, locationId: p.locationId, importance: 2, witnesses: [...here, g.id, t.id],
-          text: `${fullName(p)} obtient ${de(fullName(t))} qu’${il(t)} paie ${paid} d de gages à ${fullName(g)}.` });
+          text: `Tu obtiens ${de(fullName(t))} qu’${il(t)} paie ${paid} d de gages à ${fullName(g)}.` });
         witnessed(state, ev, [g.id, t.id]);
         return done(`${t.firstName} grommelle, puis sort ${paid} d de sa bourse pour ${g.firstName}${g.unpaidWages > 0 ? ` (il lui en doit encore ${g.unpaidWages})` : ''}.`, MOMENTS.minutes.talk);
       }
@@ -1374,7 +1374,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         addItem(state.ledger.consumed, 'ale', drunk);
         for (const c of crowd) modifyRelation(state, c, p.id, 3, 1);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: crowd,
-          text: `${fullName(p)} paie une tournée ${aLieu(tavern.name)} pour la fête.` });
+          text: `Tu paies une tournée ${aLieu(tavern.name)} pour la fête.` });
         witnessed(state, ev, []);
         return done(`Tu paies ${round.n} chope${round.n > 1 ? 's' : ''} (${round.cost} d). ${crowd.length > 1 ? 'Toute la salle' : g.sex === 'F' ? 'La tavernière' : 'Le tavernier'} boit à ta santé, et ${ofYear(FEAST.cheers[season], year)}.`, MOMENTS.minutes.feast);
       }
@@ -1400,7 +1400,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         }
         modifyRelation(state, g.id, p.id, 12, 8);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} porte du bois à ${fullName(g)}, qui grelottait sans feu.` });
+          text: `Tu portes du bois à ${fullName(g)}, qui grelottait sans feu.` });
         witnessed(state, ev, [g.id]);
         return done(`${how}. Bientôt, une flamme danse dans l’âtre, et ${il(g)} te remercie en claquant des dents.`, MOMENTS.minutes.talk);
       }
@@ -1408,7 +1408,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         if (!transferMoney(state, P.c(p.id), P.c(g.id), coins)) return no(`Il te faut ${coins} d.`);
         modifyRelation(state, g.id, p.id, 8, 5);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} donne ${coins} d à ${fullName(g)} pour se chauffer.` });
+          text: `Tu donnes ${coins} d à ${fullName(g)} pour se chauffer.` });
         witnessed(state, ev, [g.id]);
         return done(`Tu glisses ${coins} d dans la main ${de(g.firstName)}. « Ce soir, il y aura du feu. »`, MOMENTS.minutes.short);
       }
@@ -1425,7 +1425,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         p.needs.energy = clamp(p.needs.energy - energy, 0, 100);
         modifyRelation(state, g.id, p.id, 12, 10);
         const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, businessId: b.id, locationId: b.locationId, importance: 2, witnesses: crowd,
-          text: `${fullName(p)} aide ${fullName(g)} à déblayer ${leLieu(b.name)} après l’incendie.` });
+          text: `Tu aides ${fullName(g)} à déblayer ${leLieu(b.name)} après l’incendie.` });
         witnessed(state, ev, [g.id]);
         // le texte dit qui t'a vu : personne d'autre que le patron, un voisin, ou plusieurs (playtest du 13 décembre)
         const others = crowd.filter(id => id !== g.id).map(id => state.characters[id]);
@@ -1438,7 +1438,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         if (!transferMoney(state, P.c(p.id), P.b(b.id), coins)) return no(`Il te faut ${coins} d.`);
         modifyRelation(state, g.id, p.id, 10, 8);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, businessId: b.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} donne ${coins} d pour rebâtir ${leLieu(b.name)}.` });
+          text: `Tu donnes ${coins} d pour rebâtir ${leLieu(b.name)}.` });
         witnessed(state, ev, [g.id]);
         return done(`Tu laisses ${coins} d à ${g.firstName} pour rebâtir ${leLieu(b.name)}. ${Il(g)} ne trouve pas ses mots.`, MOMENTS.minutes.short);
       }
@@ -1483,7 +1483,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         modifyRelation(state, g.id, p.id, 8, 10);
         modifyRelation(state, t.id, p.id, -30, -40);
         const ev = logEvent(state, { type: 'help', actorId: p.id, targetId: g.id, businessId: b?.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} porte plainte contre ${fullName(t)}, qui rançonne ${b ? leLieu(b.name) : fullName(g)}.`, data: against(t, gang) });
+          text: `Tu portes plainte contre ${fullName(t)}, qui rançonne ${b ? leLieu(b.name) : fullName(g)}.`, data: against(t, gang) });
         witnessed(state, ev, [g.id, t.id]); // la bande, elle, le prend mal (`against`)
         // le chef saura qui l'a dénoncé : la menace court jusqu'à ce qu'il se venge, ou que la plainte soit trop vieille
         endThreat(state, t.id, p.id);
@@ -1495,7 +1495,7 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         if (!transferMoney(state, P.c(p.id), P.c(g.id), amount)) return no(`Il te faut ${amount} d.`);
         modifyRelation(state, g.id, p.id, 10, 8);
         const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: g.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} rend à ${fullName(g)} les ${amount} d ${que(fullName(t))} lui avait extorqués.`, data: against(t, gang) });
+          text: `Tu rends à ${fullName(g)} les ${amount} d ${que(fullName(t))} lui avait extorqués.`, data: against(t, gang) });
         witnessed(state, ev, [g.id]);
         return done(`Tu glisses ${amount} d dans la main ${de(g.firstName)}. « Tu n’étais pas obligé${e(p)}… » ${Il(g)} détourne les yeux, ému${e(g)}.`, MOMENTS.minutes.short);
       }
@@ -1534,13 +1534,13 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         modifyRelation(state, g.id, p.id, -5, 6);
         for (const w of here) if (w !== g.id) modifyRelation(state, w, p.id, 1, 2);
         logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
-          text: `${fullName(p)} rosse ${fullName(g)}, venu${e(g)} se venger d’une plainte.` });
+          text: `Tu rosses ${fullName(g)}, venu${e(g)} se venger d’une plainte.` });
         return done(`Les coups pleuvent. ${g.firstName} finit au sol${crony ? `, et ${crony.firstName} l’emmène en jurant` : ''}. ${gang ? `${cap(leLieu(gang.name))} te laisseront` : `${Il(g)} te laissera`} tranquille (santé −${myLoss}).`, MOMENTS.minutes.brawl);
       }
       const robbed = Math.min(MOMENTS.racket.robMax, p.money);
       if (robbed > 0) transferMoney(state, P.c(p.id), purse, robbed);
       logEvent(state, { type: 'argument', actorId: g.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
-        text: `${fullName(g)} rosse ${fullName(p)}${robbed ? ` et lui prend ${robbed} d` : ''}.` });
+        text: `${fullName(g)} te rosse${robbed ? ` et te prend ${robbed} d` : ''}.` });
       return done(`Les coups pleuvent, et ${g.firstName} a le dessus. ${Il(g)} te laisse dans la boue${robbed ? `, ta bourse allégée de ${robbed} d` : ''} : « La prochaine fois, tiens ta langue. » (santé −${myLoss})`, MOMENTS.minutes.brawl, false);
     }
     case 'cession': {

@@ -440,7 +440,7 @@ export function talk(state: GameState, npcId: string, kind: TalkKind): ActionRes
       minutes = 5;
       modifyRelation(state, n.id, p.id, -18, -8);
       const ev = logEvent(state, { type: 'insult', actorId: p.id, targetId: n.id, locationId: p.locationId, importance: 2,
-        text: `${fullName(p)} insulte publiquement ${fullName(n)} ${ouLieu(state.locations[p.locationId])}.`, witnesses });
+        text: `Tu insultes publiquement ${fullName(n)} ${ouLieu(state.locations[p.locationId])}.`, witnesses });
       for (const w of witnesses) if (w !== n.id) applyBeliefEffect(state, w, ev);
       events.push(ev.id);
       msg = `Tu insultes ${n.firstName}. (affinité -18, confiance -8)`;
@@ -449,7 +449,7 @@ export function talk(state: GameState, npcId: string, kind: TalkKind): ActionRes
         const hurt = Math.max(1, dmg);
         p.health = clamp(p.health - hurt, 0, 100);
         const ev2 = logEvent(state, { type: 'argument', actorId: n.id, targetId: p.id, locationId: p.locationId, importance: 2, causeIds: [ev.id],
-          text: `${fullName(n)}, furieux, frappe ${fullName(p)} au visage.`, witnesses });
+          text: `${fullName(n)}, furieu${n.sex === 'F' ? 'se' : 'x'}, te frappe au visage.`, witnesses });
         events.push(ev2.id);
         msg += ` Fou de rage, ${n.firstName} te frappe ! (santé -${hurt})`;
       }
@@ -462,7 +462,7 @@ export function talk(state: GameState, npcId: string, kind: TalkKind): ActionRes
       const d = hungry ? 14 : 6;
       modifyRelation(state, n.id, p.id, d, hungry ? 8 : 3);
       const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: n.id, locationId: p.locationId, importance: 2,
-        text: `${fullName(p)} offre une miche de pain à ${fullName(n)}${hungry ? ', qui avait faim' : ''}.`, witnesses });
+        text: `Tu offres une miche de pain à ${fullName(n)}${hungry ? ', qui avait faim' : ''}.`, witnesses });
       events.push(ev.id);
       if (hungry) eatFood(state, n);
       msg = `${n.firstName} accepte ton pain${hungry ? ' et le dévore aussitôt' : ''}. (affinité +${d})`;
@@ -476,7 +476,7 @@ export function talk(state: GameState, npcId: string, kind: TalkKind): ActionRes
       const d = poor ? 12 : 4;
       modifyRelation(state, n.id, p.id, d, poor ? 6 : 2);
       const ev = logEvent(state, { type: 'gift', actorId: p.id, targetId: n.id, locationId: p.locationId, importance: 2,
-        text: `${fullName(p)} donne ${amount} deniers à ${fullName(n)}.`, witnesses });
+        text: `Tu donnes ${amount} deniers à ${fullName(n)}.`, witnesses });
       events.push(ev.id);
       msg = `${n.firstName} ${poor ? 'te remercie avec émotion' : 'empoche les pièces'}. (affinité +${d})`;
       break;
@@ -489,7 +489,7 @@ export function talk(state: GameState, npcId: string, kind: TalkKind): ActionRes
         transferItem(state, P.c(n.id), P.c(p.id), 'bread', 1);
         modifyRelation(state, n.id, p.id, -2, 0);
         const ev = logEvent(state, { type: 'help', actorId: n.id, targetId: p.id, locationId: p.locationId, importance: 2,
-          text: `${fullName(n)} donne une miche de pain à ${fullName(p)}.`, witnesses });
+          text: `${fullName(n)} te donne une miche de pain.`, witnesses });
         events.push(ev.id);
         modifyRelation(state, p.id, n.id, 10, 8);
         msg = `${n.firstName} te tend une miche de pain. (affinité -2 : un service rendu se paie)`;

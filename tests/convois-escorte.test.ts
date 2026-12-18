@@ -164,7 +164,7 @@ describe('Story 002 : escorter un convoi de grain ou une caravane marchande', ()
     expect(r.message).toContain('Pas de solde');
     const taken = Math.floor(20 * GRAIN_CONVOY_LOOT_SHARE);
     expect(qty(s.orgs.b_loups.stash, 'grain')).toBe(stash0 + taken);
-    expect(s.events.some(e => /pillent le convoi de grain/.test(e.text) && e.text.includes('escortait'))).toBe(true);
+    expect(s.events.some(e => /pillent le convoi de grain/.test(e.text) && e.text.includes('que tu escortais'))).toBe(true);
     expect(p.money).toBe(0); // les brigands ont pris la bourse, personne n'a payé de solde
     expect(checkIntegrity(s)).toEqual([]);
   });

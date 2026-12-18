@@ -96,7 +96,7 @@ export function manage(state: GameState, businessId: string, order: OwnerOrder):
       const w = Math.max(2, Math.min(12, b.wage + order.delta));
       if (w === b.wage) return no('Salaire inchangé.');
       b.wage = w;
-      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 2, text: `${fullName(p)} fixe le salaire ${deLieu(b.name)} à ${w} d de l'heure.`, witnesses: b.employees.slice() });
+      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 2, text: `Tu fixes le salaire ${deLieu(b.name)} à ${w} d de l'heure.`, witnesses: b.employees.slice() });
       return { ok: true, message: `Salaire horaire ${deLieu(b.name)} : ${w} d.`, minutes: 0 };
     }
     case 'workers': {
@@ -293,7 +293,7 @@ export function weeklyBooks(state: GameState): void {
     const n = Math.min(draw, Math.max(0, b.treasury - reserveFor(b)));
     if (n > 0 && transferMoney(state, P.b(b.id), P.c(p.id), n)) {
       ownerFlow(state, b, n, true);
-      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 1, text: `${LeLieu(b.name)} verse ${n} d à ${fullName(p)}${n < draw ? ` (sur ${draw} d prévus : la caisse doit garder sa réserve)` : ''}.`, witnesses: [p.id] });
+      logEvent(state, { type: 'production', actorId: p.id, businessId: b.id, importance: 1, text: `${LeLieu(b.name)} te verse ${n} d${n < draw ? ` (sur ${draw} d prévus : la caisse doit garder sa réserve)` : ''}.`, witnesses: [p.id] });
     }
   }
 }

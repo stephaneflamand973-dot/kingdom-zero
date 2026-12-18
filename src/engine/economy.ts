@@ -254,7 +254,7 @@ export function payWage(state: GameState, b: Business, worker: Character, amount
     logEvent(state, {
       type: 'unpaid', actorId: b.ownerId ?? undefined, targetId: worker.id, businessId: b.id,
       locationId: b.locationId, importance: 2,
-      text: `${LeLieu(b.name)} ne peut plus payer ${fullName(worker)} : la caisse est vide (${worker.unpaidWages} d dus).`,
+      text: `${LeLieu(b.name)} ne peut plus ${worker.isPlayer ? 'te payer' : `payer ${fullName(worker)}`} : la caisse est vide (${worker.unpaidWages} d dus).`,
       witnesses: [worker.id],
     });
   }
@@ -483,7 +483,7 @@ export function hireBest(state: GameState, b: Business, candidates?: Character[]
   if (b.ownerId) modifyRelation(state, hired.id, b.ownerId, 6, 5);
   logEvent(state, {
     type: 'hire', actorId: b.ownerId ?? undefined, targetId: hired.id, businessId: b.id, locationId: b.locationId,
-    importance: 2, text: `${ownerName(state, b)} embauche ${fullName(hired)} ${aLieu(b.name)} (${b.wage} d de l'heure).`,
+    importance: 2, text: `${state.characters[b.ownerId ?? '']?.isPlayer ? 'Tu embauches' : `${ownerName(state, b)} embauche`} ${fullName(hired)} ${aLieu(b.name)} (${b.wage} d de l'heure).`,
     witnesses: [hired.id],
   });
   return hired;
@@ -502,8 +502,9 @@ export function fireEmployee(state: GameState, b: Business, e: Character, reason
     type: quit ? 'quit' : 'fire', actorId: quit ? e.id : b.ownerId ?? undefined, targetId: quit ? b.ownerId ?? undefined : e.id,
     businessId: b.id, locationId: b.locationId, importance: 2,
     text: quit
-      ? `${fullName(e)} quitte ${leLieu(b.name)} : ${reason}.`
-      : `${ownerName(state, b)} renvoie ${fullName(e)} ${deLieu(b.name)} : ${reason}.`,
+      ? `${e.isPlayer ? 'Tu quittes' : `${fullName(e)} quitte`} ${leLieu(b.name)} : ${reason}.`
+      : e.isPlayer ? `${ownerName(state, b)} te renvoie ${deLieu(b.name)} : ${reason}.`
+      : `${state.characters[b.ownerId ?? '']?.isPlayer ? 'Tu renvoies' : `${ownerName(state, b)} renvoie`} ${fullName(e)} ${deLieu(b.name)} : ${reason}.`,
     witnesses: [e.id],
   });
 }

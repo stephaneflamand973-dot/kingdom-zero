@@ -86,6 +86,14 @@ export function loanTerms(state: GameState, lender: Character, borrower: Charact
   return { ok: true, ...base };
 }
 
+/**
+ * Un fait de dette raconté au joueur à la deuxième personne s'il en est l'une des parties, sinon avec les noms
+ * (playtest du 18 décembre, C1 : « Ma vie » tutoie le joueur).
+ */
+function voix(borrower: Character, lender: Character, asBorrower: string, asLender: string, plain: string): string {
+  return borrower.isPlayer ? asBorrower : lender.isPlayer ? asLender : plain;
+}
+
 /** Signe un prêt : l'argent passe immédiatement du prêteur à l'emprunteur. */
 export function createLoan(state: GameState, lender: Character, borrower: Character, terms: LoanTerms, purpose: string, witnesses: string[] = []): Loan | undefined {
   if (!terms.ok) return undefined;
@@ -100,7 +108,8 @@ export function createLoan(state: GameState, lender: Character, borrower: Charac
   modifyRelation(state, borrower.id, lender.id, 4, 3);
   logEvent(state, {
     type: 'loan', actorId: borrower.id, targetId: lender.id, locationId: borrower.locationId, importance: 2,
-    text: `${fullName(borrower)} emprunte ${terms.amount} d à ${fullName(lender)} (${Math.round(terms.weeklyRate * 100)} %/semaine, ${terms.totalDue} d à rendre en ${terms.weeks} semaines) ${purpose}.`,
+    text: voix(borrower, lender, `Tu empruntes ${terms.amount} d à ${fullName(lender)}`, `${fullName(borrower)} t’emprunte ${terms.amount} d`, `${fullName(borrower)} emprunte ${terms.amount} d à ${fullName(lender)}`)
+      + ` (${Math.round(terms.weeklyRate * 100)} %/semaine, ${terms.totalDue} d à rendre en ${terms.weeks} semaines) ${purpose}.`,
     witnesses: [lender.id, borrower.id, ...witnesses], data: { loan: loan.id, amount: terms.amount },
   });
   return loan;
@@ -118,7 +127,7 @@ export function recordIOU(state: GameState, creditor: Character, debtor: Charact
   state.loans.push(loan);
   logEvent(state, {
     type: 'loan', actorId: debtor.id, targetId: creditor.id, importance: 2,
-    text: `${fullName(debtor)} reconnaît devoir ${amount} d à ${fullName(creditor)} ${purpose}.`,
+    text: `${voix(debtor, creditor, `Tu reconnais devoir ${amount} d à ${fullName(creditor)}`, `${fullName(debtor)} reconnaît te devoir ${amount} d`, `${fullName(debtor)} reconnaît devoir ${amount} d à ${fullName(creditor)}`)} ${purpose}.`,
     witnesses: [creditor.id, debtor.id], data: { loan: loan.id, amount },
   });
   return loan;
@@ -160,7 +169,7 @@ function closeRepaid(state: GameState, loan: Loan): void {
   modifyRelation(state, loan.lenderId, loan.borrowerId, 3, 10);
   logEvent(state, {
     type: 'loan_repaid', actorId: borrower.id, targetId: lender.id, importance: 2,
-    text: `${fullName(borrower)} a remboursé sa dette envers ${fullName(lender)} (${loan.totalDue} d).`,
+    text: `${voix(borrower, lender, `Tu as remboursé ta dette envers ${fullName(lender)}`, `${fullName(borrower)} a remboursé sa dette envers toi`, `${fullName(borrower)} a remboursé sa dette envers ${fullName(lender)}`)} (${loan.totalDue} d).`,
     witnesses: [lender.id, borrower.id],
   });
 }
@@ -261,7 +270,8 @@ export function processLoans(state: GameState): void {
       modifyRelation(state, lender.id, borrower.id, -4, -12);
       logEvent(state, {
         type: 'loan', actorId: borrower.id, targetId: lender.id, importance: 2,
-        text: `${fullName(borrower)} ne peut verser que ${paid} d sur les ${due} d dus à ${fullName(lender)}.`,
+        text: voix(borrower, lender, `Tu ne peux verser que ${paid} d sur les ${due} d dus à ${fullName(lender)}.`, `${fullName(borrower)} ne peut te verser que ${paid} d sur les ${due} d dus.`,
+          `${fullName(borrower)} ne peut verser que ${paid} d sur les ${due} d dus à ${fullName(lender)}.`),
         // (une échéance payée à moitié au moins n'est pas comptée comme manquée)
         witnesses: [lender.id, borrower.id], data: { loan: loan.id, missed: loan.missed },
       });
@@ -300,7 +310,7 @@ export function defaultLoan(state: GameState, loan: Loan, why: string): void {
   }
   const ev = logEvent(state, {
     type: 'default', actorId: borrower.id, targetId: lender.id, locationId: borrower.locationId, importance: 3,
-    text: `${fullName(borrower)} fait défaut sur sa dette envers ${fullName(lender)} (${why}).${seized.length ? ` Saisie : ${seized.join(', ')}.` : ''}`,
+    text: `${voix(borrower, lender, `Tu fais défaut sur ta dette envers ${fullName(lender)}`, `${fullName(borrower)} fait défaut sur sa dette envers toi`, `${fullName(borrower)} fait défaut sur sa dette envers ${fullName(lender)}`)} (${why}).${seized.length ? ` Saisie : ${seized.join(', ')}.` : ''}`,
     witnesses: [lender.id, borrower.id, ...charactersAt(state, borrower.locationId).map(c => c.id)],
     data: { loan: loan.id },
   });
@@ -323,7 +333,8 @@ export function defaultLoan(state: GameState, loan: Loan, why: string): void {
       }
       if (taken.length) logEvent(state, {
         type: 'seizure', actorId: lender.id, targetId: borrower.id, businessId: b.id, locationId: b.locationId, importance: 2,
-        text: `${fullName(lender)} saisit ${aLieu(b.name)} ${taken.join(', ')} pour couvrir la dette ${de(fullName(borrower))}.`,
+        text: voix(borrower, lender, `${fullName(lender)} saisit ${aLieu(b.name)} ${taken.join(', ')} pour couvrir ta dette.`, `Tu saisis ${aLieu(b.name)} ${taken.join(', ')} pour couvrir la dette ${de(fullName(borrower))}.`,
+          `${fullName(lender)} saisit ${aLieu(b.name)} ${taken.join(', ')} pour couvrir la dette ${de(fullName(borrower))}.`),
         witnesses: [lender.id, borrower.id, ...b.employees], causeIds: [ev.id],
       });
       if (loan.remaining <= 0) break;
@@ -335,7 +346,8 @@ export function defaultLoan(state: GameState, loan: Loan, why: string): void {
     transferBusiness(state, biz, lender, borrower);
     logEvent(state, {
       type: 'seizure', actorId: lender.id, targetId: borrower.id, businessId: biz.id, locationId: biz.locationId, importance: 3,
-      text: `${fullName(lender)} saisit ${leLieu(biz.name)} pour couvrir la dette ${de(fullName(borrower))}.`,
+      text: voix(borrower, lender, `${fullName(lender)} saisit ${leLieu(biz.name)} pour couvrir ta dette.`, `Tu saisis ${leLieu(biz.name)} pour couvrir la dette ${de(fullName(borrower))}.`,
+        `${fullName(lender)} saisit ${leLieu(biz.name)} pour couvrir la dette ${de(fullName(borrower))}.`),
       witnesses: [...new Set([lender.id, borrower.id, ...biz.employees, ...charactersAt(state, biz.locationId).map(c => c.id)])],
       causeIds: [ev.id],
     });

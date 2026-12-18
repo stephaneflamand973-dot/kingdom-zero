@@ -239,7 +239,7 @@ describe('Accords et élision dans le bilan de la semaine (C107)', () => {
     c.startDay -= 7; c.hoursThisWeek = 80;
     weeklyContractReview(s);
     const ev = s.events.find(e => e.type === 'work_praise' && e.actorId === p.id)!;
-    expect(ev.text).toMatch(/se dit satisfaite du travail d’Aymeric /);
+    expect(ev.text).toMatch(/se dit satisfaite de ton travail au /); // le joueur est tutoyé dans « Ma vie » (playtest du 18/12)
   });
 });
 

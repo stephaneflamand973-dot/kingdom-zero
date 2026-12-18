@@ -67,7 +67,7 @@ export function setFiefTax(state: GameState, settlementId: string, rate: number)
   // une baisse réjouit, une hausse fâche : chaque habitant s'en souvient
   for (const c of pop) modifyRelation(state, c.id, p.id, r < old ? 2 : -3, r < old ? 1 : -1);
   logEvent(state, { type: 'tax_change', actorId: p.id, locationId: st.squareId, importance: 2,
-    text: `${fullName(p)} fait passer l'impôt de ${st.name} de ${Math.round(old * 100)} % à ${Math.round(r * 100)} %.`, witnesses: pop.map(c => c.id) });
+    text: `Tu fais passer l'impôt de ${st.name} de ${Math.round(old * 100)} % à ${Math.round(r * 100)} %.`, witnesses: pop.map(c => c.id) });
   return ok(`L’impôt de ${st.name} passe à ${Math.round(r * 100)} %. ${r > old ? 'Le trésor y gagnera, la grogne aussi.' : 'Les habitants respirent ; le trésor recevra moins.'}`, 0);
 }
 
@@ -196,7 +196,7 @@ export function holdAudience(state: GameState): ActionResult {
   for (const c of pop) modifyRelation(state, c.id, p.id, 2, 1);
   gainXp(state, p, 'diplomatie', 2);
   logEvent(state, { type: 'help', actorId: p.id, locationId: st.squareId, importance: 2,
-    text: `${fullName(p)} tient audience à ${st.name}${notes.length ? ` : ${notes.join(', ')}` : ''}.`, witnesses: pop.map(c => c.id) });
+    text: `Tu tiens audience à ${st.name}${notes.length ? ` : ${notes.join(', ')}` : ''}.`, witnesses: pop.map(c => c.id) });
   finish(state, p, 120);
   return ok(`Tu tiens audience à ${st.name}. ${notes.length ? `${notes.join(' ; ')}.`.replace(/^./, m => m.toUpperCase()) : 'Peu de plaintes : chacun repart content d’avoir été entendu.'} La grogne s’apaise pour deux semaines.`, 120);
 }

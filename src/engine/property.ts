@@ -82,7 +82,7 @@ export function buyProperty(state: GameState, id: string): ActionResult {
   pr.ownerId = p.id;
   p.homeId = pr.locationId;
   logEvent(state, { type: 'property', actorId: p.id, importance: 2, locationId: pr.locationId,
-    text: `${fullName(p)} achète ${leLieu(pr.name)} à ${state.settlements[pr.settlementId].name} pour ${pr.price} d.`, witnesses: [] });
+    text: `Tu achètes ${leLieu(pr.name)} à ${state.settlements[pr.settlementId].name} pour ${pr.price} d.`, witnesses: [] });
   return { ok: true, message: `${LeLieu(pr.name)} est à toi. Plus de loyer à payer : tu peux y dormir et y entreposer ${pr.storageCap} unités de poids.`, minutes: 20 };
 }
 

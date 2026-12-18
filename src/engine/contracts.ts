@@ -94,12 +94,13 @@ export function signContract(state: GameState, businessId: string): ActionResult
   const ev = logEvent(state, {
     type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, locationId: b.locationId, importance: 2,
     text: o.grade === 'apprenti'
-      ? `${fullName(p)} entre en apprentissage ${aLieu(b.name)}${owner ? ` auprès ${de(fullName(owner))}` : ''} : ${o.wage} d de l'heure.`
-      : `${fullName(p)} est ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${gradeName(o.grade ?? 'compagnon', p.sex).toLowerCase()} ${aLieu(b.name)} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
+      ? `Tu entres en apprentissage ${aLieu(b.name)}${owner ? ` auprès ${de(fullName(owner))}` : ''} : ${o.wage} d de l'heure.`
+      : `Tu es ${p.sex === 'F' ? 'engagée' : 'engagé'} comme ${gradeName(o.grade ?? 'compagnon', p.sex).toLowerCase()} ${aLieu(b.name)} : ${o.wage} d de l'heure, ${o.hours} h par semaine au minimum.`,
     witnesses: owner ? [owner.id] : [],
   });
   if (o.grade === 'apprenti') {
-    chronicle(state, ev.text);
+    // la chronique de la famille, qui traverse les générations, garde la troisième personne
+    chronicle(state, `${fullName(p)} entre en apprentissage ${aLieu(b.name)}${owner ? ` auprès ${de(fullName(owner))}` : ''} : ${o.wage} d de l'heure.`);
     return { ok: true, message: `Te voilà ${p.sex === 'F' ? 'apprentie' : 'apprenti'} ${aLieu(b.name)} : ${o.wage} d de l’heure seulement, mais tu apprends le métier deux à trois fois plus vite. À ${SKILL_NAMES[WORK_SKILL[b.kind]]} ${journeymanSkill(b)}, tu passeras ${gradeName('compagnon', p.sex).toLowerCase()}.`, minutes: 0, eventIds: [ev.id] };
   }
   return { ok: true, message: `${o.byReputation ? `${o.byReputation} ` : ''}Te voilà ${p.sex === 'F' ? 'engagée' : 'engagé'} ${aLieu(b.name)} : ${o.wage} d de l’heure, au moins ${o.hours} h par semaine. Tes heures ne dépendent plus du bon vouloir ${owner?.sex === 'F' ? 'de la patronne' : 'du patron'}.`, minutes: 0, eventIds: [ev.id] };
@@ -149,7 +150,7 @@ export function weeklyContractReview(state: GameState): void {
       if (owner) modifyRelation(state, owner.id, w.id, 2, 5);
       logEvent(state, {
         type: 'work_praise', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 2, data: { week: c.goodWeeks, after },
-        text: `${owner ? fullName(owner) : "L'intendance"} se dit satisfait${owner?.sex === 'F' ? 'e' : ''} du travail ${de(fullName(w))} ${aLieu(b.name)}.`,
+        text: `${owner ? fullName(owner) : "L'intendance"} se dit satisfait${owner?.sex === 'F' ? 'e' : ''} ${w.isPlayer ? 'de ton travail' : `du travail ${de(fullName(w))}`} ${aLieu(b.name)}.`,
         witnesses: owner ? [owner.id] : [],
       });
       // une semaine bien remplie fait progresser dans le métier, puis vient la revue de carrière

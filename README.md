@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 496 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 499 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2410,6 +2410,30 @@ de place) reste un fait marquant.
 Vérifié : 496 tests (2 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets
 exacts, aucune mort de faim, mêmes 330 775 échanges ; graine 7 : 25,7 ms par jour simulé, sous le budget de 40 ms).
 Preuves : `production/qa/evidence/cycle-2026-12-17-*.png` (dont l'avant, « avant-embauche-redite »).
+
+## « Ma vie » tutoie le joueur (cycle du 18 décembre)
+
+Toutes les stories sont livrées ; C4 attend toujours la décision de Stéphane.
+
+Partie d'Aélis, contremaîtresse (1978 d), sur ordinateur, profil méthodique : lire chaque onglet (Monde, Pouvoir,
+Journal), accepter « La dette de Gilles », vivre une semaine ; puis, au téléphone, la partie d'Aélis maîtresse.
+
+| ID | Type | Gravité | Constat | Statut |
+|---|---|---|---|---|
+| C1 | lisibilité | 3 | « Ma vie », le journal du joueur, le nommait à la troisième personne entre deux lignes qui le tutoient : « Ta compétence Gestion progresse », puis « Aélis Garnier promet à Perrine Fournier… », « Jeanne Fournier fait défaut sur sa dette envers Aélis Garnier ». Mesuré sur 2 ans de vie (4 parties) : 422 des 1 285 faits du joueur le nommaient ainsi | corrigé : chaque fait qui concerne le joueur le tutoie à la source (« Tu portes du bois à… », « …t'emprunte 40 d », « …fait défaut sur sa dette envers toi », « Perrine Fournier t'élève au grade de… », « …se dit satisfaite de ton travail »), comme la maladie, la mort ou le tournoi le faisaient déjà ; 0 fait nommé sur la même mesure ; vérifié en jeu (ordinateur et téléphone) |
+| C4 | frustration | 3 | Revu : « Va trouver Gilles d'ici 7 jours », puis une pression sur « Vivre une semaine », et l'affaire échoue | ouvert : à décider par Stéphane |
+| — | point fort | — | L'onglet Pouvoir explique pourquoi personne ne peut s'engager (« les sans-emploi ont tous un maître… ») et montre le mercenaire de l'auberge | — |
+
+La chronique de la famille, qui traverse les générations, garde la troisième personne : la promotion, l'entrée en
+apprentissage et la parole manquée y sont écrites à part. Les faits recopiés tels quels par la chronique (titre,
+vente, arrestation, mariage, naissance, mort) ne changent pas. Une ancienne sauvegarde garde le texte de ses faits
+passés : seuls les faits nouveaux sont tutoyés (aucune sauvegarde n'est réécrite). La « Prime de contremaître » vue
+au début de la session était l'un de ces anciens faits ; la prime suivante dit bien « Prime de contremaîtresse ».
+
+Vérifié : 499 tests (3 nouveaux, vus en échec d'abord ; 3 tests adaptés à la deuxième personne, même intention) ;
+16 ans simulés (graine 42 : intégrité, argent et objets exacts, aucune mort de faim, mêmes 330 775 échanges : seuls
+des textes changent ; graine 7 : 24,9 ms par jour simulé, sous le budget de 40 ms). Preuves :
+`production/qa/evidence/cycle-2026-12-18-*.png` (dont l'avant, « avant-ma-vie-troisieme-personne »).
 
 ## Playtests
 

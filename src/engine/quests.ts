@@ -305,8 +305,8 @@ function failQuest(state: GameState, q: Quest, why: string): void {
   const giver = state.characters[q.giverId];
   const p = state.characters[state.playerId];
   if (giver?.alive) modifyRelation(state, giver.id, p.id, -8, -15);
-  const text = `${fullName(p)} manque à sa parole envers ${giver ? fullName(giver) : 'un habitant'} : ${why}.`;
-  logEvent(state, { type: 'order_failed', actorId: p.id, targetId: giver?.id, importance: 2, text, witnesses: giver ? [giver.id] : [] });
+  const text = `${fullName(p)} manque à sa parole envers ${giver ? fullName(giver) : 'un habitant'} : ${why}.`; // la chronique garde la troisième personne
+  logEvent(state, { type: 'order_failed', actorId: p.id, targetId: giver?.id, importance: 2, text: `Tu manques à ta parole envers ${giver ? fullName(giver) : 'un habitant'} : ${why}.`, witnesses: giver ? [giver.id] : [] });
   chronicle(state, text);
 }
 

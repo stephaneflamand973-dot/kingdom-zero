@@ -328,9 +328,8 @@ function seekHelp(state: GameState, c: Character, hour: number): void {
     const giver = owner ? fullName(owner) : `L'intendance (${b.name})`;
     logEvent(state, {
       type: 'help', actorId: owner?.id, targetId: c.id, businessId: b.id, locationId: b.locationId, importance: 1,
-      text: item === 'bread'
-        ? `${giver} donne une miche invendue ${deLieu(b.name)} à ${fullName(c)}, qui n'a plus de quoi manger.`
-        : `${giver} donne ${n} boisseau${n > 1 ? 'x' : ''} de grain du grenier ${deLieu(b.name)} à ${fullName(c)}, qui n'a plus de quoi manger.`,
+      text: c.isPlayer ? `${giver} te donne ${item === 'bread' ? `une miche invendue ${deLieu(b.name)}` : `${n} boisseau${n > 1 ? 'x' : ''} de grain du grenier ${deLieu(b.name)}`} : tu n'as plus de quoi manger.`
+        : `${owner?.isPlayer ? 'Tu donnes' : `${giver} donne`} ${item === 'bread' ? `une miche invendue ${deLieu(b.name)}` : `${n} boisseau${n > 1 ? 'x' : ''} de grain du grenier ${deLieu(b.name)}`} à ${fullName(c)}, qui n'a plus de quoi manger.`,
       witnesses: charactersAt(state, b.locationId).map(x => x.id),
     });
     eat(state, c);
@@ -359,7 +358,8 @@ function giveHelpEvent(state: GameState, giver: Character, receiver: Character, 
   modifyRelation(state, giver.id, receiver.id, 2, 0);
   logEvent(state, {
     type: 'help', actorId: giver.id, targetId: receiver.id, locationId: giver.locationId, importance: 1,
-    text: `${fullName(giver)} donne ${what} à ${fullName(receiver)}, affamé${receiver.sex === 'F' ? 'e' : ''}.`, // accord (constat de la story 001)
+    text: receiver.isPlayer ? `${fullName(giver)} te donne ${what} : tu avais faim.` : giver.isPlayer ? `Tu donnes ${what} à ${fullName(receiver)}, affamé${receiver.sex === 'F' ? 'e' : ''}.`
+      : `${fullName(giver)} donne ${what} à ${fullName(receiver)}, affamé${receiver.sex === 'F' ? 'e' : ''}.`, // accord (constat de la story 001)
     witnesses: charactersAt(state, giver.locationId).map(x => x.id),
   });
 }

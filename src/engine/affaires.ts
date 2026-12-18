@@ -55,7 +55,6 @@ const dayStart = (day: number): number => day * MIN_PER_DAY - START_OFFSET_MIN;
 const today = (state: GameState): number => toDate(state.time).day;
 const il = (c: Character) => (c.sex === 'F' ? 'elle' : 'il');
 const Il = (c: Character) => (c.sex === 'F' ? 'Elle' : 'Il');
-const lui = (c: Character) => (c.sex === 'F' ? 'elle' : 'lui');
 /** « s’il », mais « si elle » : « si » ne s’élide que devant « il ». */
 const si = (c: Character) => (c.sex === 'F' ? 'si elle' : 's’il');
 const e = (c: Character) => (c.sex === 'F' ? 'e' : '');
@@ -264,7 +263,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
       loan.lenderId = p.id;
       modifyRelation(state, giver.id, p.id, 4, 4);
       logEvent(state, { type: 'loan', actorId: p.id, targetId: giver.id, importance: 2, locationId: p.locationId,
-        text: `${fullName(p)} rachète à ${fullName(giver)} la créance sur ${fullName(target)} (${loan.remaining} d) pour ${price} d.`, witnesses: [giver.id] });
+        text: `Tu rachètes à ${fullName(giver)} la créance sur ${fullName(target)} (${loan.remaining} d) pour ${price} d.`, witnesses: [giver.id] });
       a.mode = 'rachat';
     } else {
       modifyRelation(state, giver.id, p.id, 2, 2);
@@ -272,7 +271,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     }
     a.step = 'recouvrer';
     if (a.mode === 'mandat') logEvent(state, { type: 'contract', actorId: p.id, targetId: giver.id, importance: 1, locationId: p.locationId,
-      text: `${fullName(p)} promet à ${fullName(giver)} d’aller réclamer à ${fullName(target)} les ${loan.remaining} d qu’${il(target)} lui doit.`, witnesses: [giver.id] });
+      text: `Tu promets à ${fullName(giver)} d’aller réclamer à ${fullName(target)} les ${loan.remaining} d qu’${il(target)} lui doit.`, witnesses: [giver.id] });
     finish(state, p, AFFAIRS.minutes.offer);
     // dire où aller (playtest du 13 décembre, C1 : le joueur cherchait le débiteur dans trois onglets)
     const whereNow = `${Il(target)} est en ce moment ${ouLieu(state.locations[target.locationId])} ; Requêtes → Affaires t’y mène.`;
@@ -296,7 +295,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     if (hasTrait(target, 'colerique') && chance(state, AFFAIRS.angryRefusal)) {
       modifyRelation(state, target.id, p.id, -12, -6);
       logEvent(state, { type: 'argument', actorId: target.id, targetId: p.id, importance: 2, locationId: p.locationId,
-        text: `${fullName(target)} envoie promener ${fullName(p)}, venu${e(p)} réclamer une dette devant tout le monde.`, witnesses });
+        text: `${fullName(target)} t’envoie promener devant tout le monde : tu venais réclamer une dette.`, witnesses });
       conclude(state, a, false, `${fullName(target)} t’envoie promener devant tout le monde et ne lâche pas un denier. ${a.mode === 'rachat' ? 'La créance reste à toi : l’échéance dira le reste.' : `${giver.firstName} devra s’en remettre à l’échéance.`}`);
       markChoice(state, a, optionId); // story 017 : le débiteur s'en souviendra
       finish(state, p, AFFAIRS.minutes.demand);
@@ -307,7 +306,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     modifyRelation(state, target.id, p.id, -15, -8);
     for (const w of witnesses) if (w !== lender.id) modifyRelation(state, w, p.id, -2, 0);
     logEvent(state, { type: 'loan', actorId: p.id, targetId: target.id, importance: 2, locationId: p.locationId,
-      text: `${fullName(p)} réclame haut et fort à ${fullName(target)} ce qu’${il(target)} doit à ${loan.lenderId === p.id ? lui(p) : fullName(lender)} : ${paid} d.`, witnesses });
+      text: `Tu réclames haut et fort à ${fullName(target)} ce qu’${il(target)} ${loan.lenderId === p.id ? 'te doit' : `doit à ${fullName(lender)}`} : ${paid} d.`, witnesses });
     const rest = before - paid;
     const shareText = payShare(paid);
     const text = paid === 0
@@ -324,7 +323,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     modifyRelation(state, target.id, p.id, -6, -2);
     const shareText = payShare(value);
     logEvent(state, { type: 'loan', actorId: p.id, targetId: target.id, importance: 2, locationId: p.locationId,
-      text: `${fullName(target)} cède ${goods.join(', ')} pour sa dette envers ${loan.lenderId === p.id ? fullName(p) : fullName(lender)}.`, witnesses });
+      text: `${fullName(target)} cède ${goods.join(', ')} pour sa dette envers ${loan.lenderId === p.id ? 'toi' : fullName(lender)}.`, witnesses });
     conclude(state, a, value > 0, `${fullName(target)} cède ${goods.join(', ')}, pour ${value} d${loan.remaining > 0 ? ` ; ${il(target)} doit encore ${loan.remaining} d` : ''}.${shareText}`);
     markChoice(state, a, optionId);
     finish(state, p, AFFAIRS.minutes.inKind);
@@ -339,7 +338,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
     modifyRelation(state, target.id, p.id, 10, 8);
     if (a.mode === 'mandat') modifyRelation(state, giver.id, p.id, -4, -4);
     logEvent(state, { type: 'loan', actorId: p.id, targetId: target.id, importance: 1, locationId: p.locationId,
-      text: `${fullName(p)} accorde ${AFFAIRS.delayDays} jours à ${fullName(target)} pour sa dette.`, witnesses });
+      text: `Tu accordes ${AFFAIRS.delayDays} jours à ${fullName(target)} pour sa dette.`, witnesses });
     markChoice(state, a, optionId);
     finish(state, p, AFFAIRS.minutes.delay);
     return ok(`Tu accordes ${AFFAIRS.delayDays} jours à ${target.firstName}. ${Il(target)} te remercie, les yeux baissés.`, AFFAIRS.minutes.delay);

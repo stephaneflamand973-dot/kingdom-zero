@@ -75,7 +75,7 @@ describe('Les grades au féminin', () => {
     const { s, p, b, r } = hired('F', 40);
     expect(r.ok).toBe(true);
     const hire = s.events.filter(e => e.type === 'contract' && e.actorId === p.id && e.businessId === b.id).at(-1)!;
-    expect(hire.text).toMatch(/est engagée comme compagnonne au /);
+    expect(hire.text).toMatch(/^Tu es engagée comme compagnonne au /); // tutoyée dans « Ma vie » (playtest du 18/12)
   });
 
   it('une apprentie apprend qu’elle passera compagnonne', () => {

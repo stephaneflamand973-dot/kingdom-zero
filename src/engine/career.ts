@@ -114,8 +114,10 @@ export function careerReview(state: GameState, k: JobContract, b: Business, w: C
     k.grade = earned;
     (w.gradeHeld ??= {})[WORK_SKILL[b.kind]] = earned;
     const wage = gradeWage(b, w, earned) + (k.raises ?? 0);
-    const text = `${boss} élève ${fullName(w)} au grade de ${gradeName(earned, w.sex).toLowerCase()} ${aLieu(b.name)} (${Math.max(k.wage, wage)} d de l'heure).`;
-    logEvent(state, { type: 'promotion', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 3, locationId: b.locationId, text, witnesses: [...b.employees, ...(owner ? [owner.id] : [])] });
+    const grade = `au grade de ${gradeName(earned, w.sex).toLowerCase()} ${aLieu(b.name)} (${Math.max(k.wage, wage)} d de l'heure).`;
+    // le joueur est tutoyé dans sa vie ; la chronique de la famille garde la troisième personne
+    const text = `${boss} élève ${fullName(w)} ${grade}`;
+    logEvent(state, { type: 'promotion', actorId: w.id, targetId: owner?.id, businessId: b.id, importance: 3, locationId: b.locationId, text: w.isPlayer ? `${boss} t’élève ${grade}` : text, witnesses: [...b.employees, ...(owner ? [owner.id] : [])] });
     chronicleFn?.(text);
     if (owner) modifyRelation(state, w.id, owner.id, 6, 6);
   } else k.grade = before;
@@ -159,7 +161,7 @@ export function askRaise(state: GameState): ActionResult {
   if (rand(state) < raiseChance(state, k)) {
     k.raises = (k.raises ?? 0) + 1;
     k.wage += 1;
-    logEvent(state, { type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, importance: 2, text: `${fullName(p)} obtient une augmentation ${aLieu(b.name)} : ${k.wage} d de l'heure.`, witnesses: owner ? [owner.id] : [] });
+    logEvent(state, { type: 'contract', actorId: p.id, targetId: owner?.id, businessId: b.id, importance: 2, text: `Tu obtiens une augmentation ${aLieu(b.name)} : ${k.wage} d de l'heure.`, witnesses: owner ? [owner.id] : [] });
     finish(state, p, 10);
     return { ok: true, message: `${boss} accepte : tes gages passent à ${k.wage} d de l’heure.`, minutes: 10 };
   }

@@ -83,7 +83,7 @@ export function buyGear(state: GameState, businessId: string, id: GearId, forId?
   addItem(state.ledger.consumed, 'tools', g.units);
   (wearer.gear ??= {})[g.slot] = { id, wear: 0 };
   logEvent(state, { type: 'trade', actorId: p.id, businessId: forge.id, locationId: forge.locationId, importance: 2,
-    text: `${fullName(p)} fait forger ${g.name.toLowerCase()} ${forId ? `pour ${fullName(wearer)} ` : ''}${aLieu(forge.name)} (${price} d).`, witnesses: forge.ownerId ? [forge.ownerId] : [] });
+    text: `Tu fais forger ${g.name.toLowerCase()} ${forId ? `pour ${fullName(wearer)} ` : ''}${aLieu(forge.name)} (${price} d).`, witnesses: forge.ownerId ? [forge.ownerId] : [] });
   if (forge.ownerId) modifyRelation(state, forge.ownerId, p.id, 2, 2);
   finish(state, p, self ? 120 : 30);
   if (self) gainXp(state, p, 'artisanat', 2);

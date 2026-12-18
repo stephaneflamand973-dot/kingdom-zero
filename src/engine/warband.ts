@@ -54,7 +54,7 @@ export function joinGang(state: GameState, npcId: string): ActionResult {
   joinOrg(state, g, p, 'membre');
   for (const id of g.members) if (id !== p.id) modifyRelation(state, id, p.id, 8, 6);
   // secret : seuls les membres le savent
-  logEvent(state, { type: 'recruit', actorId: n.id, targetId: p.id, importance: 2, text: `${fullName(n)} fait entrer ${fullName(p)} dans ${leLieu(g.name)}.`, witnesses: g.members.slice() });
+  logEvent(state, { type: 'recruit', actorId: n.id, targetId: p.id, importance: 2, text: `${fullName(n)} te fait entrer dans ${leLieu(g.name)}.`, witnesses: g.members.slice() });
   chronicle(state, `${fullName(p)} rejoint en secret ${leLieu(g.name)}.`);
   finish(state, p, 30);
   return ok(`${n.firstName} te serre l’avant-bras : te voilà de la bande (${g.name}). Tu toucheras ta part du butin chaque lundi, la bande ne t’attaquera plus, et tu peux guetter les caravanes avec elle (depuis ${state.settlements[g.seatId]?.name ?? 'son repaire'}). Si l’on te reconnaît, tu seras ${p.sex === 'F' ? 'recherchée' : 'recherché'}.`, 30);
@@ -124,7 +124,7 @@ export function gangRaid(state: GameState): ActionResult {
   // le marchand reconnaît-il le joueur sous son masque ?
   const known = m.alive && chance(state, (m.relations[p.id] !== undefined ? 0.3 : 0.12) + m.attributes.perception * 0.03);
   logEvent(state, { type: 'ambush', actorId: known ? p.id : undefined, targetId: m.id, locationId: road.locationId, importance: 3,
-    text: known ? `${text} ${fullName(m)} a reconnu ${fullName(p)}.` : text, witnesses: defenders.map(d => d.id).concat(mates.map(b => b.id), p.id), data: { gang: g.id } });
+    text: known ? `${text} ${fullName(m)} t’a reconnu${p.sex === 'F' ? 'e' : ''}.` : text, witnesses: defenders.map(d => d.id).concat(mates.map(b => b.id), p.id), data: { gang: g.id } });
   for (const id of dead) killCharacter(state, state.characters[id], 'dans une embuscade');
   if (known) {
     addWanted(state, p.id, cv.to, 'brigandage', 80);
@@ -204,7 +204,7 @@ export function hireManAtArms(state: GameState, npcId: string): ActionResult {
   c.goal = { kind: 'servir' };
   modifyRelation(state, c.id, p.id, 8, 8);
   logEvent(state, { type: 'hire', actorId: p.id, targetId: c.id, importance: 2, locationId: p.locationId,
-    text: `${fullName(p)} engage ${fullName(c)} comme homme d'armes (${RETINUE_BOUNTY} d de prime, ${RETINUE_PAY} d par jour).`, witnesses: [c.id] });
+    text: `Tu engages ${fullName(c)} comme homme d'armes (${RETINUE_BOUNTY} d de prime, ${RETINUE_PAY} d par jour).`, witnesses: [c.id] });
   finish(state, p, 20);
   return ok(`${c.firstName} entre à ton service : ${RETINUE_BOUNTY} d de prime, puis ${RETINUE_PAY} d par jour. ${c.sex === 'F' ? 'Elle' : 'Il'} te suit et se battra à tes côtés.`, 20);
 }
@@ -286,7 +286,7 @@ export function hireSellsword(state: GameState, key: string): ActionResult {
   modifyRelation(state, c.id, p.id, 10, 10);
   const she = o.sex === 'F';
   logEvent(state, { type: 'hire', actorId: p.id, targetId: c.id, importance: 2, locationId: p.locationId,
-    text: `${fullName(p)} engage ${fullName(c)}, mercenaire de passage, comme homme d'armes (${MERC_BOUNTY} d de prime, ${RETINUE_PAY} d par jour).`, witnesses: [c.id] });
+    text: `Tu engages ${fullName(c)}, mercenaire de passage, comme homme d'armes (${MERC_BOUNTY} d de prime, ${RETINUE_PAY} d par jour).`, witnesses: [c.id] });
   finish(state, p, 20);
   return ok(`Marché conclu avec ${fullName(c)} : ${MERC_BOUNTY} d de prime, puis ${RETINUE_PAY} d par jour. ${she ? 'Elle' : 'Il'} te suit et se battra à tes côtés ; ${she ? 'congédiée' : 'congédié'}, ${she ? 'elle' : 'il'} reprendra la route.`, 20);
 }

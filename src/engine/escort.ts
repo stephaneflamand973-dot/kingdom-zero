@@ -238,7 +238,7 @@ export function loseEscortedConvoy(state: GameState, ref: EscortRef, gang: Organ
   const p = player(state);
   // told : déjà dit au joueur dans le récit, pas de notification en double (story 003)
   logEvent(state, { type: 'ambush', targetId: p.id, locationId: roadId, importance: 3, data: { gang: gang.id, told: 1 },
-    text: `Des brigands pillent ${ref.label}, que ${fullName(p)} escortait vers ${state.settlements[ref.to].name} : ils emportent ${what}.`,
+    text: `Des brigands pillent ${ref.label}, que tu escortais vers ${state.settlements[ref.to].name} : ils emportent ${what}.`,
     witnesses: [p.id, ...residents(state, ref.to).map(c => c.id)] });
   return `Le convoi est perdu : les brigands emportent ${what}. Pas de solde.`;
 }
@@ -266,7 +266,7 @@ export function settleEscort(state: GameState, ref: EscortRef, saved: boolean): 
   for (const c of town) modifyRelation(state, c.id, p.id, ESCORT_GRATITUDE, ESCORT_GRATITUDE);
   const st = state.settlements[ref.to];
   logEvent(state, { type: 'caravan', actorId: p.id, locationId: st.squareId, importance: 2, data: { told: 1 },
-    text: `${fullName(p)} mène ${ref.label} à bon port à ${st.name}.`, witnesses: town.map(c => c.id) });
+    text: `Tu mènes ${ref.label} à bon port à ${st.name}.`, witnesses: town.map(c => c.id) });
   return `${payer ? payer.name : 'La caisse'} te verse ${pay} d${pay < ref.pay ? ` sur ${ref.pay} promis (caisse vide)` : ''}. ${st.name} t'en sait gré.`;
 }
 

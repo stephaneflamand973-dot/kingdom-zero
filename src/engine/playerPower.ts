@@ -171,7 +171,7 @@ function encounterTurn(state: GameState, choice0: EncounterChoice): ActionResult
         transferMoney(state, P.c(p.id), P.o(gang.id), cash);
         let goods = '';
         if (cash < e.demand) goods = takeHalfGoods(state, p, gang);
-        logEvent(state, { type: 'ambush', targetId: p.id, locationId: e.roadId, importance: 2, text: `Des brigands rançonnent ${fullName(p)} sur la route (${cash} d${goods ? `, ${goods}` : ''}).`, witnesses: [p.id] });
+        logEvent(state, { type: 'ambush', targetId: p.id, locationId: e.roadId, importance: 2, text: `Des brigands te rançonnent sur la route (${cash} d${goods ? `, ${goods}` : ''}).`, witnesses: [p.id] });
         e.convoySaved = true; // la rançon payée, ils laissent passer le convoi
         const m = endEncounter(state, true);
         return ok(`Tu paies ${cash} d${goods ? ` et abandonnes ${goods}` : ''}. Les brigands s'écartent et tu reprends ta route.`, m);
@@ -343,7 +343,7 @@ function banditsRouted(state: GameState, foes: Fighter[], log: string[]): Action
     if (chance(state, 0.4 + p.attributes.perception * 0.04)) { addWanted(state, c.id, dest, 'brigandage', 40); notes.push(`tu as reconnu ${fullName(c)}`); }
   }
   logEvent(state, { type: 'ambush', actorId: e.enemies[0], targetId: p.id, locationId: e.roadId, importance: 3,
-    text: `${fullName(p)} met en fuite des brigands sur ${leLieu(state.locations[e.roadId!].name)}.`, witnesses: [p.id, ...e.enemies] });
+    text: `Tu mets en fuite des brigands sur ${leLieu(state.locations[e.roadId!].name)}.`, witnesses: [p.id, ...e.enemies] });
   const gang = state.orgs[e.orgId!];
   gang.heat += 20;
   e.convoySaved = true;

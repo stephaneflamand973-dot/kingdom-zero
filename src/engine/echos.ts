@@ -358,7 +358,7 @@ export function chooseEcho(state: GameState, a: Affair, optionId: string, done: 
       if (!moved) return no(`${n.firstName} n’a plus rien à t’offrir.`);
       modifyRelation(state, n.id, p.id, ...ECHOS.thanks.accept);
       logEvent(state, { type: 'gift', actorId: n.id, targetId: p.id, locationId: p.locationId, importance: 1, witnesses: here,
-        text: `${fullName(n)} offre ${what} à ${fullName(p)}, en souvenir d’un service rendu.` });
+        text: `${fullName(n)} t’offre ${what}, en souvenir d’un service rendu.` });
       return done(`Tu acceptes ${what}. ${n.firstName} repart ${gift.poor ? `${n.sex === 'F' ? 'fière' : 'fier'} d’avoir pu te rendre la pareille` : 'le cœur léger'}.`, ECHOS.minutes.gift);
     }
     modifyRelation(state, n.id, p.id, ...ECHOS.thanks.decline);
@@ -380,7 +380,7 @@ export function chooseEcho(state: GameState, a: Affair, optionId: string, done: 
     }
     modifyRelation(state, n.id, p.id, ...ECHOS.quarrel);
     logEvent(state, { type: 'argument', actorId: n.id, targetId: p.id, locationId: p.locationId, importance: 2, witnesses: here,
-      text: `${fullName(n)} et ${fullName(p)} s’accrochent en pleine rue, pour une vieille histoire.` });
+      text: `${fullName(n)} et toi, vous vous accrochez en pleine rue, pour une vieille histoire.` });
     slanderTown(state, a);
     return done(`${n.firstName} ne veut rien entendre. Le ton monte devant tout le monde, et ${il(n)} répète de plus belle que tu es ${what}.`, ECHOS.minutes.talk, false);
   }
