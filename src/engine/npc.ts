@@ -35,7 +35,7 @@ function setActivity(state: GameState, c: Character, kind: ActivityKind, locatio
 
 /**
  * Un habitant tient compagnie au joueur pendant `minutes` (story 023, une invitation) : il le rejoint en ce lieu et n'en
- * bouge pas avant la fin (`npcDecide` le laisse, comme un voyageur en route).
+ * bouge pas avant la fin, l'heure de la fin comprise (`npcDecide` le laisse, comme un voyageur en route).
  */
 export function keepCompany(state: GameState, c: Character, locationId: string, note: string, minutes: number, targetId?: string): void {
   setActivity(state, c, 'socialize', locationId, note, targetId);
@@ -67,7 +67,8 @@ export function npcDecide(state: GameState, c: Character, hour: number, weekday:
   if (c.captainId && followsCaptain(state, c, hour)) return; // homme d'armes : il escorte son capitaine (phase 11)
   // En voyage (caravane) : le trajet occupe la personne jusqu'à l'arrivée
   // il tient compagnie au joueur (story 023) : il reste jusqu'au bout de l'heure promise
-  if (c.activity.kind === 'socialize' && (c.activity.until ?? 0) > state.time) return;
+  // il tient compagnie au joueur jusqu'au bout, l'heure de la fin comprise (story 024 : l'apprenti partait à la dernière heure)
+  if (c.activity.kind === 'socialize' && (c.activity.until ?? 0) >= state.time) return;
   if (c.activity.kind === 'travel' && (c.activity.until ?? 0) > state.time) {
     if (c.needs.hunger >= 40) eat(state, c); // on mange ses provisions en chemin
     return;

@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.8
+# Affaires en cartes — fiche v1.9
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -29,6 +29,10 @@
 > **v1.8 (19/12/2026)** : *Les habitants viennent te trouver* (§ v1.8, story 023) : un ami t'invite à boire, un
 > habitant plus habile te montre un tour de main. Demandé par Stéphane le 19/12/2026 (« Oui fais la fiche et continue
 > le développement ») ; les règles et les chiffres sont décidés seuls, sur son autorisation ; **à relire par lui**.
+> **v1.9 (19/12/2026)** : *On vient te trouver à l'atelier* (§ v1.9, story 024) : une commande de ta main, un
+> apprenti d'un jour. Demandé par Stéphane le 19/12/2026 (« Oui fais ça », en réponse à « Je fais aussi venir les
+> habitants à ton atelier, pour une commande ou un coup de main ? ») ; règles et chiffres décidés seuls, sur son
+> autorisation ; **à relire par lui**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -244,6 +248,7 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 021 | Le récit de la semaine sans redites : le patron ne redit pas chaque lundi qu'il est satisfait, la prime rejoint la ligne du travail, les tournois tiennent en une phrase (v1.6 ; simulation inchangée) | Logic |
 | 022 | Les chapitres de l'histoire passent sur la carte des affaires, chaque choix avec son prix visible (v1.7 ; les initiatives des habitants restent hors carte, 0 au pilote) | UI |
 | 023 | Les habitants viennent te trouver : une invitation à boire, un tour de main (v1.8) | Logic |
+| 024 | On vient te trouver à l'atelier : une commande, un apprenti d'un jour (v1.9) | Logic |
 | — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
@@ -996,6 +1001,58 @@ restent telles quelles, pour le joueur en peine.
 
 **Critères d'acceptation** (story 023). Au pilote, 2 ans, graines 42, 7 et 11 :
 - chaque graine voit au moins 3 invitations et au moins 1 tour de main ;
+- les décisions par semaine restent entre 1,2 et 1,8, et la pire semaine ne dépasse pas 4 décisions ;
+- intégrité exacte (argent et objets), et moins de 40 ms par jour simulé (graine 7, mesure seule).
+
+## v1.9 — On vient te trouver à l'atelier (19/12/2026)
+
+**Le constat.** Le joueur passe sa vie à l'atelier : au pilote, 2 ans sur les graines 42, 7 et 11, il travaille au
+fournil toutes les semaines, d'apprenti à contremaître, et finit à 100 en artisanat (mesure du 19/12/2026,
+`semaines par place` : 66 semaines sur 66 dans un fournil). Pourtant, aucune carte ne naît de son métier : on ne
+vient jamais lui demander son ouvrage, et ce qu'il sait ne sert à personne d'autre.
+
+La réponse : deux petites affaires nées de l'atelier, dans le même cadre que les autres (§ v1.1). L'atelier est
+celui où tu as une place, ou une affaire à toi, dans ta localité.
+
+**Règles.**
+
+1. **Une commande** (`commande`). Un habitant qui te connaît bien et t'apprécie (affinité ≥ 10) vient te demander
+   quatre pièces de ce que produit ton atelier (pain au fournil, outils à la forge, grain à la ferme…). L'atelier
+   doit les avoir en stock, et l'habitant de quoi les payer, plus ta part. Ni ta famille, ni ton conjoint, ni le
+   patron de l'atelier. Il vient à 9 h ; on répond jusqu'à 22 h.
+   - *Soigner l'ouvrage* : trois heures de travail à l'atelier, payées comme d'habitude. Il achète les quatre pièces
+     au prix du comptoir (l'argent va à la caisse) et te laisse ta part : un quart du prix, au moins 2 d. Il t'en
+     sait gré (+6 d'affinité, +3 de confiance) ; le patron, s'il n'est pas toi, aussi (+2, +2). Fermé, avec la
+     raison, si l'atelier ne peut pas te faire travailler (fermé, plus de quoi payer, stocks pleins).
+   - *Le servir au comptoir* : dix minutes. Il achète les quatre pièces, sans part pour toi (+2, +1).
+   - *Pas le temps* : il ira voir ailleurs (−1 d'affinité).
+2. **Un apprenti d'un jour** (`apprenti`). Ta compétence de métier atteint 40. Un jeune de ta localité (12 à 19 ans,
+   pas de ta famille, sans place dans ton atelier) en sait au moins 30 points de moins. Son père ou sa mère, qui
+   t'apprécie (≥ 15), te demande de le prendre avec toi ; à défaut, le jeune lui-même, dès qu'il te connaît (≥ 5 :
+   à 15, la graine 11 n'en voyait aucun en 2 ans, mesure du 19/12/2026). Il vient à
+   13 h ; on répond jusqu'au lendemain soir.
+   - *Le prendre avec toi* : trois heures de travail à l'atelier, payées comme d'habitude ; le jeune reste à tes
+     côtés et gagne 24 points d'expérience dans ton métier. Il t'en sait gré (+6, +3), son parent aussi (+5, +3), et
+     tu gagnes 4 points en gestion. Fermé, avec la raison, si l'atelier ne peut pas te faire travailler.
+   - *Lui montrer les gestes* : une heure, sans travailler. Le jeune gagne 8 points (+3, +1).
+   - *Pas aujourd'hui* : rien ne change.
+3. Les deux sortes reviennent au plus une fois en 10 jours (la commande) et en 14 jours (l'apprenti).
+4. Rien n'est créé de rien : les pièces sortent du stock de l'atelier et passent chez l'acheteur, les deniers vont
+   d'une bourse à une caisse ou à une autre bourse, le travail passe par « Travailler », l'expérience par `gainXp`.
+5. Les textes tournent (trois variantes pour la commande, deux pour l'apprenti).
+
+**Réglages** (`MOMENTS.order`, `MOMENTS.apprentice`, `src/engine/moments.ts`) : affinité 10, quatre pièces, part
+d'un quart (au moins 2 d), trois heures, +6/+3 ; compétence 40, écart 30, âge 12 à 19, affinité du parent 15, du jeune venu seul 5,
+24 et 8 points d'expérience, 4 points de gestion ; délais de retour 10 et 14 jours.
+
+**Mesure** (19/12/2026, pilote, 2 ans, graines 42 / 7 / 11) : commandes 4 / 4 / 3, apprentis 1 / 3 / 1 ; décisions
+par semaine 1,31 / 1,53 / 1,56 (1,47 / 1,41 / 1,44 avant) ; pire semaine 3 / 3 / 4 ; intégrité 0 ; 25,1 ms par jour
+(graine 7 seule). En 2 ans, il n'y a qu'environ 35 occasions de carte, partagées à tour de rôle entre une vingtaine
+de sortes : chaque sorte nouvelle en prend 2 à 4, au détriment des autres. Ajouter des sortes varie les semaines, mais
+n'en rend aucune plus fréquente.
+
+**Critères d'acceptation** (story 024). Au pilote, 2 ans, graines 42, 7 et 11 :
+- chaque graine voit au moins 3 commandes et au moins 1 apprenti ;
 - les décisions par semaine restent entre 1,2 et 1,8, et la pire semaine ne dépasse pas 4 décisions ;
 - intégrité exacte (argent et objets), et moins de 40 ms par jour simulé (graine 7, mesure seule).
 

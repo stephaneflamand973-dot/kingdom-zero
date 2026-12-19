@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 515 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 526 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2515,6 +2515,25 @@ décision par semaine (avant : 1,34 à 1,53), 4 au pire ; intégrité exacte ; 3
 Vérifié : 515 tests (8 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets
 exacts, mêmes 330 775 échanges) ; dans le jeu construit, au téléphone et sur ordinateur, les trois choix de
 l'invitation et l'échange de savoirs. Preuves : `production/qa/evidence/story-023-*.png`.
+
+## On vient te trouver à l'atelier (story 024, cycle du 19 décembre)
+
+Au pilote, ton personnage passe toutes ses semaines dans un atelier, mais aucune carte ne naissait de son métier.
+Deux petites affaires en naissent maintenant, là où tu as ta place ou une affaire à toi (fiche § v1.9) :
+
+- **Une commande** (9 h, jusqu'à 22 h) : un habitant qui te connaît veut quatre pièces de ta main (miches au fournil,
+  outils à la forge…). « Soigner l'ouvrage » : trois heures de travail payées comme d'habitude ; il paie la caisse et
+  te laisse ta part, un quart du prix. « Le servir au comptoir » : il paie, sans plus. « Pas le temps » le froisse un
+  peu.
+- **Un apprenti d'un jour** (13 h, jusqu'au lendemain soir) : à 40 dans ton métier, un parent te confie son fils ou
+  sa fille de 12 à 19 ans, ou le jeune vient seul. « Le prendre avec toi » : trois heures de travail, et il reste à
+  tes côtés et apprend ; toi, tu gagnes un peu en gestion. « Lui montrer les gestes » : une heure, sans travailler.
+- L'habitant qui tient compagnie au joueur (une invitation, un apprenti) reste jusqu'à l'heure de la fin comprise.
+
+Mesuré au pilote, 2 ans, graines 42 / 7 / 11 : 3 à 4 commandes et 1 à 3 apprentis par graine ; 1,31 à 1,56 décision
+par semaine, 4 au pire ; intégrité exacte ; 25,1 ms par jour simulé (graine 7). Vérifié : 526 tests (11 nouveaux) ;
+16 ans simulés identiques (graine 42) ; dans le jeu construit, au téléphone et sur ordinateur, la commande soignée, le
+comptoir et l'apprenti. Preuves : `production/qa/evidence/story-024-*.png`.
 
 ## Playtests
 

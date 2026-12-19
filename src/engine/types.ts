@@ -216,7 +216,9 @@ export type AffairKind = 'dette' | MomentKind;
 export type MomentKind = 'pret' | 'aumone' | 'creance' | 'querelle' | 'noces' | 'deuil' | 'requete' | 'des' | 'rixe' | 'cession'
   | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune' | 'froid' | 'incendie' | 'champs' | 'racket' | 'represailles'
   /** Story 023 : les habitants viennent te trouver, par amitié. */
-  | 'invitation' | 'lecon';
+  | 'invitation' | 'lecon'
+  /** Story 024 : on vient te trouver à l'atelier, pour ton ouvrage ou ton savoir. */
+  | 'commande' | 'apprenti';
 /**
  * Story 019 : une plainte contre le chef d'une bande qui rançonnait un voisin. Entre quelques jours et quatre semaines
  * plus tard, le chef peut venir se venger (« Les représailles ») ; s'il est arrêté entre-temps, le joueur l'apprend.

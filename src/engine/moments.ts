@@ -12,9 +12,10 @@
 // ─────────────────────────────────────────────────────────────
 import { autoBattle, fighterOf } from './combat';
 import { gearBonus } from './gear';
-import { ITEMS, RECIPES, SKILL_NAMES } from './data';
+import { ITEMS, RECIPES, SKILL_NAMES, WORK_SKILL } from './data';
 import { askPrice, fireEmployee, isHiring, hireBest, outputCap, P, reserveFor, sellersOf, trade, transferItem, transferMoney } from './economy';
 import { businessesForSale, maxWorkersFor } from './enterprise';
+import { activeContract } from './contracts';
 import { chronicle, logEvent } from './events';
 import { kin } from './family';
 import { activeLoans, businessInTrouble, createLoan, debtOf, MAX_DEBT, ownedBusinesses, SEIZE_BUSINESS_MIN, transferBusiness } from './finance';
@@ -43,7 +44,7 @@ export const MOMENTS = {
   /** Une même personne ne revient pas avant ce nombre de jours. */
   npcCooldownDays: 14,
   /** Une même sorte de carte ne revient pas avant ce nombre de jours. */
-  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10, froid: 10, incendie: 7, champs: 10, racket: 28, represailles: 7, invitation: 10, lecon: 14 } as Record<MomentKind, number>,
+  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10, froid: 10, incendie: 7, champs: 10, racket: 28, represailles: 7, invitation: 10, lecon: 14, commande: 10, apprenti: 14 } as Record<MomentKind, number>,
   /** Un fait (dispute, noces, décès) n'est plus d'actualité après ce nombre de jours. */
   freshDays: 2,
   /** Prêt demandé par un patron à court : bornes, et taux de 5 % par semaine sur 4 semaines (comme `lendMoney`). */
@@ -87,6 +88,20 @@ export const MOMENTS = {
    * pouvez échanger (`swapMinutes`, +`swapAffinity` / +`swapTrust` pour lui).
    */
   lesson: { affinity: 25, gap: 25, teachGap: 15, xp: 16, minutes: 120, swapMinutes: 180, swapAffinity: 5, swapTrust: 3 },
+  /**
+   * Une commande (story 024, § v1.9) : un habitant qui te connaît et t'apprécie au moins `affinity` commande `qty`
+   * pièces de ce que produit ton atelier. Soigner l'ouvrage : `hours` heures de travail, ta part (`tip` du prix, au moins
+   * `minTip` d), +`careful` / +`carefulTrust` pour lui, +`boss` / +`boss` pour le patron ; au comptoir : +`quick` / +1.
+   */
+  order: { affinity: 10, qty: { bread: 4, ale: 4, grain: 4, wood: 4, iron: 2, tools: 1 } as Partial<Record<ItemId, number>>, hours: 3, tip: 0.25, minTip: 2, careful: 6, carefulTrust: 3, boss: 2, quick: 2 },
+  /**
+   * Un apprenti d'un jour (story 024) : à `minSkill` dans ton métier, un jeune de `minAge` à `maxAge` ans qui en sait
+   * `gap` points de moins vient apprendre, confié par un parent qui t'apprécie (`parentAffinity`), ou seul dès qu'il te
+   * connaît (`youthMin`). Le prendre avec toi :
+   * `hours` heures de travail, `xp` points pour lui, `teachXp` en gestion pour toi, +`youthAffinity` / +3 pour lui,
+   * +`parentThanks` / +3 pour le parent ; lui montrer les gestes : une heure, `showXp` points, +3 / +1.
+   */
+  apprentice: { minSkill: 40, gap: 30, minAge: 12, maxAge: 19, parentAffinity: 15, youthMin: 5, hours: 3, xp: 24, teachXp: 4, youthAffinity: 6, parentThanks: 5, showXp: 8 },
   /** Un voisin hostile au-delà de ce seuil ne vient pas demander d'aide (aumône, froid, incendie, champs). */
   helpAffinity: -10,
   /** Hostilité à partir de laquelle un habitant cherche querelle. */
@@ -94,9 +109,9 @@ export const MOMENTS = {
   /** Temps passé (minutes) selon le choix. */
   minutes: { short: 10, talk: 20, dice: 30, brawl: 20, feast: 120 },
   /** Heure à laquelle chaque sorte de carte se présente. */
-  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12, froid: 9, incendie: 8, champs: 7, racket: 10, represailles: 18, invitation: 18, lecon: 17 } as Record<MomentKind, number>,
+  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12, froid: 9, incendie: 8, champs: 7, racket: 10, represailles: 18, invitation: 18, lecon: 17, commande: 9, apprenti: 13 } as Record<MomentKind, number>,
   /** Délai de réponse : jusqu'à ce soir (0) ou ce nombre de jours de plus. */
-  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1, froid: 1, incendie: 1, champs: 1, racket: 1, represailles: 0, invitation: 0, lecon: 1 } as Record<MomentKind, number>,
+  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1, froid: 1, incendie: 1, champs: 1, racket: 1, represailles: 0, invitation: 0, lecon: 1, commande: 0, apprenti: 1 } as Record<MomentKind, number>,
 } as const;
 
 /** Le nom de chaque sorte, pour la carte et le Journal. */
@@ -108,6 +123,7 @@ export const MOMENT_NAMES: Record<MomentKind, string> = {
   froid: 'Un foyer sans feu', incendie: 'Un incendie', champs: 'Les travaux des champs',
   racket: 'Un voisin rançonné', represailles: 'Les représailles',
   invitation: 'Une invitation', lecon: 'Un tour de main',
+  commande: 'Une commande', apprenti: 'Un apprenti d’un jour',
 };
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
@@ -412,7 +428,62 @@ export function momentCandidates(state: GameState, p: Character, sid: string, da
     if (aff(n, p) < MOMENTS.lesson.affinity || !knowsWell(n, p) || kin(state, p, n) || !lessonSkill(n, p)) continue;
     out.push({ kind: 'lecon', giver: n, target: n });
   }
+  // 19 et 20. on vient te trouver à l'atelier (story 024) : celui où tu as ta place, ou une affaire à toi, ici
+  const w = workshopOf(state, p, sid);
+  if (w) {
+    const ware = orderWare(w);
+    if (ware) {
+      const price = askPrice(state, w, ware.item), cost = ware.n * price + orderTip(ware.n * price);
+      for (const n of locals) {
+        if (aff(n, p) < MOMENTS.order.affinity || !knowsWell(n, p) || kin(state, p, n) || n.id === p.spouseId || n.id === w.ownerId || w.employees.includes(n.id) || n.money < cost) continue;
+        out.push({ kind: 'commande', giver: n, target: n, businessId: w.id });
+      }
+    }
+    const A = MOMENTS.apprentice, k = WORK_SKILL[w.kind];
+    if (p.skills[k] >= A.minSkill) {
+      // les jeunes de 12 à 15 ans ne sont pas des « habitants » pour les autres cartes : on les compte ici
+      const young = residents(state, sid).filter(c => c.alive && !c.isPlayer && (c.jailedUntil ?? 0) <= state.time && c.activity.kind !== 'travel');
+      for (const y of young) {
+        if (y.age < A.minAge || y.age > A.maxAge || kin(state, p, y) || w.employees.includes(y.id) || y.id === w.ownerId || p.skills[k] - (y.skills[k] ?? 0) < A.gap) continue;
+        // son père ou sa mère te le confie ; à défaut, il vient seul s'il t'apprécie
+        const parent = y.parentIds.map(id => state.characters[id]).find(c => c?.alive && locals.includes(c) && !kin(state, p, c) && aff(c, p) >= A.parentAffinity && knowsWell(c, p));
+        const giver = parent ?? (knowsWell(y, p, A.youthMin) ? y : undefined);
+        if (giver) out.push({ kind: 'apprenti', giver, target: y, businessId: w.id });
+      }
+    }
+  }
   return out;
+}
+
+/**
+ * L'atelier du joueur dans cette localité (story 024) : celui où il a sa place, sinon une affaire à lui ; ni un
+ * comptoir, ni une intendance, qui ne façonnent rien.
+ */
+function workshopOf(state: GameState, p: Character, sid: string): Business | undefined {
+  const crafts = (b?: Business): b is Business => !!b && b.kind !== 'market' && b.kind !== 'manor' && !!RECIPES[b.kind] && settlementIdOf(state, b.locationId) === sid;
+  const k = activeContract(state, p.id);
+  const job = k ? state.businesses[k.businessId] : undefined;
+  if (crafts(job)) return job;
+  return ownedBusinesses(state, p).find(crafts);
+}
+
+/** Ce que l'atelier vend de sa production, et combien en commande un habitant, s'il en a assez en stock. */
+function orderWare(w: Business): { item: ItemId; n: number } | undefined {
+  for (const item of Object.keys(RECIPES[w.kind]?.outputs ?? {}) as ItemId[]) {
+    const n = MOMENTS.order.qty[item];
+    if (n && w.sells.includes(item) && qty(w.stock, item) >= n) return { item, n };
+  }
+  return undefined;
+}
+
+/** « une miche de pain », « quatre miches de pain ». */
+function amount(item: ItemId, n: number): string {
+  return n === 1 ? ITEMS[item].one : `${NUMBERS[n] ?? n} ${ITEMS[item].plural}`;
+}
+
+/** Ta part d'une commande soignée : un quart du prix, au moins 2 d. */
+function orderTip(total: number): number {
+  return Math.max(MOMENTS.order.minTip, Math.round(MOMENTS.order.tip * total));
 }
 
 /** Le prix d'une chope au comptoir de cette auberge (au moins 1 d). */
@@ -989,6 +1060,45 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
         { id: 'decliner', label: 'Décliner', detail: 'Une autre fois.' },
       ]);
     }
+    case 'commande': {
+      const w = state.businesses[a.businessId ?? ''];
+      const ware = w && orderWare(w);
+      // l'atelier n'a plus de quoi le servir, ou il n'a plus de quoi payer : plus rien à décider
+      if (!w || !ware) return undefined;
+      const price = askPrice(state, w, ware.item), total = ware.n * price, tip = orderTip(total);
+      if (g.money < total + tip) return undefined;
+      const what = amount(ware.item, ware.n);
+      const chk = canWork(state, w, { ...p, locationId: w.locationId });
+      const text = [
+        `${fullName(g)} pousse la porte ${deLieu(w.name)} : « On fête des noces chez mes cousins, samedi. Il me faudrait ${what} de ta main, ${p.firstName}, pas d’un autre. »`,
+        `${fullName(g)} t’attend devant ${leLieu(w.name)} : « J’ai du monde à la maison ce soir. Tu me prépares ${what} ? On dit que tu as la main. »`,
+        `« Je prends la route demain, et il me faut ${what} qui tiennent le voyage. » ${fullName(g)} a pensé à toi, et à personne d’autre.`,
+      ][v % 3];
+      return card(`${g.firstName} te passe commande`, text, [
+        { id: 'soigner', label: `Soigner l’ouvrage (${MOMENTS.order.hours} h)`, detail: `Tu travailles ${MOMENTS.order.hours} h ${aLieu(w.name)}, payé${e(p)} comme d’habitude ; ${il(g)} paie ${total} d à la caisse et te laisse ${tip} d pour ta peine.`, disabled: chk.ok ? (chk.maxHours < MOMENTS.order.hours ? 'La journée de travail touche à sa fin.' : undefined) : chk.reason },
+        { id: 'comptoir', label: 'Le servir au comptoir', detail: `${cap(what)} pour ${total} d, sans plus.` },
+        { id: 'refuser', label: 'Pas le temps', detail: `${Il(g)} ira voir ailleurs.` },
+      ]);
+    }
+    case 'apprenti': {
+      const w = state.businesses[a.businessId ?? ''];
+      if (!w || !t?.alive) return undefined;
+      const k = WORK_SKILL[w.kind], name = SKILL_NAMES[k];
+      const chk = canWork(state, w, { ...p, locationId: w.locationId });
+      const fils = t.sex === 'F' ? 'sa fille' : 'son fils';
+      const text = g.id === t.id
+        ? (v % 2 === 0
+          ? `${fullName(t)}, ${t.age} ans, traîne devant ${leLieu(w.name)} depuis le matin. ${Il(t)} finit par oser : « Je voudrais apprendre. Tu me prendrais avec toi, rien qu’une journée ? » En ${name.toLowerCase()}, ${il(t)} ne sait presque rien.`
+          : `« On dit que personne ne travaille comme toi. » ${fullName(t)}, ${t.age} ans, voudrait te donner un coup de main ${aLieu(w.name)}, pour voir comment tu t’y prends.`)
+        : (v % 2 === 0
+          ? `${fullName(g)} vient avec ${fils}, ${t.firstName}, ${t.age} ans : « ${Il(t)} ne tient pas en place à la maison. Prends-${le(t)} avec toi une journée ${aLieu(w.name)}, ${il(t)} apprendra plus qu’avec moi. »`
+          : `« ${t.firstName} ne parle que de ton métier. » ${fullName(g)} te pousse ${fils}, ${t.age} ans, devant ${leLieu(w.name)} : « Tu veux bien ${le(t)} prendre à l’essai, cet après-midi ? »`);
+      return card(`${t.firstName} veut apprendre`, text, [
+        { id: 'former', label: `${Le(t)} prendre avec toi (${MOMENTS.apprentice.hours} h)`, detail: `Tu travailles ${MOMENTS.apprentice.hours} h ${aLieu(w.name)}, payé${e(p)} comme d’habitude, et ${t.firstName} apprend à tes côtés (${name}).`, disabled: chk.ok ? (chk.maxHours < MOMENTS.apprentice.hours ? 'La journée de travail touche à sa fin.' : undefined) : chk.reason },
+        { id: 'montrer', label: 'Lui montrer les gestes (1 h)', detail: `Une heure à ${lui(t)} expliquer, sans travailler.` },
+        { id: 'refuser', label: 'Pas aujourd’hui', detail: g.id === t.id ? `${Il(t)} reviendra peut-être.` : `${g.firstName} comprendra.` },
+      ]);
+    }
     case 'froid': {
       // il a trouvé du bois entre-temps : plus rien à décider
       if (qty(g.inventory, 'wood') > 0) return undefined;
@@ -1494,6 +1604,71 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
         return done(`Tu apprends ${de(g.firstName)} en ${name}, et ${il(g)} apprend de toi en ${SKILL_NAMES[back].toLowerCase()} : trois heures passent sans qu’on les voie.`, L.swapMinutes);
       }
       return done(`${g.firstName} te montre ses gestes deux heures durant et reprend tes erreurs sans se moquer. Tu y vois plus clair en ${name}.`, L.minutes);
+    }
+    case 'commande': {
+      const w = state.businesses[a.businessId ?? ''];
+      if (optionId === 'refuser') {
+        modifyRelation(state, g.id, p.id, -1, 0);
+        return done(`Tu n’as pas le temps. ${g.firstName} ira voir ailleurs.`, 0, false);
+      }
+      const ware = w && orderWare(w);
+      if (!w || !ware) return no(`${w ? LeLieu(w.name) : 'L’atelier'} n’a plus de quoi te servir.`);
+      const price = askPrice(state, w, ware.item), total = ware.n * price, tip = orderTip(total);
+      const what = amount(ware.item, ware.n);
+      if (optionId === 'comptoir') {
+        if (!trade(state, P.c(g.id), P.b(w.id), ware.item, ware.n, price)) return no(`${g.firstName} n’a plus de quoi payer.`);
+        modifyRelation(state, g.id, p.id, MOMENTS.order.quick, 1);
+        return done(`Tu sers ${g.firstName} au comptoir : ${what}, ${total} d à la caisse. ${Il(g)} repart content${e(g)}.`, MOMENTS.minutes.short);
+      }
+      // la carte se referme avant le travail : les heures qui passent ne doivent pas la retirer en chemin
+      if (g.money < total + tip) return no(`${g.firstName} n’a plus de quoi payer.`);
+      a.step = 'close';
+      let walk = 0;
+      if (p.locationId !== w.locationId) {
+        const r = moveTo(state, w.locationId);
+        if (!r.ok) { a.step = 'offre'; return r; }
+        walk = r.minutes;
+      }
+      const chk = canWork(state, w, p);
+      if (!chk.ok || chk.maxHours < MOMENTS.order.hours) { a.step = 'offre'; return no(chk.reason ?? 'La journée de travail touche à sa fin.'); }
+      // il paie l'ouvrage avant que tu t'y mettes : les pièces sortent du stock, l'argent va à la caisse, ta part à toi
+      if (!trade(state, P.c(g.id), P.b(w.id), ware.item, ware.n, price)) { a.step = 'offre'; return no(`${g.firstName} n’a plus de quoi payer.`); }
+      transferMoney(state, P.c(g.id), P.c(p.id), tip);
+      const r = work(state, w.id, MOMENTS.order.hours);
+      modifyRelation(state, g.id, p.id, MOMENTS.order.careful, MOMENTS.order.carefulTrust);
+      if (w.ownerId && w.ownerId !== p.id) modifyRelation(state, w.ownerId, p.id, MOMENTS.order.boss, MOMENTS.order.boss);
+      const res = done(`${r.ok ? `${r.message} ` : ''}${g.firstName} emporte ${what} et te glisse ${tip} d : « Je savais que je pouvais compter sur toi. »`, 0);
+      return { ...res, minutes: walk + (r.ok ? r.minutes : 0) };
+    }
+    case 'apprenti': {
+      if (optionId === 'refuser') return done(g.id === t.id ? `Pas aujourd’hui. ${t.firstName} repart, un peu déçu${e(t)}.` : `Pas aujourd’hui. ${g.firstName} repart avec ${t.firstName}.`, 0, false);
+      const w = state.businesses[a.businessId ?? ''];
+      if (!w || !t?.alive) return no('Ce choix n’existe pas.');
+      const A = MOMENTS.apprentice, k = WORK_SKILL[w.kind], name = SKILL_NAMES[k].toLowerCase();
+      if (optionId === 'montrer') {
+        gainXp(state, t, k, A.showXp);
+        modifyRelation(state, t.id, p.id, 3, 1);
+        return done(`Une heure durant, tu montres tes gestes à ${t.firstName}, qui ouvre de grands yeux. ${Il(t)} en sait un peu plus en ${name}.`, 60);
+      }
+      a.step = 'close';
+      let walk = 0;
+      if (p.locationId !== w.locationId) {
+        const r = moveTo(state, w.locationId);
+        if (!r.ok) { a.step = 'offre'; return r; }
+        walk = r.minutes;
+      }
+      const chk = canWork(state, w, p);
+      if (!chk.ok || chk.maxHours < A.hours) { a.step = 'offre'; return no(chk.reason ?? 'La journée de travail touche à sa fin.'); }
+      // il reste à tes côtés le temps du travail, puis rentre
+      keepCompany(state, t, w.locationId, `Apprend le métier avec ${p.firstName} ${aLieu(w.name)}`, A.hours * 60, w.id);
+      const r = work(state, w.id, A.hours);
+      if (!r.ok) { a.step = 'offre'; return r; }
+      gainXp(state, t, k, A.xp);
+      gainXp(state, p, 'gestion', A.teachXp);
+      modifyRelation(state, t.id, p.id, A.youthAffinity, 3);
+      if (g.id !== t.id) modifyRelation(state, g.id, p.id, A.parentThanks, 3);
+      const res = done(`${r.message} ${t.firstName} ne te quitte pas d’une semelle, pose mille questions et finit par tenir l’ouvrage presque seul${e(t)}.`, 0);
+      return { ...res, minutes: walk + r.minutes };
     }
     case 'froid': {
       const { wood, coins } = MOMENTS.cold;
