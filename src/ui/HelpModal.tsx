@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { activeIncidents, getRelation, hasAccess, INCIDENT_EFFECTS, INCIDENT_NAMES, qty, toDate, type GameState } from '../engine';
+import { activeIncidents, getRelation, gradeName, GRADES, hasAccess, INCIDENT_EFFECTS, INCIDENT_NAMES, qty, toDate, type GameState } from '../engine';
 import { useModal } from './a11y';
 import type { PrefsApi } from './prefs';
 
@@ -23,7 +23,8 @@ export function goals(state: GameState): Goal[] {
     { label: 'Gagner ses premiers deniers', done: p.money >= 20 || !!p.employerId || state.events.some(e => e.type === 'work' && e.actorId === p.id) /* un premier salaire reste acquis, même dépensé (playtest C55) */, hint: 'Va à la ferme ou au bois : un patron qui manque de bras paie à l’heure (onglet du lieu, « Travailler »).' },
     { label: 'Avoir deux repas d’avance', done: food >= 2 || p.money >= 200 /* qui a 200 d se nourrit quand il veut : l'objectif ne revient plus à chaque besace vide (playtest C36) */, hint: 'Achète du pain à la boulangerie ou du grain à la ferme, et garde-en dans ta besace.' },
     { label: 'Trouver un emploi stable', done: !!p.employerId, hint: 'Entre en apprentissage dans un atelier (boulangerie, forge, auberge) : aucune expérience exigée. Ou demande une place là où l’on te connaît.' },
-    { label: 'Devenir maître de son métier', done: Object.values(p.gradeHeld ?? {}).some(g => g === 'maitre' || g === 'contremaitre'), hint: 'Apprenti, compagnon, maître, contremaître : l’onglet Biens montre ce qu’il te manque pour le grade suivant.' },
+    // le grade s'accorde à la joueuse (« Devenir maîtresse », playtest du 19/12)
+    { label: `Devenir ${gradeName('maitre', p.sex).toLowerCase()} de son métier`, done: Object.values(p.gradeHeld ?? {}).some(g => g === 'maitre' || g === 'contremaitre'), hint: `${GRADES.map((g, i) => i ? gradeName(g, p.sex).toLowerCase() : gradeName(g, p.sex)).join(', ')} : l’onglet Biens montre ce qu’il te manque pour le grade suivant.` },
     { label: 'Tenir une promesse', done: (state.quests ?? []).some(q => q.status === 'reussie') || state.events.some(e => e.type === 'order_done' && e.actorId === p.id) /* « Parole tenue » s'affiche aussi pour une commande livrée (playtest C62) */, hint: 'Onglet Requêtes : des habitants ont besoin de toi. Accepte une requête dans leur dialogue, puis tiens parole. Une commande du tableau, sur la place, livrée à temps, compte aussi.' },
     { label: 'Se faire un ami', done: friend, hint: 'Bavarde, complimente, offre du pain. Les amis te prêtent, te nourrissent et colportent du bien de toi.' },
     { label: 'Dormir sous son propre toit', done: roof, hint: 'Loue une chambre à l’auberge, ou une maison dans les ruelles et les chaumières : chaque logement libre s’affiche dans son lieu, avec « Louer ». On y dort mieux et le coffre protège tes biens.' /* il n'y a pas de section « Maisons du village » (playtest C46) */ },

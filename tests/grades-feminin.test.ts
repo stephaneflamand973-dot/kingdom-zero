@@ -104,5 +104,14 @@ describe('Les grades au féminin', () => {
     expect(perkText(fils, 'F').description).toMatch(/comme compagnonne dans/);
     expect(perkText(fils, 'M').description).toMatch(/comme compagnon dans/);
   });
-});
 
+  // Playtest du 19/12/2026 (profil casseur, téléphone) : l'objectif « Devenir maître de son métier » s'accorde aussi.
+  it('l’objectif de carrière parle de maîtresse à une joueuse, de maître à un joueur', async () => {
+    const { goals } = await import('../src/ui/HelpModal');
+    const goal = (sex: 'F' | 'M') => goals(hired(sex).s).find(g => /de son métier$/.test(g.label))!;
+    expect(goal('F').label).toBe('Devenir maîtresse de son métier');
+    expect(goal('F').hint).toMatch(/^Apprentie, compagnonne, maîtresse, contremaîtresse : /);
+    expect(goal('M').label).toBe('Devenir maître de son métier');
+    expect(goal('M').hint).toMatch(/^Apprenti, compagnon, maître, contremaître : /);
+  });
+});

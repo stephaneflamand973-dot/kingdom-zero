@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 499 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 500 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2434,6 +2434,24 @@ Vérifié : 499 tests (3 nouveaux, vus en échec d'abord ; 3 tests adaptés à l
 16 ans simulés (graine 42 : intégrité, argent et objets exacts, aucune mort de faim, mêmes 330 775 échanges : seuls
 des textes changent ; graine 7 : 24,9 ms par jour simulé, sous le budget de 40 ms). Preuves :
 `production/qa/evidence/cycle-2026-12-18-*.png` (dont l'avant, « avant-ma-vie-troisieme-personne »).
+
+## « Devenir maîtresse de son métier » (cycle du 19 décembre)
+
+Toutes les stories sont livrées ; C4 attend toujours la décision de Stéphane.
+
+Partie neuve au téléphone (390 × 844), profil casseur : prénom vidé, nom de famille trop long, double-clic sur
+« Commencer » puis sur « Le vendre au marchand », « Vivre une semaine » relancée puis page rechargée en pleine
+action, V martelé pendant qu'un chapitre est ouvert, Échap, nouveau rechargement.
+
+| ID | Type | Gravité | Constat | Statut |
+|---|---|---|---|---|
+| C1 | lisibilité | 4 | L'objectif d'une joueuse disait « Devenir maître de son métier. Apprenti, compagnon, maître, contremaître : … », au milieu d'un jeu qui l'appelle déjà « compagnonne » | corrigé : « Devenir maîtresse de son métier. Apprentie, compagnonne, maîtresse, contremaîtresse : … » (`gradeName`, `src/ui/HelpModal.tsx`), inchangé pour un joueur ; vérifié en jeu (téléphone, puis ordinateur dans « Tous les repères ») |
+| — | point fort | — | Le casseur ne casse rien : prénom vide refusé (« Il te faut un prénom pour commencer »), nom long coupé, une seule partie pour deux clics, 30 d une seule fois pour le médaillon, la semaine et le chapitre retrouvés après rechargement, V sans effet tant qu'une carte attend une réponse ; aucune erreur dans la console | — |
+| — | point fort | — | Sur une partie neuve, « Ma vie » est tutoyée de bout en bout (« Tu entres en apprentissage… », « Perrine Fournier t'élève au grade de compagnonne… ») : correction du 18 décembre revue | — |
+
+Vérifié : 500 tests (1 nouveau, vu en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets
+exacts, aucune mort de faim, mêmes 330 775 échanges ; graine 7 : 20,6 ms par jour simulé, sous le budget de 40 ms).
+Preuves : `production/qa/evidence/cycle-2026-12-19-*.png` (dont l'avant, « avant-objectif-maitre »).
 
 ## Playtests
 
