@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.6
+# Affaires en cartes — fiche v1.7
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -21,6 +21,9 @@
 > une semaine » ne redit plus chaque lundi la satisfaction du patron ni la prime de contremaître, et les tournois
 > annoncés ensemble tiennent en une phrase. Texte seul, simulation inchangée. Les chapitres et les initiatives
 > passent à la story 022. Décidé seul, sur la même autorisation ; **à relire par Stéphane**.
+> **v1.7 (19/12/2026)** : règle 8 complétée : la veille de l'échéance d'une affaire acceptée, « Vivre une semaine »
+> s'arrête une fois et dit où trouver le débiteur (playtest du 18/12/2026, C4 : l'affaire échouait sans que le
+> joueur ait eu la main). **Approuvé par Stéphane** le 19/12/2026 (« Oui aux deux questions »), comme la story 022.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -91,6 +94,9 @@ Boucles englobantes :
    chapitre (story 009), mais **au plus une fois par jour**. Les cartes de simple nouvelle (« ce qu'il est
    advenu ») attendent dans le Journal sans arrêter le pilote. Le pilote ne tranche jamais à la place du joueur :
    si le joueur a lancé une saison, une carte laissée sans réponse expire comme « laisser filer ».
+   *v1.7* : une affaire acceptée dont l'échéance tombe dans moins de 18 h (la veille au matin, `AFFAIRS.warnHours`)
+   arrête aussi le pilote, **une seule fois** par affaire : le message dit l'échéance et où se trouve le débiteur.
+   Relancer « Vivre une semaine » laisse filer ; l'affaire échoue alors comme avant (« Tu n'es pas allé trouver… »).
 9. **Souvenir.** Chaque dénouement modifie les relations (donneur, cible, témoins), et souvent la réputation dans
    la localité. Les dénouements marquants entrent dans la chronique.
 10. **Héritier.** À la succession, les affaires en cours passent à l'héritier si le donneur le connaît, sinon elles

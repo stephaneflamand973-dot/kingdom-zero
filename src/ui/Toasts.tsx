@@ -9,7 +9,7 @@ function ToastItem({ t, onDone }: { t: Toast; onDone: (id: number) => void }) {
   return (
     <li className={`toast ${t.tone}`}>
       <div className="toast-title">{t.title}{t.count && t.count > 1 ? ` ×${t.count}` : ''}</div>
-      <div className="toast-text">{t.text}</div>
+      <div className={`toast-text${t.full ? ' toast-full' : ''}`}>{t.text}</div>
       <button className="toast-x" onClick={() => onDone(t.id)} aria-label="Masquer la notification">×</button>
     </li>
   );

@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 500 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 503 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2421,7 +2421,7 @@ Journal), accepter « La dette de Gilles », vivre une semaine ; puis, au télé
 | ID | Type | Gravité | Constat | Statut |
 |---|---|---|---|---|
 | C1 | lisibilité | 3 | « Ma vie », le journal du joueur, le nommait à la troisième personne entre deux lignes qui le tutoient : « Ta compétence Gestion progresse », puis « Aélis Garnier promet à Perrine Fournier… », « Jeanne Fournier fait défaut sur sa dette envers Aélis Garnier ». Mesuré sur 2 ans de vie (4 parties) : 422 des 1 285 faits du joueur le nommaient ainsi | corrigé : chaque fait qui concerne le joueur le tutoie à la source (« Tu portes du bois à… », « …t'emprunte 40 d », « …fait défaut sur sa dette envers toi », « Perrine Fournier t'élève au grade de… », « …se dit satisfaite de ton travail »), comme la maladie, la mort ou le tournoi le faisaient déjà ; 0 fait nommé sur la même mesure ; vérifié en jeu (ordinateur et téléphone) |
-| C4 | frustration | 3 | Revu : « Va trouver Gilles d'ici 7 jours », puis une pression sur « Vivre une semaine », et l'affaire échoue | ouvert : à décider par Stéphane |
+| C4 | frustration | 3 | Revu : « Va trouver Gilles d'ici 7 jours », puis une pression sur « Vivre une semaine », et l'affaire échoue | corrigé le 19 décembre, sur décision de Stéphane, et vérifié en jeu (« Le pilote prévient la veille d'une échéance ») |
 | — | point fort | — | L'onglet Pouvoir explique pourquoi personne ne peut s'engager (« les sans-emploi ont tous un maître… ») et montre le mercenaire de l'auberge | — |
 
 La chronique de la famille, qui traverse les générations, garde la troisième personne : la promotion, l'entrée en
@@ -2452,6 +2452,27 @@ action, V martelé pendant qu'un chapitre est ouvert, Échap, nouveau rechargeme
 Vérifié : 500 tests (1 nouveau, vu en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets
 exacts, aucune mort de faim, mêmes 330 775 échanges ; graine 7 : 20,6 ms par jour simulé, sous le budget de 40 ms).
 Preuves : `production/qa/evidence/cycle-2026-12-19-*.png` (dont l'avant, « avant-objectif-maitre »).
+
+## Le pilote prévient la veille d'une échéance (C4, cycle du 19 décembre)
+
+Décision de Stéphane du 19/12/2026 (« Oui aux deux questions ») : règle 8 de la fiche des affaires, v1.7
+(`design/gdd/quetes-en-cartes.md`). Une affaire acceptée échouait pendant « Vivre une semaine » sans que le joueur ait
+eu la main : « Va trouver Gilles d'ici 7 jours », une pression sur V, et c'était manqué.
+
+- La veille de l'échéance (moins de 18 h avant, `AFFAIRS.warnHours`), « Vivre une semaine » s'arrête **une fois par
+  affaire** : « L'échéance de « La dette de Gilles (Perrine) » tombe cette nuit à minuit : va trouver Gilles Marchais,
+  qui est en ce moment au Faubourg du Port… » (`warnAffairDue`, `src/engine/affaires.ts`).
+- Relancer laisse filer : l'affaire échoue alors comme avant. Le pilote ne va jamais trouver le débiteur à ta place.
+- Déjà à moins d'un jour au départ, l'arrêt est immédiat et le message ne dit pas « 0 min s'écoule ».
+- Sur téléphone, la notification coupait le récit à trois lignes et cachait justement la raison de l'arrêt : la
+  raison passe maintenant dans sa propre notification, « Le cours des jours s'arrête », lue en entière
+  (`ActionResult.stop`, `src/ui/useGame.ts`). Cela vaut aussi pour un tournoi, un chapitre ou une affaire à décider.
+
+Vérifié dans le jeu, avec la partie d'Aélis contremaîtresse, au téléphone et sur ordinateur : affaire acceptée le
+jeudi 11 à 6 h 32, arrêt le mercredi 17 à 6 h 32, puis, en relançant, « Ce qu'il est advenu : Tu n'es pas allée
+trouver Gilles à temps… ». 503 tests (3 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité,
+argent et objets exacts, mêmes 330 775 échanges ; graine 7 : 19,4 ms par jour simulé). Preuves :
+`production/qa/evidence/cycle-2026-12-19-c4-*.png`.
 
 ## Playtests
 

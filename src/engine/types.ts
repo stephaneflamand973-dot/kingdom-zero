@@ -277,6 +277,8 @@ export interface Affair {
   echo?: MomentTrace;
   /** Localité du donneur : c'est là qu'il vient te trouver. */
   settlementId: string;
+  /** Le pilote automatique a déjà prévenu de l'échéance proche (playtest du 18/12/2026, C4) : il ne s'arrête qu'une fois. */
+  warned?: boolean;
   /** Le joueur à qui l'affaire est proposée (change à la succession). */
   playerId: string;
   step: AffairStep;
@@ -677,4 +679,7 @@ export interface ActionResult {
   message: string;
   minutes: number; // temps consommé (0 si refus)
   eventIds?: string[];
+  /** « Vivre une semaine » : pourquoi le cours des jours s'est arrêté, en une phrase à montrer seule (la notification
+   *  du téléphone coupe le récit à trois lignes ; playtest du 19/12/2026, C4). */
+  stop?: string;
 }

@@ -12,7 +12,7 @@ import { collectDebt, collectInKind, inKindValue, recordIOU, SEIZE_BUSINESS_MIN 
 import { finish, guard } from './kernel';
 import { chance } from './rng';
 import { localReputation, modifyRelation, REP_GOOD } from './social';
-import { MIN_PER_DAY, START_OFFSET_MIN, toDate } from './time';
+import { MIN_PER_DAY, START_OFFSET_MIN, formatDuration, toDate } from './time';
 import type { ActionResult, Affair, Character, GameState, Loan } from './types';
 import { charactersAt, de, fullName, hasTrait, newId, player, settlementIdOf } from './util';
 import { ouLieu } from './grammaire';
@@ -34,6 +34,9 @@ export const AFFAIRS = {
   delayDays: 14,
   /** Probabilité qu'un débiteur colérique envoie promener celui qui exige. */
   angryRefusal: 0.4,
+  /** « Vivre une semaine » s'arrête quand l'échéance d'une affaire acceptée tombe dans moins de ce nombre d'heures
+   *  (la veille au matin : l'échéance tombe à minuit). Playtest du 18/12/2026, C4 ; règle 8 de la fiche, v1.7. */
+  warnHours: 18,
   /** Une affaire close reste au Journal ce nombre de jours. */
   keepDoneDays: 28,
   /** Temps passé (minutes) : écouter une offre, exiger, compter des marchandises, accorder un délai. */
@@ -225,6 +228,27 @@ export function pendingAffairCard(state: GameState): DecisionCard | undefined {
 export function affairDecisionWaiting(state: GameState): boolean {
   const c = pendingAffairCard(state);
   return !!c && !c.options.some(o => o.id === 'lu');
+}
+
+/**
+ * L'échéance d'une affaire acceptée approche et le joueur n'a pas encore été prévenu : le pilote automatique
+ * s'arrête une fois, la veille (playtest du 18/12/2026, C4). Renvoie le message à afficher et marque l'affaire
+ * comme prévenue ; relancer « Vivre une semaine » laisse alors filer, et l'affaire échoue comme avant.
+ */
+export function warnAffairDue(state: GameState): string | undefined {
+  const p = player(state);
+  if (!p?.alive) return undefined;
+  const a = affairsOf(state).find(x => x.kind === 'dette' && x.step === 'recouvrer' && !x.warned
+    && x.deadline > state.time && x.deadline - state.time <= AFFAIRS.warnHours * 60);
+  if (!a) return undefined;
+  a.warned = true;
+  const target = state.characters[a.targetId];
+  if (!target) return undefined;
+  const title = affairJournal(state).find(j => j.id === a.id)?.title ?? `La dette de ${target.firstName}`;
+  // une créance réclamée (story 016) peut tomber à toute heure : « cette nuit à minuit » seulement si c'est vrai
+  const left = a.deadline - state.time;
+  const when = toDate(a.deadline).hour === 0 && toDate(a.deadline).minute === 0 && left <= MIN_PER_DAY ? 'cette nuit à minuit' : `dans ${formatDuration(left)}`;
+  return `L’échéance de « ${title} » tombe ${when} : va trouver ${fullName(target)}, qui est en ce moment ${ouLieu(state.locations[target.locationId])} (Requêtes → Affaires t’y mène). Le cours des jours s’arrête ; relance-le pour laisser filer.`;
 }
 
 /** Met une carte de côté (« Plus tard ») ou la rouvre (Journal → Affaires). Le délai court toujours. */

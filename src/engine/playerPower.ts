@@ -2,7 +2,7 @@
 // Actions de pouvoir du joueur (phase 4) : embuscades et arrestations au tour par tour,
 // requêtes auprès des seigneurs, service dans la garnison, dénonciations.
 // ─────────────────────────────────────────────────────────────
-import { affairDecisionWaiting, pendingAffairCard } from './affaires';
+import { affairDecisionWaiting, pendingAffairCard, warnAffairDue } from './affaires';
 import { advanceTime, finish, guard, killCharacter, registerTravel } from './kernel';
 import { weightOf } from './trade';
 import { applyStance, applyWounds, exchange, fighterOf, type Fighter, type Stance } from './combat';
@@ -764,11 +764,14 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const before = snapshot(state, p);
   const t0 = state.time, seq0 = state.eventSeq;
   const stewardship: string[] = [];
-  let hoursWorked = 0, tourney = false, soldePaid = 0, chapter = false, affair = '';
+  let hoursWorked = 0, tourney = false, soldePaid = 0, chapter = false, affair = '', due: string | undefined;
   state.autopilotUntil = state.time + days * MIN_PER_DAY;
   const end = state.autopilotUntil;
   stewardship.push(...autoSteward(state, p));
   while (state.time < end) {
+    // C4 (18/12/2026) : la veille de l'échéance d'une affaire acceptée, on rend la main une fois ; le pilote
+    // ne va pas trouver le débiteur à ta place
+    if (!state.observer && (due = warnAffairDue(state))) break;
     const hour = toDate(state.time).hour;
     if (hour === 7 && p.alive && !state.encounter) stewardship.push(...autoSteward(state, p));
     if (hour === 10 && p.alive && !state.encounter && state.time + 120 <= end) {
@@ -832,10 +835,13 @@ export function liveDays(state: GameState, days: number): ActionResult {
   if (after.health < before.health - 10) lines.push(`Santé ${before.health} → ${after.health}.`);
   const why = state.encounter ? ' Un imprévu interrompt le cours des jours.' : state.pendingSuccession ? ' La mort t’a surpris.'
     : chapter ? ' Un chapitre de ton histoire s’ouvre : le cours des jours s’arrête pour que tu y répondes.'
+    : due ? ` ${due}`
     : affair ? ` Une affaire t’attend (« ${affair} ») : le cours des jours s’arrête pour que tu décides.`
     : tourney ? ` Les lices du tournoi sont ouvertes ici jusqu’à 13 h : le cours des jours s’arrête pour que tu puisses entrer en lice (${TOURNEY_FEE} d).` : '';
   // « 7 jours passent au fil des jours » se répétait ; le verbe s'accorde à la durée (playtest C120)
-  return ok(`${formatDuration(elapsed)} ${elapsed < 120 ? 's’écoule' : 's’écoulent'}. ${lines.join(' ')}${week.facts.length ? ` Faits marquants : ${week.facts.join(' ')}` : ''}${why}`, elapsed);
+  // rien n'a passé (arrêt dès le départ) : pas de « 0 min s'écoule » ni de bilan vide
+  if (elapsed === 0 && due) return { ...ok(due, 0), stop: due };
+  return { stop: why.trim() || undefined, ...ok(`${formatDuration(elapsed)} ${elapsed < 120 ? 's’écoule' : 's’écoulent'}. ${lines.join(' ')}${week.facts.length ? ` Faits marquants : ${week.facts.join(' ')}` : ''}${why}`, elapsed) };
 }
 
 // ── Phase 9 : enfants et testament ──────────────────────────

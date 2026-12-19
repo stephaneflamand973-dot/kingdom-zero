@@ -12,7 +12,8 @@ export function feedWith(feed: Feed[], item: Feed): Feed[] {
   return item.text ? [item, ...feed].slice(0, 30) : feed;
 }
 export type ToastTone = 'good' | 'bad' | 'info' | 'major';
-export interface Toast { id: number; text: string; tone: ToastTone; title: string; count?: number }
+/** Une notification ; `full` : le texte n'est pas coupé à trois lignes sur téléphone (raison d'un arrêt, C4 du 19/12). */
+export interface Toast { id: number; text: string; tone: ToastTone; title: string; count?: number; full?: boolean }
 
 const GOOD = new Set(['promotion', 'gift', 'help', 'wedding', 'birth', 'title', 'loan_repaid', 'work_praise', 'order_done', 'friendship', 'peace', 'coming_of_age', 'inheritance']);
 const BAD = new Set(['theft', 'death', 'sickness', 'insult', 'ambush', 'eviction', 'seizure', 'default', 'fire', 'arrest', 'jail', 'revolt', 'war', 'slander', 'rivalry', 'starving', 'bounty', 'racket', 'argument', 'order_failed', 'contract_warning']);
@@ -133,7 +134,9 @@ export function useGame() {
     // le récit est hors de l'écran (onglet Biens, page défilée…) : le résultat s'affiche aussi en notification (C8)
     if (r.message && !feedVisible()) {
       toastSeq.current += 1;
-      const t: Toast = { id: toastSeq.current, text: r.message, tone: r.ok ? 'info' : 'bad', title: r.ok ? 'C’est fait' : 'Impossible' };
+      // « Vivre une semaine » arrêté : la raison d'abord, en entier (le récit garde le bilan ; playtest du 19/12, C4)
+      const t: Toast = r.stop ? { id: toastSeq.current, text: r.stop, tone: 'info', title: 'Le cours des jours s’arrête', full: true }
+        : { id: toastSeq.current, text: r.message, tone: r.ok ? 'info' : 'bad', title: r.ok ? 'C’est fait' : 'Impossible' };
       setToasts(ts => mergeToasts(ts, [t]));
     }
     const me = ref.current.characters[pid];
