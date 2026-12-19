@@ -9,7 +9,7 @@ import {
 } from '../src/engine';
 import type { Affair, Business, Character, GameState, ItemId, MomentKind, MomentTrace } from '../src/engine';
 
-const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs', 'racket', 'represailles'];
+const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs', 'racket', 'represailles', 'invitation', 'lecon'];
 /** Fautes d'accord ou d'élision déjà relevées en playtest (C2, C3) : aucune ne doit revenir dans un écho. */
 const BAD = /(^|[^a-zà-ÿ])[Ss]’elle|\bà le |\bà les |\bde le |\bde les |\bde [AEIOUYÉÈÊÂÎÔÛ]|\bque [AEIOUYÉÈÊÂÎÔÛ]/;
 

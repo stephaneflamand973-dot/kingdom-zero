@@ -33,6 +33,15 @@ function setActivity(state: GameState, c: Character, kind: ActivityKind, locatio
   c.locationId = locationId;
 }
 
+/**
+ * Un habitant tient compagnie au joueur pendant `minutes` (story 023, une invitation) : il le rejoint en ce lieu et n'en
+ * bouge pas avant la fin (`npcDecide` le laisse, comme un voyageur en route).
+ */
+export function keepCompany(state: GameState, c: Character, locationId: string, note: string, minutes: number, targetId?: string): void {
+  setActivity(state, c, 'socialize', locationId, note, targetId);
+  c.activity.until = state.time + minutes;
+}
+
 /** Manger depuis son inventaire. Renvoie vrai si un repas a été pris. */
 export function workLocation(state: GameState, c: Character, b: Business, hour: number): string {
   const sid = settlementIdOf(state, b.locationId);
@@ -57,6 +66,8 @@ export function npcDecide(state: GameState, c: Character, hour: number, weekday:
   if ((c.jailedUntil ?? 0) > state.time) return; // en prison : rien à décider
   if (c.captainId && followsCaptain(state, c, hour)) return; // homme d'armes : il escorte son capitaine (phase 11)
   // En voyage (caravane) : le trajet occupe la personne jusqu'à l'arrivée
+  // il tient compagnie au joueur (story 023) : il reste jusqu'au bout de l'heure promise
+  if (c.activity.kind === 'socialize' && (c.activity.until ?? 0) > state.time) return;
   if (c.activity.kind === 'travel' && (c.activity.until ?? 0) > state.time) {
     if (c.needs.hunger >= 40) eat(state, c); // on mange ses provisions en chemin
     return;

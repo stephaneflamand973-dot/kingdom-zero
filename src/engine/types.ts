@@ -214,7 +214,9 @@ export type AffairKind = 'dette' | MomentKind;
  * un fermier qui cherche des bras pendant une sécheresse ou une belle récolte (champs).
  */
 export type MomentKind = 'pret' | 'aumone' | 'creance' | 'querelle' | 'noces' | 'deuil' | 'requete' | 'des' | 'rixe' | 'cession'
-  | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune' | 'froid' | 'incendie' | 'champs' | 'racket' | 'represailles';
+  | 'salaire' | 'renvoi' | 'malade' | 'fete' | 'merci' | 'rancune' | 'froid' | 'incendie' | 'champs' | 'racket' | 'represailles'
+  /** Story 023 : les habitants viennent te trouver, par amitié. */
+  | 'invitation' | 'lecon';
 /**
  * Story 019 : une plainte contre le chef d'une bande qui rançonnait un voisin. Entre quelques jours et quatre semaines
  * plus tard, le chef peut venir se venger (« Les représailles ») ; s'il est arrêté entre-temps, le joueur l'apprend.

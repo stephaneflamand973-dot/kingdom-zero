@@ -9,7 +9,7 @@ import {
 } from '../src/engine';
 import type { Affair, Business, Character, GameState, MomentKind } from '../src/engine';
 
-const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs', 'racket', 'represailles'];
+const KINDS: MomentKind[] = ['pret', 'aumone', 'creance', 'querelle', 'noces', 'deuil', 'requete', 'des', 'rixe', 'cession', 'salaire', 'renvoi', 'malade', 'fete', 'merci', 'rancune', 'froid', 'incendie', 'champs', 'racket', 'represailles', 'invitation', 'lecon'];
 const dayStart = (day: number): number => day * MIN_PER_DAY - START_OFFSET_MIN;
 /** « s’elle », « à le », « de le », « de Odon », « que Aude », « undefined », « NaN », deux espaces : jamais. */
 const BAD = /(^|[^a-zà-ÿ])[Ss]’elle|\bà le |\bà les |\bde le |\bde les |\bde [AEIOUYÉÈÊÂÎÔÛ]|\bque [AEIOUYÉÈÊÂÎÔÛ]|undefined|NaN| {2}/;

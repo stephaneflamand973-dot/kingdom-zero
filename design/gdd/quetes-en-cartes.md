@@ -1,4 +1,4 @@
-# Affaires en cartes — fiche v1.7
+# Affaires en cartes — fiche v1.8
 
 > Statut : **validée** par Stéphane le 13/12/2026 (« Valider »), avec les trois choix proposés :
 > les requêtes de la phase 7 seront remplacées par des affaires (plus tard, story 017) ; la fréquence est mesurée
@@ -26,6 +26,9 @@
 > joueur ait eu la main). **Approuvé par Stéphane** le 19/12/2026 (« Oui aux deux questions »), comme la story 022.
 > Le même jour, § v1.7 : la story 022 met les chapitres de l'histoire sur la carte des affaires, chaque choix avec
 > son prix visible ; les initiatives des habitants restent hors carte (toujours 0 au pilote en 2 ans).
+> **v1.8 (19/12/2026)** : *Les habitants viennent te trouver* (§ v1.8, story 023) : un ami t'invite à boire, un
+> habitant plus habile te montre un tour de main. Demandé par Stéphane le 19/12/2026 (« Oui fais la fiche et continue
+> le développement ») ; les règles et les chiffres sont décidés seuls, sur son autorisation ; **à relire par lui**.
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -240,6 +243,7 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 020 | La fête raconte la saison : ses mots changent avec la saison et l'année, elle dit le fait marquant de la saison écoulée, un voisin aidé trinque au joueur (v1.5 ; effets inchangés) | Logic |
 | 021 | Le récit de la semaine sans redites : le patron ne redit pas chaque lundi qu'il est satisfait, la prime rejoint la ligne du travail, les tournois tiennent en une phrase (v1.6 ; simulation inchangée) | Logic |
 | 022 | Les chapitres de l'histoire passent sur la carte des affaires, chaque choix avec son prix visible (v1.7 ; les initiatives des habitants restent hors carte, 0 au pilote) | UI |
+| 023 | Les habitants viennent te trouver : une invitation à boire, un tour de main (v1.8) | Logic |
 | — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
@@ -945,6 +949,55 @@ de la partie : il oriente l'histoire de « de Nulle-Part », et le dernier peut 
 
 **Critère de taille.** Comme une affaire (règle 3), la carte tient sur un écran de téléphone de 390 × 844 sans
 défiler, pour le plus long des quatre chapitres.
+
+## v1.8 — Les habitants viennent te trouver (19/12/2026)
+
+**Pourquoi.** Stéphane a répondu « Oui fais la fiche » à la question « Je fais une fiche pour que les habitants viennent
+te trouver plus souvent, en cartes ? ». Deux mesures du 19/12/2026 cadrent la réponse.
+
+- **Les initiatives de la phase 6 ne se déclenchent jamais au pilote** : 0 en 2 ans sur trois graines. Elles visent un
+  joueur en peine : affamé sans pain, débiteur en retard, détesté, amoureux, sans place, ou seul le soir. Or le
+  joueur du pilote mange, travaille et voit du monde. Sur un an (`cond.ts`, hors dépôt), il a faim 1 à 46 heures,
+  manque de compagnie 8 heures, n'a ni ennemi ni dette en retard. En revanche, un habitant qui l'apprécie
+  (affinité ≥ 25) est près de lui 944 à 1 350 heures éveillées, et quelqu'un de libre le soir 1 072 à 1 121 heures.
+- **Les cartes ne manquent pas, leur ton si** (`measure2.mts`, 2 ans au pilote) : 1,34 à 1,53 décision par
+  semaine, 9 à 13 % de semaines sans décision, au plus 3 ou 4 dans une semaine. Mais toutes naissent d'un ennui :
+  dette, malade, incendie, querelle, aumône. Personne ne vient te trouver juste parce qu'il t'apprécie.
+
+La réponse : deux petites affaires nées de l'amitié, dans le même cadre que les autres (§ v1.1 : une chance par
+jour, au plus 2 par semaine, une personne pas plus d'une fois en 14 jours, la sorte la moins récente d'abord). Elles
+ne s'ajoutent pas au plafond : elles prennent la place de cartes plus sombres. Les initiatives de la phase 6
+restent telles quelles, pour le joueur en peine.
+
+**Règles.**
+
+1. **Une invitation** (`invitation`). Un habitant de ta localité t'apprécie (affinité ≥ 25), n'est ni de ta famille
+   ni ton conjoint, et l'auberge a de la bière. Il vient à 18 h ; on répond jusqu'à 22 h.
+   - *Trinquer avec lui* : une heure à l'auberge. Ta chope au prix du comptoir ; il paie la sienne (il n'invite que s'il a de quoi payer sa chope).
+     Vous vous appréciez un peu plus (+4 d'affinité, +2 de confiance, de part et d'autre), et la compagnie te
+     fait du bien (+20).
+   - *Payer les deux chopes* : la même heure, deux chopes. Lui t'en sait plus gré (+7, +3).
+   - *Pas ce soir* : rien ne change ; il haussera les épaules.
+2. **Un tour de main** (`lecon`). Un habitant qui t'apprécie (affinité ≥ 25) te dépasse d'au moins 25 points dans une
+   compétence (la plus grande avance). Il vient à 17 h ; on répond jusqu'au lendemain soir.
+   - *Apprendre* : deux heures. La compétence progresse comme en quatre heures de travail (16 points d'expérience,
+     modulés par l'intelligence et les atouts, comme toute pratique).
+   - *Échanger vos savoirs* : trois heures, si tu le dépasses d'au moins 15 points dans une autre compétence. Chacun
+     apprend de l'autre, et vous vous appréciez un peu plus (+5, +3). Sinon, ce choix dit pourquoi il est fermé.
+   - *Décliner* : rien ne change.
+3. Les deux sortes reviennent au plus une fois en 10 jours (l'invitation) et en 14 jours (le tour de main).
+4. Rien n'est créé de rien : la bière vient du stock de l'auberge et se compte comme bue, les deniers passent
+   d'une bourse à l'autre, l'expérience passe par `gainXp`.
+5. Les textes tournent (deux à quatre par sorte), comme pour les autres cartes (story 017).
+
+**Réglages** (`MOMENTS.invite`, `MOMENTS.lesson`, `src/engine/moments.ts`) : affinité 25, compagnie +20, une heure ;
+écart 25, écart pour échanger 15, 16 points d'expérience, deux heures, trois heures pour l'échange ; délais de retour
+10 et 14 jours.
+
+**Critères d'acceptation** (story 023). Au pilote, 2 ans, graines 42, 7 et 11 :
+- chaque graine voit au moins 3 invitations et au moins 1 tour de main ;
+- les décisions par semaine restent entre 1,2 et 1,8, et la pire semaine ne dépasse pas 4 décisions ;
+- intégrité exacte (argent et objets), et moins de 40 ms par jour simulé (graine 7, mesure seule).
 
 ## Risques et questions ouvertes
 

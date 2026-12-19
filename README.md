@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 507 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 515 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2492,6 +2492,29 @@ d'où tu viens »). Les choix ont les mêmes effets qu'avant.
 Vérifié : 507 tests (4 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets exacts, mêmes 330 775 échanges ; graine 7 : 19,5 ms par jour simulé) ; dans le jeu construit, au téléphone et sur ordinateur,
 « Plus tard », Échap, la réouverture depuis Journal → Ton histoire, un choix payé, une carte d'affaire et son
 dénouement. Preuves : `production/qa/evidence/story-022-*.png`.
+
+## Les habitants viennent te trouver (story 023, cycle du 19 décembre)
+
+Jusqu'ici, toutes les cartes naissaient d'un ennui : une dette, un malade, un incendie, une querelle. Deux petites
+affaires naissent maintenant de l'amitié, dans le même cadre que les autres (une chance par jour, au plus 2 par
+semaine, une personne pas plus d'une fois en 14 jours). Elles prennent la place de cartes plus sombres, sans en
+ajouter. Règles et chiffres : fiche `design/gdd/quetes-en-cartes.md`, § v1.8.
+
+- **Une invitation** (18 h, jusqu'à 22 h) : un habitant de ta localité qui t'apprécie, ni de ta famille ni ton
+  conjoint, te propose une chope à l'auberge. « Trinquer » : une heure, chacun paie la sienne, +4 / +2 de part et
+  d'autre, compagnie +20 ; il reste à l'auberge avec toi pendant cette heure (« Trinque avec … »). « Payer les deux
+  chopes » : il t'en sait plus gré. « Pas ce soir » ne change rien.
+- **Un tour de main** (17 h, jusqu'au lendemain soir) : un habitant qui t'apprécie et te dépasse de 25 points dans
+  une compétence te montre ses gestes. « Apprendre » : 2 h, autant qu'en quatre heures de pratique. « Échanger vos
+  savoirs » : 3 h, chacun apprend de l'autre, si tu le dépasses de 15 points ailleurs ; sinon le choix dit pourquoi.
+- Rien n'est créé de rien : la bière sort du stock de l'auberge, les deniers changent de bourse, l'expérience passe
+  par `gainXp`.
+
+Mesuré au pilote, 2 ans, graines 42 / 7 / 11 : 3 à 4 invitations et 3 à 4 tours de main par graine ; 1,41 à 1,47
+décision par semaine (avant : 1,34 à 1,53), 4 au pire ; intégrité exacte ; 33,0 ms par jour simulé (graine 7).
+Vérifié : 515 tests (8 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets
+exacts, mêmes 330 775 échanges) ; dans le jeu construit, au téléphone et sur ordinateur, les trois choix de
+l'invitation et l'échange de savoirs. Preuves : `production/qa/evidence/story-023-*.png`.
 
 ## Playtests
 

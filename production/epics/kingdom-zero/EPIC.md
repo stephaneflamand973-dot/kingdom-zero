@@ -35,3 +35,4 @@
 | 020 | La fête raconte la saison | Logic | Complete | N/A (minimal — no ADRs) |
 | 021 | Le récit de la semaine sans redites | Logic | Complete | N/A (minimal — no ADRs) |
 | 022 | Les chapitres sur la carte des affaires | UI | Complete | N/A (minimal — no ADRs) |
+| 023 | Les habitants viennent te trouver | Logic | Complete | N/A (minimal — no ADRs) |

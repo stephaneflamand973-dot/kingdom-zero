@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────
 import { autoBattle, fighterOf } from './combat';
 import { gearBonus } from './gear';
-import { ITEMS, RECIPES } from './data';
+import { ITEMS, RECIPES, SKILL_NAMES } from './data';
 import { askPrice, fireEmployee, isHiring, hireBest, outputCap, P, reserveFor, sellersOf, trade, transferItem, transferMoney } from './economy';
 import { businessesForSale, maxWorkersFor } from './enterprise';
 import { chronicle, logEvent } from './events';
@@ -21,6 +21,7 @@ import { activeLoans, businessInTrouble, createLoan, debtOf, MAX_DEBT, ownedBusi
 import { accord, aLieu, deLieu, leLieu, LeLieu, ouLieu } from './grammaire';
 import { chooseEcho, consumeTraces, echoCard, echoSeeds, expireEcho, markChoice, NUMBERS, pruneTraces, que, remember } from './echos';
 import { eatFood, finish, guard } from './kernel';
+import { keepCompany } from './npc';
 import { canWork, dayWageOffer, moveTo, work } from './player';
 import { addWanted, wantedFor } from './justice';
 import { houseOf, isJailed, orgList } from './orgs';
@@ -30,7 +31,7 @@ import { gainXp } from './skills';
 import { applyBeliefEffect, localReputation, modifyRelation, REP_GOOD } from './social';
 import { MIN_PER_DAY, START_OFFSET_MIN, START_YEAR, toDate, WEEKDAYS } from './time';
 import type { DecisionCard } from './affaires';
-import type { ActionResult, Affair, Business, Character, GameState, Incident, IncidentKind, ItemId, Loan, MomentKind, MomentThreat, MomentTrace, Organization, WorldEvent } from './types';
+import type { ActionResult, Affair, Business, Character, GameState, Incident, IncidentKind, ItemId, Loan, MomentKind, MomentThreat, MomentTrace, Organization, SkillId, WorldEvent } from './types';
 import { addItem, businessesIn, charactersAt, clamp, de, fullName, hasTrait, newId, player, qty, residents, settlementIdOf } from './util';
 
 /** Réglages des petites affaires (story 016) : valeurs mesurées par simulation, voir la fiche § v1.1. */
@@ -42,7 +43,7 @@ export const MOMENTS = {
   /** Une même personne ne revient pas avant ce nombre de jours. */
   npcCooldownDays: 14,
   /** Une même sorte de carte ne revient pas avant ce nombre de jours. */
-  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10, froid: 10, incendie: 7, champs: 10, racket: 28, represailles: 7 } as Record<MomentKind, number>,
+  kindCooldownDays: { pret: 14, aumone: 6, creance: 0, querelle: 4, noces: 0, deuil: 0, requete: 3, des: 16, rixe: 7, cession: 21, salaire: 6, renvoi: 6, malade: 6, fete: 0, merci: 7, rancune: 10, froid: 10, incendie: 7, champs: 10, racket: 28, represailles: 7, invitation: 10, lecon: 14 } as Record<MomentKind, number>,
   /** Un fait (dispute, noces, décès) n'est plus d'actualité après ce nombre de jours. */
   freshDays: 2,
   /** Prêt demandé par un patron à court : bornes, et taux de 5 % par semaine sur 4 semaines (comme `lendMoney`). */
@@ -74,6 +75,18 @@ export const MOMENTS = {
    * s'achète `peace` deniers, et un chef vainqueur se sert dans la bourse du joueur, `robMax` au plus.
    */
   racket: { bounty: 40, minDays: 3, maxDays: 28, peace: 20, robMax: 20, minHealth: 40 },
+  /**
+   * Une invitation (story 023, § v1.8) : un habitant qui t'apprécie au moins `affinity` vient te proposer une chope ;
+   * l'heure passée ensemble (`minutes`) rend `social` de compagnie. Trinquer : +`cheers` d'affinité et +`trust` de
+   * confiance de part et d'autre ; payer les deux chopes : +`treat` pour lui.
+   */
+  invite: { affinity: 25, social: 20, minutes: 60, cheers: 4, treat: 7, trust: 2, treatTrust: 3 },
+  /**
+   * Un tour de main (story 023) : un habitant qui t'apprécie au moins `affinity` et te dépasse de `gap` points dans une
+   * compétence te la montre (`xp` points d'expérience en `minutes`) ; si tu le dépasses de `teachGap` ailleurs, vous
+   * pouvez échanger (`swapMinutes`, +`swapAffinity` / +`swapTrust` pour lui).
+   */
+  lesson: { affinity: 25, gap: 25, teachGap: 15, xp: 16, minutes: 120, swapMinutes: 180, swapAffinity: 5, swapTrust: 3 },
   /** Un voisin hostile au-delà de ce seuil ne vient pas demander d'aide (aumône, froid, incendie, champs). */
   helpAffinity: -10,
   /** Hostilité à partir de laquelle un habitant cherche querelle. */
@@ -81,9 +94,9 @@ export const MOMENTS = {
   /** Temps passé (minutes) selon le choix. */
   minutes: { short: 10, talk: 20, dice: 30, brawl: 20, feast: 120 },
   /** Heure à laquelle chaque sorte de carte se présente. */
-  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12, froid: 9, incendie: 8, champs: 7, racket: 10, represailles: 18 } as Record<MomentKind, number>,
+  hour: { pret: 8, aumone: 12, creance: 8, querelle: 10, noces: 11, deuil: 10, requete: 9, des: 19, rixe: 18, cession: 9, salaire: 13, renvoi: 9, malade: 16, fete: 18, merci: 17, rancune: 12, froid: 9, incendie: 8, champs: 7, racket: 10, represailles: 18, invitation: 18, lecon: 17 } as Record<MomentKind, number>,
   /** Délai de réponse : jusqu'à ce soir (0) ou ce nombre de jours de plus. */
-  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1, froid: 1, incendie: 1, champs: 1, racket: 1, represailles: 0 } as Record<MomentKind, number>,
+  extraDays: { pret: 1, aumone: 0, creance: 6, querelle: 0, noces: 0, deuil: 1, requete: 1, des: 0, rixe: 0, cession: 2, salaire: 1, renvoi: 1, malade: 1, fete: 0, merci: 2, rancune: 1, froid: 1, incendie: 1, champs: 1, racket: 1, represailles: 0, invitation: 0, lecon: 1 } as Record<MomentKind, number>,
 } as const;
 
 /** Le nom de chaque sorte, pour la carte et le Journal. */
@@ -94,6 +107,7 @@ export const MOMENT_NAMES: Record<MomentKind, string> = {
   merci: 'Un bienfait rendu', rancune: 'Une vieille rancune',
   froid: 'Un foyer sans feu', incendie: 'Un incendie', champs: 'Les travaux des champs',
   racket: 'Un voisin rançonné', represailles: 'Les représailles',
+  invitation: 'Une invitation', lecon: 'Un tour de main',
 };
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
@@ -383,7 +397,38 @@ export function momentCandidates(state: GameState, p: Character, sid: string, da
     if (!locals.includes(o) || kin(state, p, o) || aff(o, p) < 0 || gangOf(state, boss, ev.data?.gang)?.members.includes(p.id)) continue;
     out.push({ kind: 'racket', giver: o, target: boss, businessId: b.id, amount: demandOf(ev) });
   }
+  // 17. une invitation (story 023) : un habitant qui t'apprécie te propose une chope à l'auberge, et a de quoi payer la
+  // sienne ; ni ta famille, ni ton conjoint, ni l'aubergiste
+  const tavern = businessesIn(state, sid).find(b => b.kind === 'tavern' && qty(b.stock, 'ale') >= 2);
+  if (tavern) {
+    const price = alePrice(state, tavern);
+    for (const n of locals) {
+      if (aff(n, p) < MOMENTS.invite.affinity || !knowsWell(n, p) || kin(state, p, n) || n.id === p.spouseId || n.id === tavern.ownerId || n.money < price) continue;
+      out.push({ kind: 'invitation', giver: n, target: n, businessId: tavern.id });
+    }
+  }
+  // 18. un tour de main (story 023) : un habitant qui t'apprécie te dépasse nettement dans une compétence
+  for (const n of locals) {
+    if (aff(n, p) < MOMENTS.lesson.affinity || !knowsWell(n, p) || kin(state, p, n) || !lessonSkill(n, p)) continue;
+    out.push({ kind: 'lecon', giver: n, target: n });
+  }
   return out;
+}
+
+/** Le prix d'une chope au comptoir de cette auberge (au moins 1 d). */
+function alePrice(state: GameState, tavern: Business): number {
+  return Math.max(1, askPrice(state, tavern, 'ale'));
+}
+
+/** La compétence où `from` dépasse le plus `to`, si l'avance atteint `min` (story 023) ; `except` est écartée. */
+function lessonSkill(from: Character, to: Character, min: number = MOMENTS.lesson.gap, except?: SkillId): SkillId | undefined {
+  let best: SkillId | undefined, gap = min - 1;
+  for (const k of Object.keys(SKILL_NAMES) as SkillId[]) {
+    if (k === except) continue;
+    const d = (from.skills[k] ?? 0) - (to.skills[k] ?? 0);
+    if (d > gap) { best = k; gap = d; }
+  }
+  return best;
 }
 
 /**
@@ -914,6 +959,36 @@ export function momentCard(state: GameState, a: Affair): DecisionCard | undefine
         { id: 'rentrer', label: 'Rentrer tôt', detail: 'Demain, on travaille.' },
       ]);
     }
+    case 'invitation': {
+      const tavern = state.businesses[a.businessId ?? ''];
+      if (!tavern || qty(tavern.stock, 'ale') < 2) return undefined;
+      const price = alePrice(state, tavern);
+      const text = [
+        `${fullName(g)} te tape sur l’épaule : « La journée est finie. Une chope ${aLieu(tavern.name)}, toi et moi ? »`,
+        `« Je t’ai gardé une place près du feu. » ${fullName(g)} t’attend devant ${leLieu(tavern.name)}, l’air content de te voir.`,
+        `${fullName(g)} passe la tête par la porte : « On ne te voit plus ! Viens boire un coup ${aLieu(tavern.name)}, ce soir. »`,
+        `« Ça fait trop longtemps qu’on n’a pas parlé, toi et moi. » ${fullName(g)} te propose une chope ${aLieu(tavern.name)}.`,
+      ][v % 4];
+      return card(`${g.firstName} t’invite à boire`, text, [
+        { id: 'trinquer', label: `Trinquer avec ${g.firstName}`, detail: `Une heure ${aLieu(tavern.name)} ; ta chope : ${price} d, ${il(g)} paie la sienne.`, disabled: p.money < price ? `Il te faut ${price} d.` : undefined },
+        { id: 'payer', label: `Payer les deux chopes (${2 * price} d)`, detail: `${g.firstName} s’en souviendra.`, disabled: p.money < 2 * price ? `Il te faut ${2 * price} d.` : undefined },
+        { id: 'decliner', label: 'Pas ce soir', detail: `${Il(g)} haussera les épaules.` },
+      ]);
+    }
+    case 'lecon': {
+      const k = lessonSkill(g, p);
+      if (!k) return undefined;
+      const name = SKILL_NAMES[k], back = lessonSkill(p, g, MOMENTS.lesson.teachGap, k);
+      const text = v % 2 === 0
+        ? `${fullName(g)} te regarde faire et sourit : « Pas comme ça. Viens ce soir, je vais te montrer. » En ${name.toLowerCase()}, ${il(g)} en sait bien plus long que toi.`
+        : `« Tu veux apprendre ? Je n’ai pas toujours su, moi non plus. » ${fullName(g)}, qui n’a pas son pareil en ${name.toLowerCase()}, te propose de te montrer ses gestes.`;
+      return card(`${g.firstName} te montre un tour de main`, text, [
+        { id: 'apprendre', label: `Apprendre (${MOMENTS.lesson.minutes / 60} h)`, detail: `${name} : autant qu’en quatre heures de pratique.` },
+        { id: 'echanger', label: `Échanger vos savoirs (${MOMENTS.lesson.swapMinutes / 60} h)`, detail: back ? `Tu lui montres ce que tu sais en ${SKILL_NAMES[back].toLowerCase()} : chacun y gagne.` : undefined,
+          disabled: back ? undefined : 'Tu n’as rien à lui apprendre en retour.' },
+        { id: 'decliner', label: 'Décliner', detail: 'Une autre fois.' },
+      ]);
+    }
     case 'froid': {
       // il a trouvé du bois entre-temps : plus rien à décider
       if (qty(g.inventory, 'wood') > 0) return undefined;
@@ -1382,6 +1457,43 @@ function settleMoment(state: GameState, a: Affair, optionId: string): ActionResu
       const partner = partnerAt(state, p, a.settlementId, [g.id]);
       if (partner) { modifyRelation(state, partner.id, p.id, 6, 2); modifyRelation(state, p.id, partner.id, 6, 2); }
       return done(`Tu danses et tu chantes ${ofYear(FEAST.dance[season], year)} jusqu’à la nuit${partner ? `, et ${fullName(partner)} danse surtout avec toi` : ''}.`, MOMENTS.minutes.feast);
+    }
+    case 'invitation': {
+      if (optionId === 'decliner') return done(`Tu remercies ${g.firstName} : pas ce soir. ${Il(g)} hausse les épaules et s’en va boire sans toi.`, 0, false);
+      const tavern = state.businesses[a.businessId ?? ''];
+      if (!tavern || qty(tavern.stock, 'ale') < 2) return no('L’auberge n’a plus de bière.');
+      const price = alePrice(state, tavern), treat = optionId === 'payer';
+      if (p.money < (treat ? 2 : 1) * price) return no(`Il te faut ${(treat ? 2 : 1) * price} d.`);
+      if (p.locationId !== tavern.locationId) { const r = moveTo(state, tavern.locationId); if (!r.ok) return r; }
+      // deux chopes bues, payées au comptoir (comme une tournée, story 020) : rien n'est créé de rien
+      transferMoney(state, P.c(p.id), P.b(tavern.id), treat ? 2 * price : price);
+      if (!treat) transferMoney(state, P.c(g.id), P.b(tavern.id), price);
+      addItem(tavern.stock, 'ale', -2);
+      addItem(state.ledger.consumed, 'ale', 2);
+      const I = MOMENTS.invite;
+      // il passe l'heure à l'auberge avec toi (playtest du 19/12, C1 : on trinquait avec un ami resté ailleurs)
+      keepCompany(state, g, tavern.locationId, `Trinque avec ${p.firstName} ${aLieu(tavern.name)}`, I.minutes, tavern.id);
+      p.needs.social = clamp(p.needs.social + I.social, 0, 100);
+      modifyRelation(state, g.id, p.id, treat ? I.treat : I.cheers, treat ? I.treatTrust : I.trust);
+      modifyRelation(state, p.id, g.id, I.cheers, I.trust);
+      return done(treat
+        ? `Tu paies les deux chopes. ${g.firstName} lève la sienne : « À toi, ${p.firstName} ! La prochaine est pour moi. »`
+        : `Vous trinquez ${aLieu(tavern.name)}. ${g.firstName} te raconte sa semaine, tu lui racontes la tienne ; l’heure passe vite.`, I.minutes);
+    }
+    case 'lecon': {
+      if (optionId === 'decliner') return done(`Tu remercies ${g.firstName} : une autre fois.`, 0, false);
+      const k = lessonSkill(g, p);
+      if (!k) return no('Ce choix n’existe pas.');
+      const L = MOMENTS.lesson, name = SKILL_NAMES[k].toLowerCase();
+      gainXp(state, p, k, L.xp);
+      if (optionId === 'echanger') {
+        const back = lessonSkill(p, g, L.teachGap, k);
+        if (!back) return no('Tu n’as rien à lui apprendre en retour.');
+        gainXp(state, g, back, L.xp);
+        modifyRelation(state, g.id, p.id, L.swapAffinity, L.swapTrust);
+        return done(`Tu apprends ${de(g.firstName)} en ${name}, et ${il(g)} apprend de toi en ${SKILL_NAMES[back].toLowerCase()} : trois heures passent sans qu’on les voie.`, L.swapMinutes);
+      }
+      return done(`${g.firstName} te montre ses gestes deux heures durant et reprend tes erreurs sans se moquer. Tu y vois plus clair en ${name}.`, L.minutes);
     }
     case 'froid': {
       const { wood, coins } = MOMENTS.cold;
