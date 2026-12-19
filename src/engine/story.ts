@@ -33,7 +33,8 @@ const MARKET_KEEP = 60, HOUSE_KEEP = 50;
 
 export const STORY_CHAPTERS = 4;
 
-export interface StoryOption { id: string; label: string; disabled?: string }
+/** Un choix de chapitre ; `detail` : ce qu'il coûte ou rapporte, sur la seconde ligne de la carte (story 022). */
+export interface StoryOption { id: string; label: string; detail?: string; disabled?: string }
 export interface StoryChapter { chapter: number; title: string; text: string; options: StoryOption[] }
 
 const day = (state: GameState) => Math.floor(state.time / 1440);
@@ -109,6 +110,8 @@ export function openChapter(state: GameState): StoryChapter | undefined {
   const seat = state.settlements[h.seatId]?.name ?? 'une ville lointaine';
   const lord = h.leaderId ? state.characters[h.leaderId] : undefined;
   const sid = settlementIdOf(state, p.locationId);
+  // story 022 : la seconde ligne des choix nomme le chef de la maison
+  const lordName = lord ? fullName(lord) : `Le chef de la ${h.name}`;
   switch (s.open) {
     case 0: {
       const elder = s.elderId ? state.characters[s.elderId] : undefined;
@@ -119,9 +122,9 @@ export function openChapter(state: GameState): StoryChapter | undefined {
         chapter: 0, title: 'Le médaillon',
         text: `Tu as toujours porté ce médaillon de cuivre, sans savoir d'où il vient. Ce jour-là, ${who} le voit briller à ton cou et pâlit : « Ce sceau… c'est celui de la ${h.name}, de ${seat}. Où l'as-tu trouvé ? »`,
         options: [
-          { id: 'ask', label: `Lui demander ce qu'${elder?.sex === 'M' ? 'il' : 'elle'} sait` },
-          { id: 'hide', label: 'Le cacher et ne rien dire' },
-          { id: 'sell', label: `Le vendre au marchand (${STORY_MEDALLION_PRICE} d)`, disabled: canSell ? undefined : 'Le marché n’a pas de quoi l’acheter.' },
+          { id: 'ask', label: `Lui demander ce qu'${elder?.sex === 'M' ? 'il' : 'elle'} sait`, detail: `${elder ? elder.firstName : 'Elle'} t’en saura gré ; tu sauras peut-être d’où tu viens.` },
+          { id: 'hide', label: 'Le cacher et ne rien dire', detail: 'Rien ne change pour l’instant : le secret reste le tien.' },
+          { id: 'sell', label: `Le vendre au marchand (${STORY_MEDALLION_PRICE} d)`, detail: `${STORY_MEDALLION_PRICE} d tout de suite ; le médaillon ne sera plus à toi.`, disabled: canSell ? undefined : 'Le marché n’a pas de quoi l’acheter.' },
         ],
       };
     }
@@ -133,9 +136,9 @@ export function openChapter(state: GameState): StoryChapter | undefined {
         chapter: 1, title: "L'homme qui pose des questions",
         text: `${who} va de porte en porte. Il cherche ${sold ? 'qui a vendu un médaillon frappé du sceau de sa maison' : 'un enfant déposé à un hospice il y a une vingtaine d’hivers, avec un médaillon au cou'}. On t'a montré du doigt.`,
         options: [
-          { id: 'meet', label: 'Aller à sa rencontre' },
-          { id: 'avoid', label: 'Le laisser chercher' },
-          { id: 'spy', label: `Payer un gamin pour le suivre (${STORY_SPY_FEE} d)`, disabled: p.money >= STORY_SPY_FEE ? undefined : `Il te faut ${STORY_SPY_FEE} d.` },
+          { id: 'meet', label: 'Aller à sa rencontre', detail: 'Il saura qui tu es, et s’en souviendra.' },
+          { id: 'avoid', label: 'Le laisser chercher', detail: 'Rien à payer ; il repartira sans réponse.' },
+          { id: 'spy', label: `Payer un gamin pour le suivre (${STORY_SPY_FEE} d)`, detail: `${STORY_SPY_FEE} d ; tu sauras peut-être ce qu’il cherche, sans te montrer.`, disabled: p.money >= STORY_SPY_FEE ? undefined : `Il te faut ${STORY_SPY_FEE} d.` },
         ],
       };
     }
@@ -145,9 +148,9 @@ export function openChapter(state: GameState): StoryChapter | undefined {
         chapter: 2, title: "La lettre de l'hospice",
         text: `${burnedHint}une lettre arrive de l'hospice de ${seat}. La sœur hospitalière écrit : « Ta mère servait la ${h.name}. Ton père en portait les armes et il est tombé à la guerre avant ta naissance. Elle t'a confié à nous avec ce médaillon, et n'est jamais revenue. »`,
         options: [
-          { id: 'answer', label: 'Répondre et demander à être reçu' + e(p) },
-          { id: 'burn', label: 'Brûler la lettre' },
-          { id: 'gift', label: `Envoyer quelques deniers à l'hospice (${STORY_HOSPICE_GIFT} d)`, disabled: p.money >= STORY_HOSPICE_GIFT ? undefined : `Il te faut ${STORY_HOSPICE_GIFT} d.` },
+          { id: 'answer', label: 'Répondre et demander à être reçu' + e(p), detail: `${lordName} apprendra ton nom, et t’en saura gré.` },
+          { id: 'burn', label: 'Brûler la lettre', detail: 'Tu ne dois rien à personne ; la maison n’en saura pas plus.' },
+          { id: 'gift', label: `Envoyer quelques deniers à l'hospice (${STORY_HOSPICE_GIFT} d)`, detail: `${STORY_HOSPICE_GIFT} d ; à ${seat}, on parlera de toi avec reconnaissance.`, disabled: p.money >= STORY_HOSPICE_GIFT ? undefined : `Il te faut ${STORY_HOSPICE_GIFT} d.` },
         ],
       };
     }
@@ -159,9 +162,9 @@ export function openChapter(state: GameState): StoryChapter | undefined {
         chapter: 3, title: 'Le sang de Nulle-Part',
         text: `${who}, ${invited}, te fait porter un message : « Ton père était des nôtres. La ${h.name} peut te reconnaître comme de son sang, si tu le veux. » On attend ta réponse.`,
         options: [
-          { id: 'claim', label: 'Être reconnu' + e(p) + ' par la maison' },
-          { id: 'keep', label: 'Garder ton nom : de Nulle-Part' },
-          { id: 'inherit', label: `Réclamer ta part d'héritage (${Math.max(0, share)} d)`, disabled: share >= 10 ? undefined : 'Le trésor de la maison est vide.' },
+          { id: 'claim', label: 'Être reconnu' + e(p) + ' par la maison', detail: `${lordName} devient ton allié${lord?.sex === 'F' ? 'e' : ''} ; chez toi, on te regardera autrement.` },
+          { id: 'keep', label: 'Garder ton nom : de Nulle-Part', detail: 'Chez toi, on admirera que tu ne doives rien à personne.' },
+          { id: 'inherit', label: `Réclamer ta part d'héritage (${Math.max(0, share)} d)`, detail: `${Math.max(0, share)} d tout de suite ; ${lordName} ne te le pardonnera pas de sitôt.`, disabled: share >= 10 ? undefined : 'Le trésor de la maison est vide.' },
         ],
       };
     }

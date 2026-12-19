@@ -95,3 +95,8 @@ export function accord(name: string): '' | 'e' | 's' | 'es' {
   const g = formeDuNom(name).genre;
   return g === 'f' ? 'e' : g === 'mp' ? 's' : g === 'fp' ? 'es' : '';
 }
+
+/** Espaces insécables de la typographie française : « » ? ! : ; ne finissent jamais seuls sur une ligne (story 022). */
+export function insecables(t: string): string {
+  return t.replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1');
+}

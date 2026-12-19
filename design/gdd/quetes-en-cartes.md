@@ -24,6 +24,8 @@
 > **v1.7 (19/12/2026)** : règle 8 complétée : la veille de l'échéance d'une affaire acceptée, « Vivre une semaine »
 > s'arrête une fois et dit où trouver le débiteur (playtest du 18/12/2026, C4 : l'affaire échouait sans que le
 > joueur ait eu la main). **Approuvé par Stéphane** le 19/12/2026 (« Oui aux deux questions »), comme la story 022.
+> Le même jour, § v1.7 : la story 022 met les chapitres de l'histoire sur la carte des affaires, chaque choix avec
+> son prix visible ; les initiatives des habitants restent hors carte (toujours 0 au pilote en 2 ans).
 > Base existante : requêtes de la phase 7 (`src/engine/quests.ts`, 5 types en une étape), initiatives des PNJ
 > de la phase 6 (`src/engine/approaches.ts`, résolues sans choix du joueur), chapitres de l'histoire
 > (`src/engine/story.ts`, `src/ui/StoryModal.tsx`, déjà une carte à choix).
@@ -237,7 +239,7 @@ Ces valeurs iront dans les données de configuration, pas en dur dans le code (`
 | 019 | Le racket : un voisin rançonné, puis les représailles du chef (v1.4 ; la pénurie disputée et la brouille attendent une source suffisante) | Logic |
 | 020 | La fête raconte la saison : ses mots changent avec la saison et l'année, elle dit le fait marquant de la saison écoulée, un voisin aidé trinque au joueur (v1.5 ; effets inchangés) | Logic |
 | 021 | Le récit de la semaine sans redites : le patron ne redit pas chaque lundi qu'il est satisfait, la prime rejoint la ligne du travail, les tournois tiennent en une phrase (v1.6 ; simulation inchangée) | Logic |
-| 022 | Les chapitres et les initiatives des PNJ passent sur la même carte | UI |
+| 022 | Les chapitres de l'histoire passent sur la carte des affaires, chaque choix avec son prix visible (v1.7 ; les initiatives des habitants restent hors carte, 0 au pilote) | UI |
 | — | Le fils perdu : en attente d'une source assez fréquente (§ v1.2) | Logic |
 
 Après 015, on fait un playtest et une mesure. On décide alors de continuer, ou de corriger d'abord. La mesure a
@@ -901,6 +903,48 @@ n'ont aucun fait marquant : la routine les remplissait. Une semaine calme se lit
 - Fête de l'Hiver : « Deux tournois sont annoncés pour dans neuf jours, au matin : à Valcendre (43 d au vainqueur)
   et à Hautepierre (32 d) ; inscription : 10 d. ».
 - Après un rechargement, la réputation « Travailleuse » est toujours là. Aucune erreur dans la console.
+
+## v1.7 — Les chapitres sur la carte des affaires (19/12/2026)
+
+**Pourquoi.** Stéphane a accepté le 19/12/2026 de créer la story 022 prévue au découpage. Deux sortes de cartes
+coexistent dans le jeu. La carte des affaires arrive par le bas sur téléphone, et chaque choix y dit son prix sur
+une seconde ligne (règle 3). La fenêtre des chapitres (story 008) est centrée : on y lit trois boutons nus, comme
+« Le cacher et ne rien dire », sans savoir ce qu'il en coûte. Le chapitre est pourtant la décision la plus lourde
+de la partie : il oriente l'histoire de « de Nulle-Part », et le dernier peut fâcher le chef d'une maison.
+
+**Règles.**
+
+1. Un chapitre s'ouvre sur **la même carte** qu'une affaire, avec le même composant : par le bas sur téléphone,
+   centrée sur ordinateur. Sa ligne du haut reste « Ton histoire · chapitre N sur 4 ».
+2. Chaque choix des quatre chapitres a **sa seconde ligne** : ce qu'il coûte ou rapporte (deniers, une personne
+   qui s'en souviendra, ce que pensera la localité). Ce qui reste caché se dit comme incertain (« il se peut
+   que… »). Un choix impossible dit pourquoi à la place.
+3. « Plus tard » et Échap mettent le chapitre de côté comme avant, et Journal → Ton histoire le rouvre.
+4. **Rien d'autre ne change** : les choix ont les mêmes effets, et la simulation suit le même cours.
+5. **Les initiatives des habitants** (phase 6, `src/engine/approaches.ts`) restent hors carte. Elles se règlent
+   sans choix du joueur, et elles n'arrivent toujours pas au pilote : 0 en 2 ans sur les graines 42, 7 et 11,
+   mesuré à nouveau le 19/12/2026 (`appr.ts`, hors dépôt ; le même compteur voit bien les 104 louanges du patron).
+   En faire des cartes demanderait d'abord une source assez fréquente, comme pour « Le fils perdu ».
+
+**Les secondes lignes**, valeurs des constantes de `src/engine/story.ts` :
+
+| chapitre | choix | seconde ligne |
+|---|---|---|
+| Le médaillon | Lui demander ce qu'elle sait | Elle t'en saura gré ; tu sauras peut-être d'où tu viens. |
+| | Le cacher et ne rien dire | Rien ne change pour l'instant : le secret reste le tien. |
+| | Le vendre au marchand (30 d) | 30 d tout de suite ; le médaillon ne sera plus à toi. |
+| L'homme qui pose des questions | Aller à sa rencontre | Il saura qui tu es, et s'en souviendra. |
+| | Le laisser chercher | Rien à payer ; il repartira sans réponse. |
+| | Payer un gamin pour le suivre (5 d) | 5 d ; tu sauras peut-être ce qu'il cherche, sans te montrer. |
+| La lettre de l'hospice | Répondre et demander à être reçu | Le chef de la maison apprendra ton nom, et t'en saura gré. |
+| | Brûler la lettre | Tu ne dois rien à personne ; la maison n'en saura pas plus. |
+| | Envoyer quelques deniers à l'hospice (10 d) | 10 d ; on parlera de toi avec reconnaissance dans la ville de la maison. |
+| Le sang de Nulle-Part | Être reconnu par la maison | Le chef de la maison devient un allié ; chez toi, on te regardera autrement. |
+| | Garder ton nom : de Nulle-Part | Chez toi, on admirera que tu ne doives rien à personne. |
+| | Réclamer ta part d'héritage (N d) | N d tout de suite ; le chef de la maison ne te le pardonnera pas de sitôt. |
+
+**Critère de taille.** Comme une affaire (règle 3), la carte tient sur un écran de téléphone de 390 × 844 sans
+défiler, pour le plus long des quatre chapitres.
 
 ## Risques et questions ouvertes
 

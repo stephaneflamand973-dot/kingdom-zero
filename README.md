@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 503 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 507 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2473,6 +2473,25 @@ jeudi 11 à 6 h 32, arrêt le mercredi 17 à 6 h 32, puis, en relançant, « Ce 
 trouver Gilles à temps… ». 503 tests (3 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité,
 argent et objets exacts, mêmes 330 775 échanges ; graine 7 : 19,4 ms par jour simulé). Preuves :
 `production/qa/evidence/cycle-2026-12-19-c4-*.png`.
+
+## Les chapitres sur la carte des affaires (story 022, cycle du 19 décembre)
+
+Un chapitre de l'histoire de « de Nulle-Part » s'ouvre maintenant sur la même carte qu'une affaire : par le bas sur
+téléphone, centrée sur ordinateur, « Ton histoire · chapitre N sur 4 » en haut. Chaque choix dit son prix sur une
+seconde ligne, comme l'exige la règle 3 de la fiche (§ v1.7) : « 30 d tout de suite ; le médaillon ne sera plus à
+toi. », « Héloïse de Clairval devient ton alliée ; chez toi, on te regardera autrement. », « 80 d tout de suite ;
+Héloïse de Clairval ne te le pardonnera pas de sitôt. ». Ce qui reste caché se dit incertain (« tu sauras peut-être
+d'où tu viens »). Les choix ont les mêmes effets qu'avant.
+
+- Un seul composant, `DecisionSheet` (`src/ui/AffairCard.tsx`), sert les affaires et les chapitres.
+- La carte colle les signes doubles au mot par une espace insécable (`insecables`, `src/engine/grammaire.ts`) : le
+  « » » de fin ne tombe plus seul sur sa ligne (capture « avant-guillemet-seul »).
+- Les initiatives des habitants restent hors carte : elles se règlent sans choix du joueur, et n'arrivent toujours
+  pas au pilote (0 en 2 ans sur trois graines, mesuré le 19/12/2026).
+
+Vérifié : 507 tests (4 nouveaux, vus en échec d'abord) ; 16 ans simulés (graine 42 : intégrité, argent et objets exacts, mêmes 330 775 échanges ; graine 7 : 19,5 ms par jour simulé) ; dans le jeu construit, au téléphone et sur ordinateur,
+« Plus tard », Échap, la réouverture depuis Journal → Ton histoire, un choix payé, une carte d'affaire et son
+dénouement. Preuves : `production/qa/evidence/story-022-*.png`.
 
 ## Playtests
 

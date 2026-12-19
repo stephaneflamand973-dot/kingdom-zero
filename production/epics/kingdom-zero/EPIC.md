@@ -28,3 +28,10 @@
 | 013 | Le moteur des affaires, et La dette | Logic | Complete | N/A (minimal — no ADRs) |
 | 014 | La carte de décision, et Journal → Affaires | UI | Complete | N/A (minimal — no ADRs) |
 | 015 | Les affaires, le pilote automatique et la lignée | Integration | Complete | N/A (minimal — no ADRs) |
+| 016 | Les petites affaires | Logic | Complete | N/A (minimal — no ADRs) |
+| 017 | Les échos | Logic | Complete | N/A (minimal — no ADRs) |
+| 018 | Les aléas du monde en cartes | Logic | Complete | N/A (minimal — no ADRs) |
+| 019 | Le racket | Logic | Complete | N/A (minimal — no ADRs) |
+| 020 | La fête raconte la saison | Logic | Complete | N/A (minimal — no ADRs) |
+| 021 | Le récit de la semaine sans redites | Logic | Complete | N/A (minimal — no ADRs) |
+| 022 | Les chapitres sur la carte des affaires | UI | Complete | N/A (minimal — no ADRs) |

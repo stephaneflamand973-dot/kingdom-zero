@@ -623,6 +623,8 @@ details[open] > summary.sub::before { content: '▾'; }
 .affair-label { font-weight: 600; }
 .affair-detail { font-size: .85rem; opacity: .8; font-weight: normal; }
 .affair-choice:disabled .affair-detail { opacity: 1; font-style: italic; }
+/* story 022 : un chapitre garde le récit en italique, sur la carte des affaires */
+.modal.story.affair.chapter .affair-text { font-style: italic; }
 @media (max-width: 760px) {
   .modal-back.sheet { align-items: flex-end; padding: 16px 0 0; }
   .modal-back.sheet .modal.affair { width: 100%; max-width: none; border-bottom-left-radius: 0; border-bottom-right-radius: 0; max-height: 88vh; overflow-y: auto; }
