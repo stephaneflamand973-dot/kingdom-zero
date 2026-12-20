@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   gangContact, joinGang, soldierRecruits, raiseSoldier, houseOfPlayer, recruitsHere, recruitRefusal, hireManAtArms, dismissManAtArms, retinue, retinueCap, RETINUE_BOUNTY, RETINUE_PAY, muster, activeWar,
   acceptQuest, completeQuest, declineQuest, offerFrom, questActionsWith,
@@ -6,7 +6,9 @@ import {
   activeLoans, ambitionLabel, askLoan, businessInTrouble, canTalk, employerOf, fullName, getRelation, greeting, lendMoney, loanTerms,
   moodOf, ownedBusinesses, professionName, qty, relationLabel, talk, TRAIT_NAMES, TRAIT_NAMES_F, type TalkKind,
 } from '../engine';
+import { freeTalk, paroleInput, paroleRefusal, PAROLE, type ParoleTurn } from '../engine';
 import { Crest } from './icons';
+import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
 import type { Game } from './useGame';
 
@@ -83,6 +85,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
                 );
               })}
             </div>
+            <FreeTalk game={game} npcId={npcId} run={run} />
             <QuestBox game={game} npcId={npcId} run={run} />
             {(gangContact(state, npcId) || recruitsHere(state).some(c => c.id === npcId) || n.captainId === p.id || soldierRecruits(state).some(c => c.id === npcId) || noRecruit) && (<>
               <h3 className="dialog-sub">Entre nous</h3>
@@ -180,6 +183,74 @@ function QuestBox({ game, npcId, run }: { game: Game; npcId: string; run: (fn: P
           ))}
         </div>
       </>)}
+    </div>
+  );
+}
+
+/**
+ * Parler librement (story 026) : le joueur écrit, Claude répond à la place de l'habitant à partir de la fiche que
+ * le moteur prépare. Chaque réplique réussie applique l'effet fixe de `freeTalk` ; la réponse ne change rien d'autre.
+ * Absent hors de claude.ai, ou quand le joueur a refusé l'accès à Claude.
+ */
+function FreeTalk({ game, npcId, run }: { game: Game; npcId: string; run: (fn: Parameters<Game['act']>[0]) => void }) {
+  const sample = useSample();
+  const { state } = game;
+  const n = state.characters[npcId];
+  const p = state.characters[state.playerId];
+  const [turns, setTurns] = useState<ParoleTurn[]>([]);
+  const [draft, setDraft] = useState('');
+  const [live, setLive] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const ctl = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => () => ctl.current?.abort(), []);
+  useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }); }, [turns, live]);
+  if (!sample || state.gameOver) return null;
+  const busy = live !== null;
+  const send = async (): Promise<void> => {
+    const line = draft.trim().slice(0, PAROLE.maxLine);
+    if (!line || busy) return;
+    const why = paroleRefusal(state, npcId);
+    if (why) { setNote(why); return; }
+    const history = turns.map(t => (t.role === 'user' ? { role: t.role, content: `${p.firstName} : ${t.content}` } : t));
+    const input = paroleInput(state, npcId, history, line);
+    setTurns(ts => [...ts, { role: 'user', content: line }]);
+    setDraft(''); setNote(''); setLive('');
+    const c = new AbortController();
+    ctl.current = c;
+    try {
+      const { text } = await sample(input, { signal: c.signal, cache: false, modelTier: 'default', onText: u => setLive(u.text) });
+      setTurns(ts => [...ts, { role: 'assistant', content: text.trim() }]);
+      run(s => freeTalk(s, npcId));
+    } catch (err) {
+      const e = err as SampleError;
+      if (retireSampleIf(e)) return;
+      if (e.text && e.code !== 'refused') setTurns(ts => [...ts, { role: 'assistant', content: `${e.text!.trim()} …` }]);
+      setNote(sampleErrorText(e, n.firstName));
+    } finally {
+      if (ctl.current === c) { ctl.current = null; setLive(null); }
+    }
+  };
+  return (
+    <div className="free-talk">
+      <h3 className="dialog-sub">Parler librement</h3>
+      {turns.length === 0 && !busy && <p className="muted small">Écris ce que tu veux dire à {n.firstName} : Claude lui prête sa voix, d’après ce que {n.sex === 'F' ? 'elle' : 'il'} sait et pense de toi. Ses paroles ne changent rien au jeu ; chaque réplique prend {PAROLE.minutes} minutes. Claude utilise ton compte et te demande ton accord la première fois.</p>}
+      {(turns.length > 0 || busy) && (
+        <div className="talk-log" aria-live="polite">
+          {turns.map((t, i) => (
+            <p key={i} className={`talk-line ${t.role === 'user' ? 'me' : 'them'}`}><b>{t.role === 'user' ? 'Toi' : n.firstName}</b>{t.content}</p>
+          ))}
+          {busy && <p className="talk-line them pending"><b>{n.firstName}</b>{live || `${n.firstName} réfléchit…`}</p>}
+          <div ref={end} />
+        </div>
+      )}
+      {note && <p className="warn small" role="status">{note}</p>}
+      <form className="talk-form" onSubmit={e => { e.preventDefault(); void send(); }}>
+        <input type="text" value={draft} maxLength={PAROLE.maxLine} onChange={e => setDraft(e.target.value)} placeholder={`Dire quelque chose à ${n.firstName}…`} aria-label={`Ce que tu dis à ${n.firstName}`} disabled={busy} />
+        {busy
+          ? <button type="button" className="btn ghost" onClick={() => ctl.current?.abort()}>Arrêter</button>
+          : <button type="submit" className="btn" disabled={!draft.trim()}>Dire</button>}
+      </form>
     </div>
   );
 }

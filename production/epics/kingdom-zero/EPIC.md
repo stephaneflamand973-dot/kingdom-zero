@@ -38,3 +38,4 @@
 | 023 | Les habitants viennent te trouver | Logic | Complete | N/A (minimal — no ADRs) |
 | 024 | On vient te trouver à l'atelier | Logic | Complete | N/A (minimal — no ADRs) |
 | 025 | La barre du bas sur téléphone | UI | Complete | N/A (minimal — no ADRs) |
+| 026 | Parler librement aux habitants | Logic | Complete | N/A (minimal — no ADRs) |

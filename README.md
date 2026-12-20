@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 526 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 537 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2546,6 +2546,23 @@ carte. Une barre fixe en bas de l'écran montre maintenant une vue à la fois :
 
 La vue ouverte survit au rechargement, et les notifications se posent au-dessus de la barre. Sur ordinateur, rien ne
 change. Preuves : `production/qa/evidence/story-025-*.png`.
+
+## Parler librement aux habitants (story 026, 20 décembre)
+
+Dans la fenêtre d'un habitant, la zone « Parler librement » te laisse écrire ce que tu veux. Claude répond à sa
+place, dans la page ouverte sur claude.ai, avec ton compte Claude (il te demande ton accord la première fois). Il
+lit une fiche tirée du jeu : le métier, le caractère, l'humeur et la famille de l'habitant, ce qu'il pense de toi et
+ce qu'il sait (rien de ce qu'il ignore). Il ne peut rien promettre qui change le jeu.
+- Chaque réplique prend 10 minutes ; tu te sens un peu moins seul ; l'habitant gagne +1 d'affinité si vous ne vous
+  étiez pas parlé depuis six heures. Rien d'autre : la réponse de Claude ne change jamais la partie.
+- « Arrêter » coupe une réponse ; une réplique coupée ou échouée ne coûte rien. Fermer la fenêtre efface la
+  conversation.
+- Hors de claude.ai, ou si tu refuses l'accès à Claude, la zone n'apparaît pas.
+
+Fiche : `design/gdd/parler-librement.md`. Vérifié : 537 tests (11 nouveaux, chacun vu en échec) ; 16 ans simulés
+identiques (graine 42) ; dans le jeu construit, sur ordinateur et au téléphone, avec une fausse réponse de Claude
+injectée par le navigateur de test. Une vraie réponse ne se voit que dans la page publiée. Preuves :
+`production/qa/evidence/story-026-*.png`.
 
 ## Playtests
 

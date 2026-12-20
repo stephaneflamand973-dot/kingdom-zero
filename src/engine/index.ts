@@ -45,3 +45,4 @@ export * from './affaires';
 export * from './moments';
 export * from './echos';
 export * from './grammaire';
+export * from './parole';
