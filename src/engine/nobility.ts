@@ -20,6 +20,7 @@ import { toDate } from './time';
 import type { Character, GameState, Organization, Settlement, War } from './types';
 import { aliveCharacters, businessesIn, fullName, hasTrait, hasWork, manorOf, newId, residents, roadPath, settlementIdOf } from './util';
 import { accord, aLieu, deLieu, leLieu, LeLieu } from './grammaire';
+import { settleWarLoan, warLoanWeek } from './pretguerre';
 
 export function landsOf(state: GameState, house: Organization): Settlement[] {
   return state.settlementOrder.map(id => state.settlements[id]).filter(s => s.lordHouseId === house.id);
@@ -164,6 +165,7 @@ export function weeklyGovernance(state: GameState): void {
     }
   }
   warWeek(state);
+  warLoanWeek(state);
   guildWeek(state);
 }
 
@@ -307,6 +309,7 @@ function warWeek(state: GameState): void {
     for (const c of residents(state, target.id)) if (lord) modifyRelation(state, c.id, lord.id, -10, -15);
     logEvent(state, { type: 'conquest', locationId: target.squareId, importance: 3,
       text: `${target.name} passe sous la domination ${deLieu(att.name)}. Le tribut ira désormais ${lord ? `à ${fullName(lord)}` : aLieu(att.name)}.`, witnesses: aliveCharacters(state).map(c => c.id) });
+    settleWarLoan(state, war, att.id);
   } else if (war.victories.defender >= 2 || war.battles >= 6 || att.treasury < 20) {
     war.status = 'ended';
     war.endDay = toDate(state.time).day;
@@ -316,6 +319,7 @@ function warWeek(state: GameState): void {
     setRelation(att, def, -30);
     logEvent(state, { type: 'peace', locationId: target.squareId, importance: 3,
       text: `Paix entre ${leLieu(att.name)} et ${leLieu(def.name)} : ${target.name} reste ${aLieu(def.name)}${indemnity ? `, ${leLieu(att.name)} paie ${indemnity} d d'indemnité` : ''}.`, witnesses: aliveCharacters(state).map(c => c.id) });
+    settleWarLoan(state, war, def.id);
   }
 }
 

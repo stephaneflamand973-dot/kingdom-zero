@@ -10,6 +10,7 @@ import { freeTalk, paroleInput, paroleRefusal, PAROLE, type ParoleTurn } from '.
 import { leLieu, takeOver, takeoverOffer } from '../engine';
 import { becomePhysician, careChance, careFee, careRefusal, healerTitle, MEDECINE, needsCare, physicianRefusal, treat } from '../engine';
 import { asylumRefusal, EGLISE, grantAsylum } from '../engine';
+import { lendForWar, PRET_GUERRE, warLoanRefusal, warLoanRemaining } from '../engine';
 import { Crest } from './icons';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
@@ -168,6 +169,27 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
   );
 }
 
+/** Story 034 : prêter au trésor d'une maison en guerre ; le prêt en cours, s'il y en a un. */
+function WarLoan({ game, lordId, run }: { game: Game; lordId: string; run: (fn: Parameters<Game['act']>[0]) => void }) {
+  const { state } = game;
+  const house = houseLedBy(state, lordId)!;
+  const war = activeWar(state, house.id);
+  const mine = state.wars.filter(w => w.loan?.lenderId === state.playerId && w.loan.houseId === house.id && w.loan.status === 'active');
+  if (!war && !mine.length) return null;
+  const enemy = war ? state.orgs[war.attackerId === house.id ? war.defenderId : war.attackerId] : undefined;
+  const offered = war && !war.loan;
+  return (<>
+    <h3 className="dialog-sub">Financer la guerre</h3>
+    {mine.map(w => <p key={w.id} className="muted small">Ta créance : {warLoanRemaining(w.loan!)} d sur {w.loan!.due} · {w.status === 'active' ? 'remboursable à la paix' : 'la paix est faite, la maison rembourse chaque lundi'}{w.loan!.reward === 'défaite' ? ' · guerre perdue, pas de titre' : ''}</p>)}
+    {offered && (<>
+      <p className="muted small">L’argent va au trésor contre {enemy ? leLieu(enemy.name) : 'l’ennemi'} : soldes, recrues. Rendu avec un quart de plus à la paix ou dans {PRET_GUERRE.weeks} semaines. Si la maison gagne : écuyer dès {PRET_GUERRE.squireMin} d, conseiller dès {PRET_GUERRE.councilMin} d si tu es déjà son écuyer, et les droits du titre ({PRET_GUERRE.squireFee} ou {PRET_GUERRE.councilFee} d) sont pris sur ce qu’elle te doit. Si elle perd, ou si elle ne peut pas payer, tu y laisses ton argent.</p>
+      <div className="talk-grid">
+        {PRET_GUERRE.amounts.map(a => { const why = warLoanRefusal(state, lordId, a); return <button key={a} className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => lendForWar(s, lordId, a))}>Prêter {a} d<small>{why ?? `rendu ${Math.round(a * (1 + PRET_GUERRE.interest))} d`}</small></button>; })}
+      </div>
+    </>)}
+  </>);
+}
+
 function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: (fn: Parameters<Game['act']>[0]) => void }) {
   const { state } = game;
   const p = state.characters[state.playerId];
@@ -195,6 +217,7 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
         })()}
         {activeWar(state, house.id) && <button className="btn" disabled={!!state.gameOver || state.muster?.houseId === house.id} onClick={() => run(s => muster(s, house.id))}>Promettre ton épée pour la bataille<small>{state.muster?.houseId === house.id ? 'promesse donnée' : `toi et tes ${retinue(state).length} homme(s) d’armes, lundi`}</small></button>}
       </div>
+      <WarLoan game={game} lordId={lordId} run={run} />
     </>
   );
 }

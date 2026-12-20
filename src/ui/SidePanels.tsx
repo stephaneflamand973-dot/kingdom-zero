@@ -20,6 +20,7 @@ import { OwnerPanel } from './LocationPanel';
 import { Sellswords } from './Sellswords';
 import type { Game } from './useGame';
 import { leLieu, ouLieu } from '../engine';
+import { warLoanRemaining, warLoans } from '../engine';
 
 type Tab = 'perso' | 'famille' | 'inv' | 'affaires' | 'rel' | 'journal' | 'monde' | 'pouvoir' | 'requetes';
 const TABS: { id: Tab; label: string }[] = [
@@ -173,6 +174,7 @@ function Affaires({ game }: { game: Game }) {
   const k = activeContract(state, p.id);
   const owes = activeLoans(state, { borrowerId: p.id });
   const owed = activeLoans(state, { lenderId: p.id });
+  const warOwed = warLoans(state).filter(x => x.loan.status === 'active');
   const orders = state.orders.filter(o => o.takerId === p.id && o.status === 'taken');
   const day = toDate(state.time).day;
   const homes = state.properties.filter(pr => pr.tenantId === p.id || pr.ownerId === p.id);
@@ -215,7 +217,10 @@ function Affaires({ game }: { game: Game }) {
       ))}
       {owes.length > 0 && <p className="muted small">Les échéances sont prélevées d’office chaque semaine. Deux échéances manquées valent défaut : saisie de ta bourse et de tes biens, et la nouvelle se répand.</p>}
       <h4>On te doit</h4>
-      {owed.length === 0 && <p className="muted small">Personne ne te doit d’argent.</p>}
+      {owed.length === 0 && !warOwed.length && <p className="muted small">Personne ne te doit d’argent.</p>}
+      {warOwed.map(({ war, loan }) => (
+        <div key={war.id} className="card-line"><div><b>{warLoanRemaining(loan)} d</b> par {leLieu(state.orgs[loan.houseId]?.name ?? 'une maison disparue')}<div className="muted small">prêt de guerre de {loan.amount} d · {war.status === 'active' ? (day < loan.dueDay ? `rendu à la paix, au plus tard dans ${loan.dueDay - day} j` : 'échéance passée : la maison paie chaque lundi ce qu’elle peut') : 'la paix est faite : la maison paie chaque lundi ce qu’elle peut'}{loan.reward === 'défaite' ? ' · guerre perdue, pas de titre' : loan.reward ? ` · récompense : ${loan.reward}` : ''}</div></div></div>
+      ))}
       {owed.map(l => (
         <div key={l.id} className="card-line"><div><b>{l.remaining} d</b> par {fullName(state.characters[l.borrowerId])}<div className="muted small">{l.installment} d par semaine · prochaine échéance dans {Math.max(0, l.nextDueDay - day)} j{l.missed ? ` · ${l.missed} manquée` : ''}</div></div></div>
       ))}

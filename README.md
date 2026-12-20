@@ -2671,6 +2671,20 @@ Fiche : `design/gdd/banque.md`. Vérifié : 629 tests (10 nouveaux ; toutes les 
 un sur cinq en défaut, gain prudent +260 à +320 d surtout en nature ; faim, grogne et ateliers en difficulté
 inchangés. Les lettres de change sont remises à plus tard. Preuves : `production/qa/evidence/story-033-*.png`.
 
+## Le prêt de guerre (story 034, 20 décembre)
+
+Pendant une guerre, le dialogue d'un seigneur des deux camps propose « Financer la guerre » : **prêter 100, 200 ou
+400 d** au trésor de sa maison (soldes, recrues). La maison rend un quart de plus à la paix ou au plus tard 8 semaines
+après, chaque lundi sur ce que son trésor peut donner ; quatre semaines de retard après l'échéance, elle renie le
+reste. Si elle gagne, son seigneur fait du prêteur un **écuyer** (prêt de 200 d) ou un **conseiller** (400 d, déjà
+écuyer de la maison), et les droits du titre (200 ou 400 d) sont pris sur la dette. La créance s'affiche dans
+l'onglet Biens, « On te doit ».
+
+Fiche : `design/gdd/pret-de-guerre.md`. Vérifié : 642 tests (13 nouveaux ; toutes les mutations attrapées) ;
+`simulate.ts 1792 42` identique ; 20 graines × 448 jours : écuyer dans 20 graines sur 20 en finançant le plus fort,
+14 en finançant le défenseur, pour 125 à 135 d net ; conseiller dans 14 graines pour 306 d net ; faim, grogne et
+soldats inchangés. Preuves : `production/qa/evidence/story-034-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

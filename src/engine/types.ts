@@ -439,6 +439,24 @@ export interface War {
   status: 'active' | 'ended';
   outcome?: string;
   endDay?: number;   // fin de la guerre (trêve d'un an ensuite, phase 11)
+  /** Story 034 : le prêt du joueur à l'une des deux maisons, s'il en a fait un. */
+  loan?: WarLoan;
+}
+
+/** Prêt de guerre (story 034) : de l'argent prêté au trésor d'une maison en guerre, rendu avec un quart de plus. */
+export interface WarLoan {
+  lenderId: string;
+  houseId: string;
+  amount: number;
+  due: number;          // capital + intérêts
+  paid: number;
+  /** Droits du titre gagné, pris sur la dette (la maison ne les verse pas). */
+  fee?: number;
+  grantedDay: number;
+  dueDay: number;       // échéance : la maison paie dès cette date, même en guerre
+  status: 'active' | 'repaid' | 'defaulted';
+  /** Ce que la fin de la guerre a valu au prêteur (fixé une seule fois). */
+  reward?: 'écuyer' | 'conseiller' | 'reconnaissance' | 'défaite';
 }
 
 /** Avis de recherche : un fait connu des autorités, une prime. */
