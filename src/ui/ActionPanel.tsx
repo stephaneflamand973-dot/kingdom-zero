@@ -1,6 +1,7 @@
 import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, nearbyBed, moveTo, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES, escortOffers, escortOfferText, escortConvoy } from '../engine';
 import { gatherHerbs, MEDECINE, needsCare, patientsNear, treat } from '../engine';
 import { writeLetters, abbeyRefusal, churchTitle, cureName, cureRefusal, EGLISE, giveAlms, holdSchool, joinChurch, joinRefusal, leaveChurch, preach, pupilsOf, sermonPower, sermonRefusal, serveChurch, takeAbbey, takeCure } from '../engine';
+import { craftOf, craftGuild, daysToElection, GUILDE, guildMembers, guildTitle, guildVotes, joinGuild, joinGuildRefusal, juryChance, leaveGuild, masterpieceRefusal, mastersOf, playerGuild, presentMasterpiece, presentRefusal, setGuildDues, workMasterpiece } from '../engine';
 import type { GameState } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
@@ -76,6 +77,7 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
           </details>
         )}
         <Church state={state} act={act} over={over} />
+        <Guild state={state} act={act} over={over} />
         {practicableHere(state).length > 0 && (
           <details className="training">
             <summary className="small">S’entraîner ici ({practicableHere(state).length} exercice{practicableHere(state).length > 1 ? 's' : ''}, 1 h chacun)</summary>
@@ -153,6 +155,59 @@ function Church({ state, act, over }: { state: GameState; act: Game['act']; over
       <details className="small">
         <summary className="muted">Quitter l’Église…</summary>
         <button className="btn sm ghost" disabled={over} onClick={() => act(leaveChurch)}>Oui, quitter : le rang de {churchTitle(p)!.toLowerCase()} sera perdu</button>
+      </details>
+    </details>
+  );
+}
+
+/** La guilde du métier, à l'atelier du joueur (story 031) : entrer compagnon, le chef-d'œuvre, l'élection, la cotisation. */
+function Guild({ state, act, over }: { state: GameState; act: Game['act']; over: boolean }) {
+  const p = state.characters[state.playerId];
+  const b = craftOf(state, p);
+  if (!b || p.locationId !== b.locationId) return null;
+  const mine = playerGuild(state);
+  const g = mine ?? craftGuild(state, b.kind);
+  const name = (g?.name ?? GUILDE.names[b.kind]!).toLowerCase();
+  if (!mine) {
+    const why = joinGuildRefusal(state);
+    return (
+      <details className="training guild">
+        <summary className="small">⚒ La {name}</summary>
+        <p className="small muted">{p.sex === 'F' ? 'Compagnonne' : 'Compagnon'} ({GUILDE.entryFee} d, puis {g?.dues ?? GUILDE.dues} d par semaine), puis {p.sex === 'F' ? 'maîtresse' : 'maître'} par un chef-d’œuvre jugé par les maîtres. Les maîtres élisent chaque année le maître de la guilde. La guilde secourt les ateliers de ses membres en difficulté.</p>
+        <button className="btn" disabled={over || !!why} title={why ?? '30 min'} onClick={() => act(joinGuild)}>⚒ Entrer dans la guilde ({GUILDE.entryFee} d)</button>
+        {why && <p className="small muted">{why}</p>}
+      </details>
+    );
+  }
+  const role = mine.roles[p.id];
+  const work = masterpieceRefusal(state), present = presentRefusal(state);
+  const done = (p.masterpiece ?? 0) >= GUILDE.masterpieceHours;
+  const odds = Math.round(juryChance(state) * 100);
+  const votes = guildVotes(state, mine);
+  const chef = mine.leaderId ? state.characters[mine.leaderId] : undefined;
+  const members = guildMembers(state, mine);
+  const ranked = mastersOf(mine).filter(id => state.characters[id]?.alive).sort((x, y) => (votes[y] ?? 0) - (votes[x] ?? 0));
+  return (
+    <details className="training guild" open>
+      <summary className="small">⚒ La {name} · {role === 'chef' ? (p.sex === 'F' ? 'tu en es la maîtresse' : 'tu en es le maître') : guildTitle(state, p)} · caisse {mine.treasury} d</summary>
+      <p className="small muted">{chef?.sex === 'F' ? 'Maîtresse' : 'Maître'} de la guilde : {!chef ? 'personne' : chef.id === p.id ? 'toi' : `${chef.firstName} ${chef.lastName}`} · {members.length} membres, dont {mastersOf(mine).length} maîtres · cotisation {mine.dues} d par semaine · élection dans {daysToElection(state)} jours.</p>
+      {role === 'membre' && <>
+        <div className="action-grid">
+          <button className="btn" disabled={over || !!work || done} title={done ? 'Ton chef-d’œuvre est prêt' : work ?? `${GUILDE.workHours} h · ${p.masterpiece ?? 0} h sur ${GUILDE.masterpieceHours}`} onClick={() => act(workMasterpiece)}>🔨 Travailler au chef-d’œuvre ({p.masterpiece ?? 0}/{GUILDE.masterpieceHours} h)</button>
+          <button className="btn" disabled={over || !!present} title={present ?? `2 h · ${GUILDE.masterpieceFee} d · ${odds} % de chances`} onClick={() => act(presentMasterpiece)}>📜 Présenter au jury ({GUILDE.masterpieceFee} d, {odds} %)</button>
+        </div>
+        <p className="small muted">{work && !done ? work : present ?? `Le jury te reçoit à ${odds} % : ton savoir et l’estime des maîtres comptent.`}</p>
+      </>}
+      {role !== 'membre' && <p className="small muted">Voix si l’on votait aujourd’hui : {ranked.filter(id => (votes[id] ?? 0) > 0).map(id => `${id === p.id ? 'toi' : state.characters[id].firstName} ${votes[id]}`).join(' · ') || 'aucune'} (chaque membre vote pour le maître qu’il estime le plus).{role === 'chef' && ` Tes gages : ${GUILDE.chefPay} d par semaine sur la caisse.`}</p>}
+      {role === 'chef' && (
+        <div className="action-grid">
+          <button className="btn ghost" disabled={over || mine.dues <= GUILDE.duesMin} title="Les membres t’en sauront gré" onClick={() => act(s => setGuildDues(s, mine.dues - 1))}>➖ Cotisation à {Math.max(GUILDE.duesMin, mine.dues - 1)} d</button>
+          <button className="btn ghost" disabled={over || mine.dues >= GUILDE.duesMax} title="La caisse secourt mieux, mais les membres grognent" onClick={() => act(s => setGuildDues(s, mine.dues + 1))}>➕ Cotisation à {Math.min(GUILDE.duesMax, mine.dues + 1)} d</button>
+        </div>
+      )}
+      <details className="small">
+        <summary className="muted">Quitter la guilde…</summary>
+        <button className="btn sm ghost" disabled={over} onClick={() => act(leaveGuild)}>Oui, quitter : le titre de {guildTitle(state, p)} sera perdu</button>
       </details>
     </details>
   );

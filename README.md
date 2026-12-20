@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 583 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 601 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2623,6 +2623,23 @@ Fiche : `design/gdd/eglise.md`. Vérifié : 583 tests (20 nouveaux, 34 mutations
 `simulate.ts 1792 42` identique ; une carrière de 224 jours sur 3 graines (curé au 36e jour, +327 à +407 d, grogne en
 baisse de 2 à 6 points, faim et défauts de paiement inchangés à la marge) ; écritoire, prieuré, sermon, asile joués
 dans le jeu construit, sur ordinateur et au téléphone. Preuves : `production/qa/evidence/story-030-*.png`.
+
+## Les guildes de métier (story 031, 20 décembre)
+
+À son atelier (fournil, forge, auberge, ferme, bois, mine), « ⚒ La guilde des … » propose d'**entrer dans la guilde**
+(10 d, savoir d'un compagnon). La guilde naît alors : les patrons du métier en sont les maîtres, le plus habile la mène.
+- **Compagnon** : cotisation chaque semaine (2 d), et la guilde renfloue l'atelier d'un membre en difficulté.
+- **Le chef-d'œuvre** (savoir 45) : 3 séances de 4 h, puis « Présenter au jury » après 28 jours de guilde (30 d).
+  La chance est affichée : elle suit le savoir et l'estime des maîtres. Refusé, il est à refaire, 14 jours plus tard.
+- **Maître juré** : on vote, et on peut être élu. Chaque année, un lundi, les membres élisent le maître qu'ils
+  estiment le plus ; à égalité, le sortant reste.
+- **Maître de la guilde** : 5 d de gages par semaine sur la caisse ; la cotisation se règle de 1 à 5 d (la baisser
+  plaît, la monter déplaît).
+
+Fiche : `design/gdd/guilde.md`. Vérifié : 601 tests (18 nouveaux, 36 mutations du code, 35 attrapées et une sans effet) ;
+`simulate.ts 1792 42` identique ; 224 jours sur 5 graines avec et sans guilde (maître juré au 28e jour, argent et
+défauts de paiement inchangés à la marge, deux fois plus de secours de guilde) ; entrée, jury, maîtresse de la guilde
+joués dans le jeu construit, sur ordinateur et au téléphone. Preuves : `production/qa/evidence/story-031-*.png`.
 
 ## Playtests
 

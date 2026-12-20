@@ -106,6 +106,10 @@ export interface Character {
   /** Story 030 : asile de l'église (minute de fin, localité où il protège). */
   sanctuaryUntil?: number;
   sanctuaryAt?: string;
+  /** Story 031 : jour d'entrée dans sa guilde de métier ; heures de chef-d'œuvre faites ; jour du dernier jury. */
+  guildSince?: number;
+  masterpiece?: number;
+  masterpieceTry?: number;
   herbProgress?: number;
   /** Plus haut grade obtenu par métier (phase 8) : un maître le reste chez un nouveau patron. */
   gradeHeld?: Partial<Record<SkillId, 'apprenti' | 'compagnon' | 'maitre' | 'contremaitre'>>;

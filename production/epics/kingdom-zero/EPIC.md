@@ -42,3 +42,4 @@
 | 028 | La transmission des ateliers | Logic | Complete | N/A (minimal — no ADRs) |
 | 029 | Le guérisseur | Logic | Complete | N/A (minimal — no ADRs) |
 | 030 | L'Église | Logic | Complete | N/A (minimal — no ADRs) |
+| 031 | Les guildes de métier | Logic | Complete | N/A (minimal — no ADRs) |
