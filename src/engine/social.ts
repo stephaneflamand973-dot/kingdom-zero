@@ -101,6 +101,7 @@ export function applyBeliefEffect(state: GameState, knowerId: string, ev: WorldE
     case 'work_praise': case 'order_done': modifyRelation(state, knowerId, ev.actorId, 1, 3); break;
     case 'order_failed': modifyRelation(state, knowerId, ev.actorId, 0, -4); break;
     case 'seizure': if (ev.targetId !== knowerId) modifyRelation(state, knowerId, ev.actorId, -3, 0); break; // on n'aime pas les usuriers
+    case 'blackmail': if (ev.targetId !== knowerId) modifyRelation(state, knowerId, ev.actorId, -3, -5); break; // story 036 : un maître chanteur
     case 'slander':
       // rumeur de seconde main : on croit à moitié le colporteur
       if (ev.targetId && ev.targetId !== knowerId && getRelation(state, knowerId, ev.targetId).affinity < 30) modifyRelation(state, knowerId, ev.targetId, -2, -4);

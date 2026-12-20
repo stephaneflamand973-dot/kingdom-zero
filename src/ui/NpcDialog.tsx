@@ -11,6 +11,8 @@ import { leLieu, takeOver, takeoverOffer } from '../engine';
 import { becomePhysician, careChance, careFee, careRefusal, healerTitle, MEDECINE, needsCare, physicianRefusal, treat } from '../engine';
 import { asylumRefusal, EGLISE, grantAsylum } from '../engine';
 import { lendForWar, PRET_GUERRE, warLoanRefusal, warLoanRemaining } from '../engine';
+import { activeCondotta, battlePay, companyMen, condottaRefusal, hireOutCompany } from '../engine';
+import { blackmail, blackmailable, blackmailPrice, blackmailRefusal, KIND_LABEL, playerSecrets, saleRefusal, secretSaleOffer, sellSecrets, tail, tailChance, tailRefusal } from '../engine';
 import { Crest } from './icons';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
@@ -111,6 +113,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
                 {n.captainId === p.id && <button className="btn ghost" onClick={() => run(s => dismissManAtArms(s, npcId))}>Congédier<small>il retourne à la vie civile</small></button>}
               </div>
             </>)}
+            {n.age >= 16 && <Shadow game={game} npcId={n.id} run={run} />}
             {houseLedBy(state, n.id) && <LordRequests game={game} lordId={n.id} run={run} />}
             {n.age >= 16 && p.age >= 16 && !kin(state, p, n) && (
               <>
@@ -169,6 +172,24 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
   );
 }
 
+/** Story 036 : filer l'habitant, le faire chanter si l'on sait quelque chose sur lui. */
+function Shadow({ game, npcId, run }: { game: Game; npcId: string; run: (fn: Parameters<Game['act']>[0]) => void }) {
+  const { state } = game;
+  const n = state.characters[npcId];
+  const mine = playerSecrets(state).filter(s => s.actorId === npcId);
+  const tailWhy = tailRefusal(state, npcId);
+  const canBlackmail = blackmailable(state, npcId).length > 0;
+  const bmWhy = blackmailRefusal(state, npcId);
+  return (<>
+    <h3 className="dialog-sub">L’ombre</h3>
+    {mine.length > 0 && <p className="muted small">Tu sais sur {n.firstName} : {mine.map(s => KIND_LABEL[s.kind]).join(', ')}.</p>}
+    <div className="talk-grid">
+      <button className="btn ghost" disabled={!!tailWhy} title={tailWhy} onClick={() => run(s => tail(s, npcId))}>Filer {n.firstName}<small>{tailWhy ?? `3 h · ${Math.round(tailChance(state, npcId) * 100)} % de passer inaperçu`}</small></button>
+      {canBlackmail && <button className="btn danger" disabled={!!bmWhy} title={bmWhy} onClick={() => run(s => blackmail(s, npcId))}>Faire chanter<small>{bmWhy ?? `${blackmailPrice(state, npcId)} d pour ton silence · ${n.firstName} t’en voudra`}</small></button>}
+    </div>
+  </>);
+}
+
 /** Story 034 : prêter au trésor d'une maison en guerre ; le prêt en cours, s'il y en a un. */
 function WarLoan({ game, lordId, run }: { game: Game; lordId: string; run: (fn: Parameters<Game['act']>[0]) => void }) {
   const { state } = game;
@@ -215,8 +236,18 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
           const why = physicianRefusal(state, lordId);
           return <button className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => becomePhysician(s, lordId))}>Proposer tes services de médecin<small>{why ?? `${MEDECINE.retainer} d chaque lundi, sur le trésor de la maison`}</small></button>;
         })()}
-        {activeWar(state, house.id) && <button className="btn" disabled={!!state.gameOver || state.muster?.houseId === house.id} onClick={() => run(s => muster(s, house.id))}>Promettre ton épée pour la bataille<small>{state.muster?.houseId === house.id ? 'promesse donnée' : `toi et tes ${retinue(state).length} homme(s) d’armes, lundi`}</small></button>}
+        {activeWar(state, house.id) && activeCondotta(state)?.houseId !== house.id && <button className="btn" disabled={!!state.gameOver || state.muster?.houseId === house.id} onClick={() => run(s => muster(s, house.id))}>Promettre ton épée pour la bataille<small>{state.muster?.houseId === house.id ? 'promesse donnée' : `toi et tes ${retinue(state).length} homme(s) d’armes, lundi`}</small></button>}
+        {activeWar(state, house.id) && (() => {
+          const hired = activeCondotta(state)?.houseId === house.id;
+          const why = hired ? undefined : condottaRefusal(state, lordId);
+          return <button className="btn" disabled={hired || !!why} title={why} onClick={() => run(s => hireOutCompany(s, lordId))}>Louer ta compagnie pour la guerre<small>{hired ? 'ta compagnie sert cette maison' : why ?? `${battlePay(companyMen(state).length, false)} d par bataille, ${battlePay(companyMen(state).length, true)} d si vous gagnez, plus les rançons`}</small></button>;
+        })()}
       </div>
+      {playerSecrets(state).length > 0 && (() => {
+        const why = saleRefusal(state, lordId);
+        const offer = secretSaleOffer(state, lordId);
+        return <div className="talk-grid"><button className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => sellSecrets(s, lordId))}>Vendre tes secrets<small>{why ?? `${offer.secrets.length} coupable${offer.secrets.length > 1 ? 's' : ''} · ${offer.value} d · avis de recherche`}</small></button></div>;
+      })()}
       <WarLoan game={game} lordId={lordId} run={run} />
     </>
   );

@@ -2685,6 +2685,31 @@ Fiche : `design/gdd/pret-de-guerre.md`. Vérifié : 642 tests (13 nouveaux ; tou
 14 en finançant le défenseur, pour 125 à 135 d net ; conseiller dans 14 graines pour 306 d net ; faim, grogne et
 soldats inchangés. Preuves : `production/qa/evidence/story-034-*.png`.
 
+## La compagnie franche (story 035, 20 décembre)
+
+Pendant une guerre, un joueur qui mène au moins deux hommes d'armes peut **louer sa compagnie** au seigneur de l'un des
+deux camps, pour toute la guerre (« Louer ta compagnie pour la guerre », dans son dialogue). La compagnie se bat à
+chaque bataille sans promesse ; après chacune, la maison paie 40 d pour le capitaine et 30 d par homme debout, la
+moitié en plus si elle gagne, et la maison vaincue rachète un prisonnier par homme (30 d, quatre au plus). Une maison
+dont le trésor est vide refuse ; une maison qui ne paie plus perd sa compagnie. L'onglet Pouvoir suit le contrat.
+
+Fiche : `design/gdd/compagnie-franche.md`. Vérifié : 7 tests (toutes les mutations attrapées) ; `simulate.ts 1792 42`
+identique ; 20 graines × 448 jours : +42 d au camp le plus fort avec 2 hommes engagés pour la guerre (promettre son
+épée chaque semaine en perd 128), 270 à 400 d de solde et de rançons pour qui a déjà ses hommes ; faim, grogne et
+soldats inchangés. Preuves : `production/qa/evidence/story-035-*.png`.
+
+## L'ombre (story 036, 20 décembre)
+
+Dans le dialogue d'un habitant, **filer** (3 h) révèle ses crimes cachés : sa bande, ses larcins sans témoin, ses
+rackets et embuscades. Ils vont au **dossier** (onglet Pouvoir). On peut alors **faire chanter** l'auteur (il paie
+pour le silence, ou refuse s'il est colérique ou rancunier) ou **vendre ses secrets** au seigneur (la moitié de leur
+valeur, et les coupables sont recherchés). La dénonciation reste gratuite. Le recel et la contrebande ne sont pas
+faits : le monde ne marque pas les objets volés et ne taxe pas les marchandises.
+
+Fiche : `design/gdd/ombre.md`. Vérifié : 659 tests (10 nouveaux ; toutes les mutations attrapées) ;
+`simulate.ts 1792 42` identique ; 20 graines × 224 jours, une filature par jour : +183 d par le chantage, +77 d par la
+vente, aucune graine en perte ; faim, grogne et morts inchangées. Preuves : `production/qa/evidence/story-036-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

@@ -10,7 +10,8 @@ import { boutAction, TOURNEY_FEE, tourneyOpen, upcomingTourney } from './tourney
 import { commandBonus } from './mastery';
 import { FOODS, ITEM_IDS, ITEMS, SOLDIER_PAY } from './data';
 import { P, recordPrices, transferItem, transferMoney } from './economy';
-import { getEvent, logEvent } from './events';
+import { logEvent } from './events';
+import { crimeOf, playerSecrets } from './ombre';
 import { ambushRisk, freeMembers, gangsOnRoad } from './gangs';
 import { addWanted, arrestNpc, jail, payBounty, wantedFor } from './justice';
 import { activeWar } from './nobility';
@@ -401,13 +402,12 @@ export function petition(state: GameState, lordId: string, kind: PetitionKind): 
     }
     case 'denounce': {
       const reported: string[] = [];
-      for (const id of p.knownEvents) {
-        const ev = getEvent(state, id);
-        if (!ev || !ev.actorId || ev.actorId === p.id) continue;
-        if (!['ambush', 'racket', 'theft_caught', 'plot', 'recruit'].includes(ev.type)) continue;
-        const culprit = state.characters[ev.actorId];
+      // les crimes connus et ceux du dossier (story 036), sauf ceux que le joueur a promis de taire
+      for (const sec of playerSecrets(state, p)) {
+        const culprit = state.characters[sec.actorId];
         if (!culprit?.alive || wantedFor(state, culprit.id) || culprit.id === lord.id) continue;
-        addWanted(state, culprit.id, settlementIdOf(state, p.locationId), ev.type === 'plot' ? 'complot' : ev.type === 'recruit' ? 'appartenance à une bande' : 'brigandage', ev.type === 'plot' ? 100 : 40);
+        const crime = crimeOf(sec.kind);
+        addWanted(state, culprit.id, settlementIdOf(state, p.locationId), crime.reason, crime.bounty);
         reported.push(fullName(culprit));
       }
       if (!reported.length) return done('Tu ne sais rien que la justice ignore.', 10);

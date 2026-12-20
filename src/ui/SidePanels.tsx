@@ -21,6 +21,8 @@ import { Sellswords } from './Sellswords';
 import type { Game } from './useGame';
 import { leLieu, ouLieu } from '../engine';
 import { warLoanRemaining, warLoans } from '../engine';
+import { activeCondotta, battlePay, COMPAGNIE, companyMen } from '../engine';
+import { KIND_LABEL, knowersOf, OMBRE, playerSecrets } from '../engine';
 
 type Tab = 'perso' | 'famille' | 'inv' | 'affaires' | 'rel' | 'journal' | 'monde' | 'pouvoir' | 'requetes';
 const TABS: { id: Tab; label: string }[] = [
@@ -717,6 +719,33 @@ function DismissButton({ game, c }: { game: Game; c: Character }) {
   );
 }
 
+/** Story 035 : la compagnie franche, son contrat en cours ou la façon d'en signer un. */
+function Compagnie({ state, men }: { state: GameState; men: number }) {
+  const c = activeCondotta(state);
+  if (c) {
+    const house = state.orgs[c.houseId];
+    return <p className="small">⚔ Ta compagnie sert {leLieu(house?.name ?? 'une maison')} pour la guerre : {c.battles} bataille{c.battles > 1 ? 's' : ''}, {c.earned} d de solde, {c.ransoms} d de rançons. Prochaine solde : {battlePay(companyMen(state).length, false)} d, {battlePay(companyMen(state).length, true)} d si vous gagnez.</p>;
+  }
+  if (!activeWar(state)) return null;
+  return <p className="muted small">⚔ Une guerre est en cours. Avec au moins {COMPAGNIE.minMen} hommes d’armes{men < COMPAGNIE.minMen ? ` (tu en as ${men})` : ''}, loue ta compagnie à l’un des seigneurs (ouvre son dialogue) : {COMPAGNIE.captainPay} d pour toi et {COMPAGNIE.manPay} d par homme après chaque bataille, la moitié en plus si vous gagnez, et {COMPAGNIE.ransom} d de rançon par prisonnier. Une guerre se joue souvent en deux ou trois batailles : des hommes engagés pour elle seule coûtent presque ce qu’ils rapportent.</p>;
+}
+
+/** Story 036 : les secrets dont le joueur peut se servir (chantage, vente au seigneur, dénonciation). */
+function Dossier({ state }: { state: GameState }) {
+  const secrets = playerSecrets(state);
+  return (<>
+    <h4>Ton dossier ({secrets.length})</h4>
+    {secrets.length === 0 && <p className="muted small">Aucun secret. Ouvre le dialogue d’un habitant et file-le trois heures : tu découvriras peut-être sa bande, ses larcins ou pire. Un secret se monnaie (faire chanter son auteur), se vend au seigneur (la moitié de sa valeur) ou se dénonce gratuitement.</p>}
+    {secrets.length > 0 && <ul className="rel-list">
+      {secrets.map(s => {
+        const a = state.characters[s.actorId];
+        const known = knowersOf(state, s.id);
+        return <li key={s.id}><div className="rel-row-head"><b>{fullName(a)}</b><span className="muted small">{KIND_LABEL[s.kind]} · {OMBRE.values[s.kind]} d{s.kind === 'theft_caught' || known >= OMBRE.maxKnowers ? ' · trop connu pour un chantage' : ''}</span></div></li>;
+      })}
+    </ul>}
+  </>);
+}
+
 function Pouvoir({ state, game }: { state: GameState; game: Game }) {
   const p = state.characters[state.playerId];
   const { act } = game;
@@ -736,6 +765,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
       <h4>Tes hommes d’armes ({men.length}/{retinueCap(p, state)})</h4>
       {men.length === 0 && <p className="muted small">{houseOfPlayer(state) ? 'Ton escorte personnelle, payée de ta bourse (les soldats de ta maison se lèvent plus bas, dans « Garnison »). ' : ''}Aucun. Engage un adulte sans emploi qui habite la localité, présent au même endroit que toi (ouvre son dialogue), ou un mercenaire de passage à l’auberge : {RETINUE_BOUNTY} d de prime pour un habitant, puis {RETINUE_PAY} d par jour. Tes hommes te suivent, se battent à tes côtés et dissuadent les brigands. Un écuyer en mène quatre, un conseiller six.</p>}
       {men.length > 0 && <p className="muted small">Solde : {men.length * RETINUE_PAY} d par jour. Sans solde, ils s’en vont. En embuscade, ceux qui sont près de toi combattent avec toi.</p>}
+      <Compagnie state={state} men={men.length} />
       <ul className="rel-list">
         {men.map(c => (
           <li key={c.id}><div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">santé {Math.round(c.health)} · combat {c.skills.combat} · {state.locations[c.locationId]?.name}</span>
@@ -765,6 +795,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
         </>);
       })()}
       {men.length < retinueCap(p, state) && <Sellswords game={game} />}
+      <Dossier state={state} />
       {(() => {
         const mine = houseOfPlayer(state);
         if (!mine) return p.title ? (<>

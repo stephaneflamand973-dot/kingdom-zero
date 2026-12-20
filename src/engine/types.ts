@@ -201,7 +201,7 @@ export type EventType =
   | 'shortage' | 'dividend' | 'tax' | 'insult' | 'compliment' | 'rumor' | 'starving'
   | 'inheritance' | 'production' | 'refusal' | 'chat' | 'help' | 'cold' | 'spoilage'
   | 'loan' | 'loan_repaid' | 'default' | 'seizure' | 'sale' | 'contract' | 'contract_warning'
-  | 'work_praise' | 'order_posted' | 'order_done' | 'order_failed' | 'slander' | 'festival' | 'rivalry'
+  | 'work_praise' | 'order_posted' | 'order_done' | 'order_failed' | 'slander' | 'festival' | 'rivalry' | 'secret' | 'blackmail'
   | 'caravan' | 'founding' | 'move' | 'rent' | 'eviction' | 'property'
   | 'ambush' | 'racket' | 'vandalism' | 'recruit' | 'arrest' | 'jail' | 'bounty' | 'tribute' | 'tax_change'
   | 'revolt' | 'war' | 'battle' | 'conquest' | 'peace' | 'plot' | 'assassination' | 'succession' | 'title' | 'combat' | 'diplomacy'
@@ -443,6 +443,23 @@ export interface War {
   loan?: WarLoan;
 }
 
+/** Genre d'un secret (story 036) : le type du crime, ou le larcin découvert en filant. */
+export type SecretKind = 'plot' | 'ambush' | 'racket' | 'recruit' | 'larcin' | 'theft_caught';
+/** Un secret du dossier du joueur : le fait (id de l'événement), son auteur et son texte. */
+export interface Secret { id: string; kind: SecretKind; actorId: string; text: string; day: number }
+/** L'ombre du joueur (story 036) : son dossier, les secrets qui ont servi, les gens filés (jour). */
+export interface Shadow { dossier: Secret[]; spent: string[]; tailed: Record<string, number> }
+
+/** Contrat de compagnie franche (story 035) : la compagnie du joueur sert une maison pour toute une guerre. */
+export interface Condotta {
+  houseId: string;
+  warId: string;
+  signedDay: number;
+  battles: number;
+  earned: number;   // soldes reçues
+  ransoms: number;  // rançons reçues
+}
+
 /** Prêt de guerre (story 034) : de l'argent prêté au trésor d'une maison en guerre, rendu avec un quart de plus. */
 export interface WarLoan {
   lenderId: string;
@@ -676,6 +693,10 @@ export interface GameState {
   convoys?: GrainConvoy[];
   /** Promesse du joueur de combattre pour une maison à la prochaine bataille (phase 11). */
   muster?: { houseId: string; day: number };
+  /** Story 035 : le contrat de la compagnie du joueur avec une maison en guerre. */
+  condotta?: Condotta;
+  /** L'ombre du joueur (story 036). */
+  shadow?: Shadow;
   sellswordsHired?: string[]; // mercenaires de passage déjà engagés (clé localité:semaine:rang)
   /** Tournois de saison (phase 12). */
   tourneys?: Tourney[];

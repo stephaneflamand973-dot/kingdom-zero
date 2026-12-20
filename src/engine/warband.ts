@@ -21,6 +21,7 @@ import { DAYS_PER_YEAR, toDate } from './time';
 import type { ActionResult, Character, GameState, Organization } from './types';
 import { addItem, businessesIn, clamp, fullName, newId, qty, residents, settlementIdOf } from './util';
 import { aLieu, deLieu, leLieu } from './grammaire';
+import { activeCondotta, settleCondottaBattle } from './compagnie';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -397,6 +398,7 @@ export function muster(state: GameState, houseId: string): ActionResult {
   const house = state.orgs[houseId];
   const war = state.wars.find(w => w.status === 'active' && (w.attackerId === houseId || w.defenderId === houseId));
   if (!house || !war) return no('Cette maison n’est pas en guerre.');
+  if (activeCondotta(state)) return no('Ta compagnie est louée pour cette guerre : elle se bat pour la maison qui la paie.');
   state.muster = { houseId, day: toDate(state.time).day };
   const n = retinue(state, p).length;
   return ok(`Tu promets ton épée ${aLieu(house.name)}${n ? ` avec ${n} homme${n > 1 ? 's' : ''} d’armes` : ''} pour la prochaine bataille (lundi).`, 0);
@@ -406,13 +408,23 @@ export function muster(state: GameState, houseId: string): ActionResult {
 export function musteredFor(state: GameState, houseId: string): Character[] {
   const m = state.muster;
   const p = state.characters[state.playerId];
-  if (!m || m.houseId !== houseId || !p?.alive || state.observer || isJailed(state, p) || state.orgs[houseId]?.leaderId === p.id) return [];
-  if (toDate(state.time).day - m.day > 8) return [];
+  // une compagnie louée pour la guerre combat à chaque bataille sans nouvelle promesse (story 035)
+  const contract = activeCondotta(state);
+  if (contract && contract.houseId !== houseId) return []; // une compagnie louée ne se bat que pour sa maison
+  const hired = !!contract;
+  if ((!hired && (!m || m.houseId !== houseId)) || !p?.alive || state.observer || isJailed(state, p) || state.orgs[houseId]?.leaderId === p.id) return [];
+  if (!hired && toDate(state.time).day - m!.day > 8) return [];
   return [p, ...retinue(state, p).filter(c => !isJailed(state, c) && c.health > 25)];
 }
 
 /** Après la bataille : la maison récompense le joueur, la promesse est tenue. */
 export function afterBattle(state: GameState, houseId: string, won: boolean): void {
+  // la compagnie louée est payée selon son contrat (story 035), pas à la promesse
+  if (activeCondotta(state)?.houseId === houseId) {
+    if (state.muster?.houseId === houseId) state.muster = undefined;
+    settleCondottaBattle(state, houseId, won);
+    return;
+  }
   const m = state.muster;
   if (!m || m.houseId !== houseId) return;
   state.muster = undefined;

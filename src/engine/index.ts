@@ -53,3 +53,5 @@ export * from './guilde';
 export * from './echevinage';
 export * from './banque';
 export * from './pretguerre';
+export * from './compagnie';
+export * from './ombre';
