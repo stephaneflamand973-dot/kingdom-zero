@@ -22,6 +22,7 @@ import type { ActionResult, Character, GameState, Organization } from './types';
 import { addItem, businessesIn, clamp, fullName, newId, qty, residents, settlementIdOf } from './util';
 import { aLieu, deLieu, leLieu } from './grammaire';
 import { activeCondotta, settleCondottaBattle } from './compagnie';
+import { kingsPeace } from './couronne';
 
 const ok = (message: string, minutes: number): ActionResult => ({ ok: true, message, minutes });
 const no = (message: string): ActionResult => ({ ok: false, message, minutes: 0 });
@@ -523,6 +524,7 @@ export function declareWar(state: GameState, targetSettlementId: string): Action
   const house = houseOfPlayer(state);
   if (!house) return no('Il faut d’abord fonder ta maison.');
   if (state.wars.some(w => w.status === 'active')) return no('Une guerre est déjà en cours dans la région.');
+  if (kingsPeace(state)) return no('La paix du roi court encore : nulle guerre ne se déclare.');
   const st = state.settlements[targetSettlementId];
   const def = st ? state.orgs[st.lordHouseId] : undefined;
   if (!st || !def || def.id === house.id || def.dissolved) return no('Cette localité n’a pas de seigneur à défier.');

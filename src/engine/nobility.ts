@@ -21,6 +21,7 @@ import type { Character, GameState, Organization, Settlement, War } from './type
 import { aliveCharacters, businessesIn, fullName, hasTrait, hasWork, manorOf, newId, residents, roadPath, settlementIdOf } from './util';
 import { accord, aLieu, deLieu, leLieu, LeLieu } from './grammaire';
 import { settleWarLoan, warLoanWeek } from './pretguerre';
+import { bailliRelief, kingsPeace } from './couronne';
 
 export function landsOf(state: GameState, house: Organization): Settlement[] {
   return state.settlementOrder.map(id => state.settlements[id]).filter(s => s.lordHouseId === house.id);
@@ -51,7 +52,8 @@ export function computeUnrest(state: GameState, st: Settlement): number {
   const yoke = claimed && conquest !== undefined && day - conquest < 224 ? Math.round(30 * (1 - (day - conquest) / 224)) : 0;
   const v = hunger * 0.35 + st.taxRate * 250 + Math.min(20, crimes * 1.5) + (100 - st.prosperity) * 0.25 + war + yoke
     - (hasWork(state, st.id, 'chapelle') ? 8 : 0) - audienceRelief(state, st) // chapelle, audience (phase 12)
-    - sermonRelief(state, st); // sermon du curé joueur (story 030)
+    - sermonRelief(state, st) // sermon du curé joueur (story 030)
+    - bailliRelief(state, st); // bailli du roi (story 038)
   return Math.round(Math.max(0, Math.min(100, v)));
 }
 
@@ -223,6 +225,7 @@ function diplomacy(state: GameState): void {
     setRelation(a, b, relation(a, b) + d);
     // Déclaration de guerre : rancune profonde, chef belliqueux, nette supériorité, cible voisine
     if (activeWar(state)) continue;
+    if (kingsPeace(state)) continue; // paix du roi (story 038)
     // le royaume panse ses plaies : une demi-année sans guerre déclarée par un seigneur, après toute guerre (phase 15)
     if (toDate(state.time).day - lastWarEnd(state) < WAR_REST_DAYS) continue;
     // trêve : un an sans nouvelle guerre entre les deux mêmes maisons (phase 11)

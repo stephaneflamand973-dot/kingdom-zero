@@ -758,6 +758,8 @@ export interface GameState {
   caredAt?: Record<string, number>;
   /** Story 033 : le comptoir de prêt du joueur, s'il en a ouvert un. */
   bank?: PlayerBank;
+  /** Story 038 : la couronne élective (créée le premier lundi). */
+  crown?: Crown;
   /** Mode observateur (tests/simulations) : le joueur n'a ni besoins ni présence. */
   observer?: boolean;
 }
@@ -799,4 +801,23 @@ export interface ActionResult {
   /** « Vivre une semaine » : pourquoi le cours des jours s'est arrêté, en une phrase à montrer seule (la notification
    *  du téléphone coupe le récit à trois lignes ; playtest du 19/12/2026, C4). */
   stop?: string;
+}
+
+/** Décrets du roi (story 038). */
+export type CrownDecree = 'paix' | 'taille' | 'grace' | 'franchise';
+
+/** La couronne élective (story 038) : le roi, sa maison, l'élection, l'argent des voix, les baillis. */
+export interface Crown {
+  kingId: string | null;          // null pendant l'interrègne
+  houseId: string | null;
+  since: number;                  // jour du début du règne
+  nextElection: number;           // jour de la prochaine élection
+  supportId?: string;             // maison que soutient le joueur
+  bribes: Record<string, Record<string, number>>; // électeur → maison → deniers reçus
+  canvassed: Record<string, number>; // électeur → jour où le joueur a plaidé
+  baillis: Record<string, string>;   // localité → bailli
+  peaceUntil?: number;
+  lastDecreeDay?: number;
+  decrees?: { day: number; kind: CrownDecree }[];
+  reigns: { kingId: string; houseId: string; from: number; to?: number; votes: Record<string, number> }[];
 }

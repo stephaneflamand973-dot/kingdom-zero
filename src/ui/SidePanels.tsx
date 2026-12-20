@@ -18,6 +18,7 @@ import { ACTIVITY_COLOR } from './VillageMap';
 import { lifeJournal, openChapter, storyLog } from '../engine';
 import { OwnerPanel } from './LocationPanel';
 import { Sellswords } from './Sellswords';
+import { Couronne } from './Couronne';
 import type { Game } from './useGame';
 import { leLieu, ouLieu } from '../engine';
 import { warLoanRemaining, warLoans } from '../engine';
@@ -845,6 +846,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
             <div className="muted small">{w.reason} · {state.orgs[w.houseId].name}</div></li>
         ))}
       </ul>
+      <Couronne game={game} />
       <h4>Maisons nobles</h4>
       {houses.map(h => {
         const lord = h.leaderId ? state.characters[h.leaderId] : undefined;

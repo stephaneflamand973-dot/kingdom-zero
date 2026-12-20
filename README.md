@@ -2724,6 +2724,22 @@ Fiche : `design/gdd/education.md`. Vérifié : 685 tests (26 nouveaux ; 44 mutat
 `simulate.ts 1792 42` identique ; 20 graines × 448 jours : argent exact, faim et grogne inchangées ; placés à 7 ans,
 8 pages sur 8 faits écuyers et 8 oblats sur 8 clercs. Preuves : `production/qa/evidence/story-037-*.png`.
 
+## La couronne (story 038, 20 décembre)
+
+Un **roi** règne sur les quatre maisons, élu par les seigneurs des maisons qui tiennent une terre (nul ne vote pour la
+sienne). Le premier est le seigneur le plus puissant. On élit son successeur deux ans plus tard, puis tous les 16 ans,
+ou quatre semaines après sa mort. Dans l'onglet **Pouvoir**, « La couronne » montre le roi, la date du scrutin et le
+vote de chaque électeur s'il avait lieu aujourd'hui. On y **soutient** une maison, ou l'on brigue la couronne pour la
+sienne. Dans le dialogue d'un seigneur électeur, on **plaide** une heure pour sa maison (une fois par semaine) ou l'on
+**achète** sa voix (50, 100 ou 200 d ; un honnête homme refuse et s'en offense). Si la maison soutenue l'emporte, le roi
+fait de toi le **bailli** de ta localité : 10 d par semaine, la grogne apaisée. Roi, tu rends un **décret** par saison
+(paix du roi, taille, grâce, franchise) et tu nommes les baillis.
+
+Fiche : `design/gdd/couronne.md`. Vérifié : 718 tests (33 nouveaux ; 54 mutations sur 55 attrapées, la dernière
+équivalente) ; `simulate.ts 1792 42` identique, 25,7 ms par jour simulé ; 8 graines : une élection disputée coûte
+environ 400 d de voix ; la paix du roi supprime les guerres (2,1 → 0), la franchise baisse la grogne (37,7 → 31,5), et
+un roi qui lève la taille chaque saison n'est jamais réélu. Preuves : `production/qa/evidence/story-038-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

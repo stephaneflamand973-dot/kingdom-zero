@@ -35,6 +35,7 @@ import { feedPrisoners, hourlyJustice } from './justice';
 import { caravanAmbushes, grainConvoyAmbushes, weeklyGangs } from './gangs';
 import { monthlyIntrigues, weeklyGovernance } from './nobility';
 import { weeklyUpbringing } from './education';
+import { weeklyCrown } from './couronne';
 import { birthdays, dailyFamily, dailyServants, feedChildren, settleEstate, successionCandidates, weeklyCourtship } from './family';
 import { npcBorrowing, ownedBusinesses, processLoans } from './finance';
 import { merchantFulfils, postOrder, processOrders, weeklyContractReview } from './contracts';
@@ -351,6 +352,7 @@ export function dayTick(state: GameState): void {
     weeklyGangs(state);
     weeklyCourtship(state);
     weeklyUpbringing(state); // story 037 : pensions, leçons, majorités et noces des promis
+    weeklyCrown(state); // story 038 : la couronne élective, l'élection, la solde des baillis
     weeklyPatronage(state);
     weeklyStewardship(state);
     weeklyPublicWorks(state);

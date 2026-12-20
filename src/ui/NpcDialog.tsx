@@ -14,6 +14,7 @@ import { lendForWar, PRET_GUERRE, warLoanRefusal, warLoanRemaining } from '../en
 import { activeCondotta, battlePay, companyMen, condottaRefusal, hireOutCompany } from '../engine';
 import { blackmail, blackmailable, blackmailPrice, blackmailRefusal, KIND_LABEL, playerSecrets, saleRefusal, secretSaleOffer, sellSecrets, tail, tailChance, tailRefusal } from '../engine';
 import { Crest } from './icons';
+import { CrownCampaign } from './Couronne';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
 import type { Game } from './useGame';
@@ -249,6 +250,7 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
         return <div className="talk-grid"><button className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => sellSecrets(s, lordId))}>Vendre tes secrets<small>{why ?? `${offer.secrets.length} coupable${offer.secrets.length > 1 ? 's' : ''} · ${offer.value} d · avis de recherche`}</small></button></div>;
       })()}
       <WarLoan game={game} lordId={lordId} run={run} />
+      <CrownCampaign game={game} lordId={lordId} run={run} />
     </>
   );
 }
