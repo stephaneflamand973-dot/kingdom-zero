@@ -691,8 +691,23 @@ export interface GameState {
   healerCalls?: Record<string, number>;
   /** Story 029 : dernier soin du joueur qui a compté pour la gratitude de ce patient (id → minute). */
   caredAt?: Record<string, number>;
+  /** Story 033 : le comptoir de prêt du joueur, s'il en a ouvert un. */
+  bank?: PlayerBank;
   /** Mode observateur (tests/simulations) : le joueur n'a ni besoins ni présence. */
   observer?: boolean;
+}
+
+/** Le comptoir de prêt du joueur (story 033) : les patrons de la localité et des localités voisines y empruntent. */
+export interface PlayerBank {
+  settlementId: string;
+  /** Taux affiché, par semaine (0,05 = 5 %). */
+  rate: number;
+  /** Ce que le joueur garde toujours en bourse : le comptoir ne prête pas en dessous. */
+  reserve: number;
+  openedDay: number;
+  /** Prêts consentis et deniers prêtés depuis l'ouverture. */
+  loans: number;
+  lent: number;
 }
 
 /** Le passé du personnage, dévoilé en chapitres (story 007). */

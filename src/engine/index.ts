@@ -51,3 +51,4 @@ export * from './medecine';
 export * from './eglise';
 export * from './guilde';
 export * from './echevinage';
+export * from './banque';

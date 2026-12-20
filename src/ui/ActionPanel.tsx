@@ -3,6 +3,7 @@ import { gatherHerbs, MEDECINE, needsCare, patientsNear, treat } from '../engine
 import { writeLetters, abbeyRefusal, churchTitle, cureName, cureRefusal, EGLISE, giveAlms, holdSchool, joinChurch, joinRefusal, leaveChurch, preach, pupilsOf, sermonPower, sermonRefusal, serveChurch, takeAbbey, takeCure } from '../engine';
 import { craftOf, craftGuild, daysToElection, GUILDE, guildMembers, guildTitle, guildVotes, joinGuild, joinGuildRefusal, juryChance, leaveGuild, masterpieceRefusal, mastersOf, playerGuild, presentMasterpiece, presentRefusal, setGuildDues, workMasterpiece } from '../engine';
 import { banquetCost, banquetRefusal, breadRecipients, breadRefusal, corveeCrew, corveeRefusal, councilOf, councilVotes, councilRanking, distributeBread, ECHEVINAGE, holdBanquet, isNotable, notablesOf, payCorvee, standForCouncil, standRefusal, withdrawCandidacy, manorOf } from '../engine';
+import { BANQUE, bankLoans, bankOutstanding, closeBank, openBank, openBankRefusal, setBankRate, setBankReserve } from '../engine';
 import type { GameState } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
@@ -80,6 +81,7 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
         <Church state={state} act={act} over={over} />
         <Guild state={state} act={act} over={over} />
         <Council state={state} act={act} over={over} />
+        <Bank state={state} act={act} over={over} />
         {practicableHere(state).length > 0 && (
           <details className="training">
             <summary className="small">S’entraîner ici ({practicableHere(state).length} exercice{practicableHere(state).length > 1 ? 's' : ''}, 1 h chacun)</summary>
@@ -211,6 +213,51 @@ function Guild({ state, act, over }: { state: GameState; act: Game['act']; over:
         <summary className="muted">Quitter la guilde…</summary>
         <button className="btn sm ghost" disabled={over} onClick={() => act(leaveGuild)}>Oui, quitter : le titre de {guildTitle(state, p)} sera perdu</button>
       </details>
+    </details>
+  );
+}
+
+/** Le comptoir de prêt du joueur (story 033), sur la place de sa localité. */
+function Bank({ state, act, over }: { state: GameState; act: Game['act']; over: boolean }) {
+  const p = state.characters[state.playerId];
+  const sid = settlementIdOf(state, p.homeId);
+  const st = state.settlements[sid];
+  if (p.locationId !== st.squareId) return null;
+  const b = state.bank;
+  const pct = (r: number) => `${Math.round(r * 100)} %`;
+  if (!b) {
+    const why = openBankRefusal(state);
+    return (
+      <details className="training bank">
+        <summary className="small">🏦 Ouvrir un comptoir de prêt</summary>
+        <p className="small muted">Les patrons de {st.name} et des environs qui doivent renflouer leur atelier emprunteraient chez toi, si ton taux vaut au plus celui des autres prêteurs, ou si personne d’autre ne veut d’eux. Un taux bas attire les bons payeurs ; un taux haut, ceux dont personne ne veut. Qui ne paie pas perd son argent, ses biens, puis son atelier, à ton profit : un mauvais payeur te rembourse souvent en sacs et en tonneaux, qu’il faudra revendre.</p>
+        <div className="action-grid">
+          <button className="btn" disabled={over || !!why} title={why ?? `30 min · ${BANQUE.licence} d de licence à l’intendance`} onClick={() => act(openBank)}>🏦 Ouvrir le comptoir ({BANQUE.licence} d)</button>
+        </div>
+        {why && <p className="small muted">{why}</p>}
+      </details>
+    );
+  }
+  const loans = bankLoans(state);
+  const name = (id: string) => `${state.characters[id].firstName} ${state.characters[id].lastName}`;
+  const day = toDate(state.time).day;
+  return (
+    <details className="training bank" open>
+      <summary className="small">🏦 Ton comptoir · {pct(b.rate)} par semaine · {loans.length} prêt{loans.length > 1 ? 's' : ''} en cours, {bankOutstanding(state)} d dus</summary>
+      <p className="small muted">Depuis le jour {b.openedDay} : {b.loans} prêt{b.loans > 1 ? 's' : ''}, {b.lent} d prêtés. Tu gardes toujours {b.reserve} d en bourse.</p>
+      <div className="small muted">Taux par semaine :</div>
+      <div className="seg">
+        {BANQUE.rates.map(r => <button key={r} className={r === b.rate ? 'on' : undefined} aria-pressed={r === b.rate} disabled={over} onClick={() => act(s => setBankRate(s, r))}>{pct(r)}</button>)}
+      </div>
+      <div className="small muted">Réserve gardée en bourse :</div>
+      <div className="seg">
+        {BANQUE.reserves.map(r => <button key={r} className={r === b.reserve ? 'on' : undefined} aria-pressed={r === b.reserve} disabled={over} onClick={() => act(s => setBankReserve(s, r))}>{r} d</button>)}
+      </div>
+      {loans.length > 0 && <ul className="small muted">
+        {loans.map(l => <li key={l.id}>{name(l.borrowerId)} : {l.remaining} d dus ({pct(l.weeklyRate)}), prochaine échéance {l.nextDueDay <= day ? 'aujourd’hui' : `dans ${l.nextDueDay - day} j`}{l.missed ? ` · ${l.missed} échéance${l.missed > 1 ? 's' : ''} manquée${l.missed > 1 ? 's' : ''}` : ''}</li>)}
+      </ul>}
+      <details className="small"><summary className="muted">Fermer le comptoir…</summary>
+        <button className="btn sm ghost" disabled={over} onClick={() => act(closeBank)}>Oui, ne plus prêter (les prêts en cours courent jusqu’à leur terme)</button></details>
     </details>
   );
 }

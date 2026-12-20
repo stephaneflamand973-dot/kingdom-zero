@@ -2657,6 +2657,20 @@ Fiche : `design/gdd/echevinage.md`. Vérifié : 619 tests (18 nouveaux ; toutes 
 grogne 29,2 → 27,5, faim et crimes inchangés). Une supplique au seigneur, essayée puis mesurée, a été retirée : elle
 appauvrissait la maison seigneuriale. Preuves : `production/qa/evidence/story-032-*.png`.
 
+## Le comptoir de prêt (story 033, 20 décembre)
+
+Sur la place de sa localité, avec au moins 200 d, « 🏦 Ouvrir le comptoir » (30 d de licence à l'intendance). Le
+joueur affiche un **taux par semaine** (2 à 10 %) et une **réserve** qu'il garde toujours en bourse (0 à 400 d). Les
+patrons de la localité et des localités voisines (une route) qui doivent renflouer leur atelier empruntent chez lui
+quand son taux vaut au plus celui du meilleur autre prêteur, ou quand personne d'autre ne veut d'eux. Le comptoir
+refuse les mauvais payeurs connus et ceux qui lui doivent déjà. Qui ne paie pas perd son argent, ses biens, puis son
+atelier, au profit du joueur : un mauvais payeur rembourse souvent en marchandises.
+
+Fiche : `design/gdd/banque.md`. Vérifié : 629 tests (10 nouveaux ; toutes les mutations utiles attrapées) ;
+`simulate.ts 1792 42` identique ; 20 graines × 224 jours à 3, 5 et 10 % avec 3 000 d de capital : 20 à 30 prêts,
+un sur cinq en défaut, gain prudent +260 à +320 d surtout en nature ; faim, grogne et ateliers en difficulté
+inchangés. Les lettres de change sont remises à plus tard. Preuves : `production/qa/evidence/story-033-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

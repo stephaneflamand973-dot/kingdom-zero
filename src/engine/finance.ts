@@ -10,6 +10,7 @@ import { toDate } from './time';
 import type { Business, Character, GameState, Inventory, ItemId, Loan } from './types';
 import { allBusinesses, charactersAt, fullName, hasTrait, newId, npcs, qty, de } from './util';
 import { aLieu, leLieu } from './grammaire';
+import { bankOffer, bankRecord } from './banque';
 
 export const MAX_DEBT = 220;
 
@@ -418,13 +419,20 @@ export function npcBorrowing(state: GameState): void {
       if (hasTrait(owner, 'prudent') && b.treasury > 0) continue;
       const amount = Math.max(40, Math.min(200, weekWages - b.treasury));
       const lenders = npcs(state).filter(l => l.id !== owner.id).sort((a, z) => z.money - a.money || (a.id < z.id ? -1 : 1));
+      let lender: Character | undefined, terms: LoanTerms | undefined;
       for (const l of lenders) {
         const t = loanTerms(state, l, owner, amount);
-        if (!t.ok) continue;
-        if (createLoan(state, l, owner, t, `pour renflouer ${leLieu(b.name)}`)) {
-          transferMoney(state, P.c(owner.id), P.b(b.id), Math.min(owner.money, t.amount));
+        if (t.ok) { lender = l; terms = t; break; }
+      }
+      // le comptoir du joueur (story 033), s'il n'est pas plus cher, ou si personne d'autre ne prête
+      const bank = bankOffer(state, owner, amount, terms);
+      if (bank) { lender = state.characters[state.playerId]; terms = bank; }
+      if (lender && terms) {
+        const loan = createLoan(state, lender, owner, terms, `pour renflouer ${leLieu(b.name)}`);
+        if (loan) {
+          if (bank) bankRecord(state, loan);
+          transferMoney(state, P.c(owner.id), P.b(b.id), Math.min(owner.money, terms.amount));
         }
-        break;
       }
     }
   }
