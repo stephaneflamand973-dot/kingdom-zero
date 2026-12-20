@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activeIncidents, chapterWaiting, pendingAffairCard, setAffairLater, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, setChapterLater, settlementIdOf, sleep, toDate, wait } from '../engine';
+import { activeIncidents, chapterWaiting, charactersAt, pendingAffairCard, setAffairLater, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, setChapterLater, settlementIdOf, sleep, toDate, wait } from '../engine';
 import { ActionPanel, nextStop } from './ActionPanel';
 import { sound } from './audio';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -19,6 +19,7 @@ import { useGame } from './useGame';
 import { usePrefs } from './prefs';
 import { VillageMap } from './VillageMap';
 import { useModal } from './a11y';
+import { MobileNav, useNarrow, type MobileButton, type MobilePane } from './MobileNav';
 
 const INDOOR = new Set(['tavern', 'bakery', 'forge', 'manor', 'houses', 'market']);
 
@@ -56,6 +57,7 @@ function Game() {
   useEffect(() => {
     const open = () => {
       setTab('affaires');
+      setPaneRaw('side');
       window.setTimeout(() => {
         const d = document.getElementById('charrettes') as HTMLDetailsElement | null;
         if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
@@ -66,6 +68,27 @@ function Game() {
   }, []);
   const p = state.characters[state.playerId];
   const d = toDate(state.time);
+  // story 025 : sur téléphone, une vue à la fois, choisie dans la barre du bas ; la vue survit au rechargement
+  const narrow = useNarrow();
+  const [pane, setPaneRaw] = useState<MobilePane>(() => {
+    try { const v = localStorage.getItem('kz-pane') as MobilePane | null; if (v && ['lieu', 'actions', 'side'].includes(v)) return v; } catch { /* stockage indisponible */ }
+    return 'lieu';
+  });
+  const setPane = useCallback((v: MobilePane) => {
+    setPaneRaw(v);
+    try { localStorage.setItem('kz-pane', v); } catch { /* ignoré */ }
+    window.scrollTo({ top: 0 });
+  }, []);
+  const lastTab = useRef<SideTab>(tab === 'journal' ? 'perso' : tab);
+  if (tab !== 'journal') lastTab.current = tab;
+  const pickView = (b: MobileButton) => {
+    if (b === 'moi') { setTab(lastTab.current); setPane('side'); }
+    else if (b === 'journal') { setTab('journal'); setPane('side'); }
+    else setPane(b);
+    sound.play('page');
+  };
+  const activeButton: MobileButton = pane === 'side' ? (tab === 'journal' ? 'journal' : 'moi') : pane;
+  const here = charactersAt(state, p.locationId).filter(c => !c.isPlayer).length;
   const blocked = !!state.encounter || !!state.pendingSuccession || !!state.gameOver;
   const saved = !game.startupError && !!game.store?.getItem('kingdom-zero:save:auto');
   const modalOpen = menu || help || !!talkTo || blocked || game.creating;
@@ -119,18 +142,21 @@ function Game() {
 
   return (
     <div className="app">
-      <a className="skip" href="#actions">Aller aux actions</a>
+      <a className="skip" href="#actions" onClick={() => setPaneRaw('actions')}>Aller aux actions</a>
       <TopBar state={state} onMenu={() => setMenu(true)} onHelp={() => setHelp(true)} soundOn={prefs.sound} onSound={() => update({ sound: !prefs.sound })} onSave={!blocked ? game.quickSave : undefined} />
-      <main className="layout">
+      <main className="layout" data-pane={narrow ? pane : undefined}>
         <div className="col-main">
-          <VillageMap state={state} onTravel={id => act(s => moveTo(s, id))} onSelect={() => { /* déjà sur place */ }} />
-          <LocationPanel game={game} onTalk={setTalkTo} />
+          <div className="pane" data-pane="lieu">
+            <VillageMap state={state} onTravel={id => act(s => moveTo(s, id))} onSelect={() => { /* déjà sur place */ }} />
+            <LocationPanel game={game} onTalk={setTalkTo} />
+          </div>
         </div>
         <div className="col-side">
-          <ActionPanel game={game} showGuide={prefs.guide} onHelp={() => setHelp(true)} />
-          <SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setLater(false)} onAffair={(id: string) => { setAffairLater(state, id, false); setStoryShown(v => v + 1); }} />
+          <div className="pane" data-pane="actions"><ActionPanel game={game} showGuide={prefs.guide} onHelp={() => setHelp(true)} /></div>
+          <div className="pane" data-pane="side"><SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setLater(false)} onAffair={(id: string) => { setAffairLater(state, id, false); setStoryShown(v => v + 1); }} /></div>
         </div>
       </main>
+      {narrow && !game.creating && <MobileNav active={activeButton} onPick={pickView} here={here} />}
       <Toasts toasts={game.toasts} onDismiss={game.dismiss} />
       {state.encounter && !state.gameOver && !state.pendingSuccession && <EncounterModal game={game} />}
       {afterFight && !state.encounter && <EncounterEnd text={afterFight} onClose={() => setAfterFight(null)} />}

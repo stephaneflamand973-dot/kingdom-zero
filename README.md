@@ -2535,6 +2535,18 @@ par semaine, 4 au pire ; intégrité exacte ; 25,1 ms par jour simulé (graine 7
 16 ans simulés identiques (graine 42) ; dans le jeu construit, au téléphone et sur ordinateur, la commande soignée, le
 comptoir et l'apprenti. Preuves : `production/qa/evidence/story-024-*.png`.
 
+## La barre du bas sur téléphone (story 025, 20 décembre)
+
+Sur téléphone et tablette, la page faisait 4 à 4,5 écrans de haut : les actions commençaient deux écrans sous la
+carte. Une barre fixe en bas de l'écran montre maintenant une vue à la fois :
+- **Lieu** : la carte et le lieu où tu es, avec le nombre de personnes présentes sur le bouton ;
+- **Actions** : le récit et les actions ;
+- **Moi** : les onglets de ton personnage ;
+- **Journal**.
+
+La vue ouverte survit au rechargement, et les notifications se posent au-dessus de la barre. Sur ordinateur, rien ne
+change. Preuves : `production/qa/evidence/story-025-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

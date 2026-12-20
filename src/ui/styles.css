@@ -633,3 +633,30 @@ details[open] > summary.sub::before { content: '▾'; }
 .affair-log li { padding: 8px 10px; border: 1px solid rgba(127,127,127,.35); border-radius: 8px; display: grid; gap: 4px; }
 .affair-log li.done { opacity: .75; }
 .affair-log .btn { justify-self: start; min-height: 44px; }
+
+/* ── Story 025 : la barre du bas, une vue à la fois sur téléphone et tablette ── */
+.pane { display: contents; }
+.mobile-nav { display: none; }
+@media (max-width: 1180px) {
+  .layout[data-pane] .pane { display: none; }
+  .layout[data-pane="lieu"] .pane[data-pane="lieu"],
+  .layout[data-pane="actions"] .pane[data-pane="actions"],
+  .layout[data-pane="side"] .pane[data-pane="side"] { display: contents; }
+  /* la colonne vide ne doit pas laisser d'écart */
+  .layout[data-pane="lieu"] .col-side,
+  .layout[data-pane="actions"] .col-main, .layout[data-pane="side"] .col-main { display: none; }
+  .app { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: #1b130c; border-top: 1px solid #6b5132;
+    box-shadow: 0 -6px 18px rgba(0,0,0,.45); }
+  .mobile-nav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 52px; background: none; border: none; border-radius: 8px; color: #cdb98f; font: inherit; cursor: pointer; }
+  .mobile-nav-btn.on { color: #f3d27a; background: rgba(201,162,74,.14); }
+  .mobile-nav-btn:focus-visible { outline: 2px solid #f3d27a; outline-offset: -2px; }
+  .mobile-nav-glyph { font-size: 1.25rem; line-height: 1; }
+  .mobile-nav-label { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+  .mobile-nav-badge { position: absolute; top: 2px; right: calc(50% - 28px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    background: #8f2d1f; color: #fff; font-size: .68rem; line-height: 17px; text-align: center; }
+  /* les notifications se posent au-dessus de la barre */
+  .toasts { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+}
