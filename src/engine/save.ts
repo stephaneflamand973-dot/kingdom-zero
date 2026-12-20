@@ -131,6 +131,8 @@ export function repairState(state: GameState): string[] {
     if (!(c.health >= 0 && c.health <= 100)) { c.health = Math.min(100, Math.max(0, Number(c.health) || 0)); fix(`${id} : santé corrigée`); }
     if (c.employerId && !state.businesses[c.employerId]) { c.employerId = undefined; fix(`${id} : employeur disparu`); }
     if (!c.alive && c.employerId) c.employerId = undefined;
+    // une partie d'avant la médecine (story 029) : la compétence part de zéro, sans le signaler
+    if (typeof c.skills.medecine !== 'number') c.skills.medecine = 0;
   }
   state.businessOrder = state.businessOrder.filter(id => !!state.businesses[id]);
   for (const id of state.businessOrder) {

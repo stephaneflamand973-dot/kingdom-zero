@@ -10,7 +10,7 @@ export type Inventory = Partial<Record<ItemId, number>>;
 export type AttrId = 'force' | 'endurance' | 'agilite' | 'intelligence' | 'charisme' | 'perception' | 'volonte';
 export type SkillId =
   | 'agriculture' | 'artisanat' | 'commerce' | 'combat'
-  | 'diplomatie' | 'discretion' | 'gestion' | 'commandement';
+  | 'diplomatie' | 'discretion' | 'gestion' | 'commandement' | 'medecine';
 
 export type TraitId =
   | 'travailleur' | 'paresseux' | 'avare' | 'genereux' | 'colerique'
@@ -97,6 +97,11 @@ export interface Character {
   attributes: Record<AttrId, number>; // 1..10
   skills: Record<SkillId, number>;    // 0..100
   skillXp: Partial<Record<SkillId, number>>;
+  /** Remèdes préparés avec les simples cueillis (story 029, le guérisseur) ; `herbProgress` : la part d'un remède en cours. */
+  remedies?: number;
+  /** Story 029 : la maison dont le joueur est le médecin (gages chaque lundi). */
+  physicianOf?: string;
+  herbProgress?: number;
   /** Plus haut grade obtenu par métier (phase 8) : un maître le reste chez un nouveau patron. */
   gradeHeld?: Partial<Record<SkillId, 'apprenti' | 'compagnon' | 'maitre' | 'contremaitre'>>;
   traits: TraitId[];
@@ -660,6 +665,10 @@ export interface GameState {
   incidents?: Incident[];
   /** Dernière heure où un PNJ a abordé le joueur de lui-même (phase 6). */
   lastApproach?: number;
+  /** Story 029 : quand un proche est venu chercher le joueur pour ce malade (id du malade → minute). */
+  healerCalls?: Record<string, number>;
+  /** Story 029 : dernier soin du joueur qui a compté pour la gratitude de ce patient (id → minute). */
+  caredAt?: Record<string, number>;
   /** Mode observateur (tests/simulations) : le joueur n'a ni besoins ni présence. */
   observer?: boolean;
 }

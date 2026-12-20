@@ -52,6 +52,7 @@ export const WORK_ENERGY_COST: Record<BusinessKind, number> = {
 export const SKILL_NAMES: Record<SkillId, string> = {
   agriculture: 'Agriculture', artisanat: 'Artisanat', commerce: 'Commerce', combat: 'Combat',
   diplomatie: 'Diplomatie', discretion: 'Discrétion', gestion: 'Gestion', commandement: 'Commandement',
+  medecine: 'Médecine',
 };
 export const ATTR_NAMES: Record<AttrId, string> = {
   force: 'Force', endurance: 'Endurance', agilite: 'Agilité', intelligence: 'Intelligence',

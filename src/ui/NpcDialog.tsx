@@ -8,6 +8,7 @@ import {
 } from '../engine';
 import { freeTalk, paroleInput, paroleRefusal, PAROLE, type ParoleTurn } from '../engine';
 import { leLieu, takeOver, takeoverOffer } from '../engine';
+import { becomePhysician, careChance, careFee, careRefusal, healerTitle, MEDECINE, needsCare, physicianRefusal, treat } from '../engine';
 import { Crest } from './icons';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
@@ -138,6 +139,19 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
             </div>
           </>
         )}
+        {needsCare(n) && (() => {
+          const why = careRefusal(state, npcId);
+          const fee = careFee(p, n);
+          const odds = `${Math.round(careChance(p) * 100)} % de réussite`;
+          return (<>
+            <h3 className="dialog-sub">Soins</h3>
+            <p className="muted small">{n.sick > 0 ? `${n.firstName} a la fièvre` : `${n.firstName} est ${n.sex === 'F' ? 'blessée' : 'blessé'}`} (santé {Math.floor(n.health)}).{why ? ` ${why}` : ''}</p>
+            <div className="talk-grid">
+              <button className="btn" disabled={!!why} onClick={() => run(s => treat(s, npcId))}>Soigner<small>1 h · un remède · {odds}</small></button>
+              {fee > 0 && <button className="btn ghost" disabled={!!why} onClick={() => run(s => treat(s, npcId, true))}>Soigner contre {fee} d<small>payé si le soin réussit · moins de gratitude</small></button>}
+            </div>
+          </>);
+        })()}
       </div>
     </div>
   );
@@ -164,6 +178,10 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
         {reqs.filter(r => r.show).map(r => (
           <button key={r.k} className="btn ghost" disabled={!!state.gameOver} onClick={() => run(s => petition(s, lordId, r.k))}>{r.label}<small>{r.hint}</small></button>
         ))}
+        {healerTitle(p) && p.physicianOf !== house.id && (() => {
+          const why = physicianRefusal(state, lordId);
+          return <button className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => becomePhysician(s, lordId))}>Proposer tes services de médecin<small>{why ?? `${MEDECINE.retainer} d chaque lundi, sur le trésor de la maison`}</small></button>;
+        })()}
         {activeWar(state, house.id) && <button className="btn" disabled={!!state.gameOver || state.muster?.houseId === house.id} onClick={() => run(s => muster(s, house.id))}>Promettre ton épée pour la bataille<small>{state.muster?.houseId === house.id ? 'promesse donnée' : `toi et tes ${retinue(state).length} homme(s) d’armes, lundi`}</small></button>}
       </div>
     </>

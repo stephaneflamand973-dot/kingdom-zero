@@ -15,9 +15,10 @@ import { chance, rand } from './rng';
 import { ensureRelation, getRelation, modifyRelation } from './social';
 import type { Character, GameState } from './types';
 import { charactersAt, clamp, fullName, hasTrait, qty } from './util';
-import { aLieu } from './grammaire';
+import { aLieu, ouLieu } from './grammaire';
+import { sickRelativeOf } from './medecine';
 
-export type ApproachKind = 'share_food' | 'creditor' | 'provoke' | 'declare' | 'job_offer' | 'invite';
+export type ApproachKind = 'share_food' | 'creditor' | 'provoke' | 'declare' | 'job_offer' | 'invite' | 'healer_call';
 
 const COOLDOWN_MIN = 4 * 60;
 
@@ -46,6 +47,8 @@ function candidatesFor(state: GameState, p: Character): Candidate[] {
       const b = ownedBusinesses(state, n).find(x => x.kind !== 'manor' && isHiring(state, x));
       if (b) out.push({ kind: 'job_offer', npc: n, weight: 3 });
     }
+    // story 029 : un proche a la fièvre, et le joueur soigne
+    if (r.affinity >= 0 && sickRelativeOf(state, n)) out.push({ kind: 'healer_call', npc: n, weight: 4 });
     if (r.affinity >= 25 && p.needs.social < 45 && !working && hour >= 17 && hour <= 22) out.push({ kind: 'invite', npc: n, weight: 2 + (hasTrait(n, 'sociable') ? 2 : 0) });
   }
   return out.filter(c => c.weight > 0);
@@ -103,6 +106,14 @@ function perform(state: GameState, p: Character, { kind, npc: n }: Candidate): s
       const b = ownedBusinesses(state, n).find(x => x.kind !== 'manor' && isHiring(state, x));
       if (!b) return undefined;
       return say(`${fullName(n)} t'aborde : « Je cherche des bras ${aLieu(b.name)}, ${b.wage} d de l'heure. Passe me voir si ça te dit. »`, 1);
+    }
+    case 'healer_call': {
+      const x = sickRelativeOf(state, n);
+      if (!x) return undefined;
+      (state.healerCalls ??= {})[x.id] = state.time;
+      const who = n.parentIds.includes(x.id) ? (x.sex === 'F' ? 'Ma mère' : 'Mon père') : x.parentIds.includes(n.id) ? (x.sex === 'F' ? 'Ma fille' : 'Mon fils')
+        : n.spouseId === x.id ? (x.sex === 'F' ? 'Ma femme' : 'Mon mari') : (x.sex === 'F' ? 'Ma sœur' : 'Mon frère');
+      return say(`${fullName(n)} t'arrête : « ${who}, ${x.firstName}, a la fièvre. Toi qui soignes, passerais-tu ${x.sex === 'F' ? 'la' : 'le'} voir ? ${x.sex === 'F' ? 'Elle' : 'Il'} est ${ouLieu(state.locations[x.locationId])}. »`, 2);
     }
     case 'invite': {
       p.needs.social = clamp(p.needs.social + 15, 0, 100);

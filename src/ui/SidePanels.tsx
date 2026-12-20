@@ -11,7 +11,7 @@ import {
   moodOf, professionName, qty, referencePrice, relationLabel, reputation, reputationByPlace, reputationLabel, SKILL_NAMES, xpForNextLevel,
   charterCaravan, charterQuote, bestLoad, escortCandidates, playerCaravans, roadPath, CARAVAN_CAPACITY, inventoryText,
   ownQuote, purchaseCost, saleValue, routeRisk, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
-  eat, drinkAle,
+  eat, drinkAle, healerTitle,
   type AttrId, type Character, type GameState, type ItemId, type SkillId, type WorldEvent,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
@@ -67,7 +67,7 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
   return (
     <div className="perso">
       <div className="perso-head">
-        <div><h3>{fullName(p)}</h3><div className="muted">{p.age} ans · {professionName(p)} · {moodOf(p)}</div>
+        <div><h3>{fullName(p)}</h3><div className="muted">{p.age} ans · {professionName(p)}{healerTitle(p) ? ` · ${healerTitle(p)}` : ''} · {moodOf(p)}</div>
           {(p.perks ?? []).length > 0 && <div className="traits">{p.perks!.map(id => { const d = PERKS.find(x => x.id === id); const t = d && perkText(d, p.sex); return <span key={id} className="trait" title={t?.description}>{t?.name}</span>; })}</div>}</div>
         <div className="rep"><div className="tb-sub">Réputation</div><strong>{reputationLabel(rep.score, rep.known, p.sex)}</strong><div className="muted small">{rep.known > 1 ? `${rep.known} personnes te connaissent` : rep.known === 1 ? '1 personne te connaît' : 'Personne ne te connaît encore'}</div></div>
       </div>
@@ -144,7 +144,8 @@ function Inv({ game }: { game: Game }) {
   return (
     <div>
       <div className="inv-money">Bourse : <b>{p.money} d</b> · Valeur estimée des biens : <b>{value} d</b></div>
-      {items.length === 0 && <p className="muted">Ta besace est vide.</p>}
+      {items.length === 0 && !(p.remedies ?? 0) && <p className="muted">Ta besace est vide.</p>}
+      {(p.remedies ?? 0) > 0 && <p className="small">🌿 <b>{p.remedies} remède{p.remedies! > 1 ? 's' : ''}</b> <span className="muted">· un remède et une heure pour soigner un malade ou un blessé</span></p>}
       <ul className="inv">
         {items.map(i => <li key={i}><span className="ico big">{ITEM_ICON[i]}</span><div><b>{qty(p.inventory, i)} × {qty(p.inventory, i) > 1 ? ITEMS[i].plural : ITEMS[i].name}</b><div className="muted small">{ITEMS[i].food ? `Nourriture (−${ITEMS[i].food} faim)` : 'Marchandise'} · ~{referencePrice(state, i) ?? ITEMS[i].base} d pièce</div></div>
           {(i === 'bread' || i === 'grain') && <button className="btn sm ghost" disabled={over || p.needs.hunger < 5} title={p.needs.hunger < 5 ? "Tu n'as pas faim." : '15 min'} onClick={() => act(s => eat(s, i))}>Manger</button>}

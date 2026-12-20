@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 546 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 563 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2582,6 +2582,28 @@ Fiche : `design/gdd/transmission.md`. Vérifié : 546 tests (9 nouveaux, 11 muta
 paiement inchangés à la marge ; intégrité et bilan d'argent à 0) ; 16 ans simulés sur les graines 42, 7 et 11
 (intégrité et bilan à 0) ; reprise jouée dans le jeu construit, sur ordinateur et au téléphone. Preuves :
 `production/qa/evidence/story-028-*.png`.
+
+## Le guérisseur (story 029, 20 décembre)
+
+Une nouvelle voie : soigner. La compétence **Médecine** part de 0. Aux champs et au bois, de jour, « 🌿 Cueillir des
+simples (2 h) » donne des remèdes (plus en été, presque rien l'hiver ; l'agriculture aide). Un remède et une heure
+soignent un malade ou un blessé (santé sous 70) : l'onglet Actions liste ceux de la localité (« Malades et blessés
+ici », avec « Y aller »), et la fenêtre de l'habitant a une section « Soins », même s'il dort. « 🩹 Te soigner »
+soigne le joueur.
+- Le soin réussit de 45 % (débutant) à 95 % : la fièvre tombe, la santé remonte de 10 à 30. Raté, il rend 3 de santé.
+- Le patient et sa famille de la localité s'en souviennent (une fois par jour et par patient), et le bruit court.
+  « Soigner contre N d » rapporte quelques deniers si le soin réussit, contre moitié moins de gratitude.
+- Au chevet d'un fiévreux, on peut prendre sa fièvre (10 % au début, moins avec le savoir).
+- Grades : rebouteux (10), guérisseur (30), médecin (60), affichés dans l'onglet Personnage et dans la chronique.
+  Dès le premier, les habitants dont un proche a la fièvre viennent te chercher.
+- Médecin, et estimé d'un seigneur (affinité 20) : « Proposer tes services de médecin » dans sa fenêtre ; 40 d
+  chaque lundi sur le trésor de sa maison.
+
+Fiche : `design/gdd/guerisseur.md`. Vérifié : 563 tests (17 nouveaux, 24 mutations du code toutes attrapées) ;
+`simulate.ts 1792 42` identique à avant (la compétence n'est pas tirée au hasard, rien ne change sans le joueur) ;
+une année de guérisseur mesurée sur 3 graines (33 à 53 soins, 81 à 136 d, réputation locale jusqu'à 47) ; soins,
+cueillette et prix joués dans le jeu construit, sur ordinateur et au téléphone. Preuves :
+`production/qa/evidence/story-029-*.png`.
 
 ## Playtests
 

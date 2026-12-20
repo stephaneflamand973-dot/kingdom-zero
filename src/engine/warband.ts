@@ -270,7 +270,7 @@ export function hireSellsword(state: GameState, key: string): ActionResult {
     profession: 'soldat', homeId: inn.locationId, locationId: p.locationId, money: 0, inventory: {}, health: 95, sick: 0,
     needs: { hunger: 20, energy: 80, social: 50 },
     attributes: { force: o.force, endurance: o.endurance, agilite: o.agilite, intelligence: 4, charisme: 4, perception: 5, volonte: 5 },
-    skills: { agriculture: 5, artisanat: 5, commerce: 5, combat: o.combat, diplomatie: 0, discretion: 5, gestion: 0, commandement: 5 },
+    skills: { agriculture: 5, artisanat: 5, commerce: 5, combat: o.combat, diplomatie: 0, discretion: 5, gestion: 0, commandement: 5, medecine: 0 },
     skillXp: {}, traits: ['loyal'], goal: { kind: 'servir' }, relations: {}, knownEvents: [],
     activity: { kind: 'idle', locationId: p.locationId, since: state.time, note: 'Vient d’être engagé' },
     unpaidWages: 0, hoursWorkedToday: 0, lastMealTime: state.time, forageProgress: 0,

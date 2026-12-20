@@ -187,7 +187,7 @@ export function dailyFamily(state: GameState): void {
 }
 
 const ATTRS: AttrId[] = ['force', 'endurance', 'agilite', 'intelligence', 'charisme', 'perception', 'volonte'];
-const SKILLS: SkillId[] = ['agriculture', 'artisanat', 'commerce', 'combat', 'diplomatie', 'discretion', 'gestion', 'commandement'];
+const SKILLS: SkillId[] = ['agriculture', 'artisanat', 'commerce', 'combat', 'diplomatie', 'discretion', 'gestion', 'commandement', 'medecine'];
 
 export function createChild(state: GameState, mother: Character, father?: Character): Character {
   const sex = chance(state, 0.5) ? 'M' : 'F';

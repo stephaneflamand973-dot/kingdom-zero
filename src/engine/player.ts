@@ -326,6 +326,7 @@ export const PRACTICE: Record<SkillId, { kinds: string[]; note: string; label: s
   artisanat: { kinds: ['forge', 'bakery'], note: 'S’exerce à l’établi', label: 'S’exercer à l’artisanat', you: 'Tu t’exerces une heure à l’établi.' },
   commerce: { kinds: ['market'], note: 'Observe les marchands et leurs comptes', label: 'Étudier le négoce', you: 'Tu observes une heure les marchands et leurs comptes.' },
   gestion: { kinds: ['manor'], note: 'Étudie les registres de l’intendance', label: 'Étudier les registres', you: 'Tu étudies une heure les registres de l’intendance.' },
+  medecine: { kinds: ['farm', 'woodlot'], note: 'Étudie les simples', label: 'Étudier les simples', you: 'Tu passes une heure à reconnaître les simples et leurs vertus.' },
   diplomatie: { kinds: ['tavern'], note: 'S’exerce à l’art de la parole', label: 'S’exercer à la parole', you: 'Tu t’exerces une heure à l’art de la parole.' },
 };
 

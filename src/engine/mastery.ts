@@ -95,5 +95,6 @@ export const SKILL_EFFECTS: Record<SkillId, string> = {
   diplomatie: 'Conversations, parlementer, audiences, cour ; augmentations de salaire.',
   discretion: 'Larcins sans être vu.',
   gestion: 'Promotion au rang de contremaître ; propriétaire : outils ménagés, moins de pertes en réserve.',
+  medecine: 'Soigner fièvres et blessures : plus de chances de guérir, des soins plus forts, des remèdes cueillis plus vite ; rebouteux à 10, guérisseur à 30, médecin à 60.',
   commandement: 'Tes hommes d’armes, tes soldats et ta maison frappent plus fort et tiennent mieux ; un homme de plus par 25 points.',
 };

@@ -68,6 +68,7 @@ const NPCS: NpcSpec[] = [
   { id: 'ermengarde', first: 'Ermengarde', last: 'Vasseur', age: 68, sex: 'F', prof: 'sans_emploi', home: 'houses_b', money: 90, traits: ['genereux', 'sociable', 'bavard'], skills: { diplomatie: 30, agriculture: 20 } },
 ];
 
+// la médecine (story 029) n'est pas tirée au hasard : l'ajouter ici changerait tous les mondes déjà générés
 const ALL_SKILLS: SkillId[] = ['agriculture', 'artisanat', 'commerce', 'combat', 'diplomatie', 'discretion', 'gestion', 'commandement'];
 const ALL_ATTRS: AttrId[] = ['force', 'endurance', 'agilite', 'intelligence', 'charisme', 'perception', 'volonte'];
 
@@ -98,7 +99,7 @@ export function createWorld(seed: number, setup?: PlayerSetup): GameState {
     profession: 'journalier', homeId: 'square', locationId: 'square', money: 0, inventory: { bread: 1 },
     health: 100, sick: 0, needs: { hunger: 35, energy: 85, social: 50 },
     attributes: { force: 5, endurance: 5, agilite: 5, intelligence: 5, charisme: 5, perception: 5, volonte: 5 },
-    skills: { agriculture: 10, artisanat: 8, commerce: 8, combat: 10, diplomatie: 10, discretion: 8, gestion: 5, commandement: 2 },
+    skills: { agriculture: 10, artisanat: 8, commerce: 8, combat: 10, diplomatie: 10, discretion: 8, gestion: 5, commandement: 2, medecine: 0 },
     skillXp: {}, traits: [], goal: { kind: 'survivre' }, relations: {}, knownEvents: [],
     activity: { kind: 'idle', locationId: 'square', since: 0, note: 'Arrive au village' },
     unpaidWages: 0, hoursWorkedToday: 0, lastMealTime: 0, forageProgress: 0,
@@ -167,6 +168,7 @@ export function addNpc(state: GameState, s: NpcSpec): Character {
   for (const a of ALL_ATTRS) attributes[a] = s.attrs?.[a] ?? randInt(state, 3, 6);
   const skills = {} as Record<SkillId, number>;
   for (const k of ALL_SKILLS) skills[k] = s.skills[k] ?? randInt(state, 0, 8);
+  skills.medecine = s.skills.medecine ?? 0;
   const c: Character = {
     id: s.id, firstName: s.first, lastName: s.last, age: s.age, sex: s.sex, isPlayer: false, alive: true,
     profession: s.prof, homeId: s.home, employerId: s.job, locationId: s.home, money: s.money,

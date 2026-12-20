@@ -1,4 +1,5 @@
 import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, nearbyBed, moveTo, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES, escortOffers, escortOfferText, escortConvoy } from '../engine';
+import { gatherHerbs, MEDECINE, needsCare, patientsNear, treat } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
@@ -50,6 +51,8 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
           {(() => { const t = upcomingTourney(state, settlementIdOf(state, p.locationId)); return t && tourneyOpen(state, t) ? <button className="btn" disabled={over || p.money < TOURNEY_FEE} onClick={() => act(enterTourney)} title={`Tournoi : ${t.purse} d au vainqueur, plus les droits`}>⚔ Entrer en lice ({TOURNEY_FEE} d)</button> : null; })()}
           {orgsOf(state, p.id, 'house').some(h => h.roles[p.id] === 'soldat') && (loc.kind === 'square' || loc.kind === 'road') && <button className="btn" disabled={over} onClick={() => act(s => patrol(s, 4))} title="4 h · service de la garnison">🛡 Patrouiller (4 h)</button>}
           {loc.kind === 'woodlot' && <button className="btn" disabled={over} onClick={() => act(s => forage(s, 3))} title="3 h · Agriculture">🪵 Ramasser du bois (3 h)</button>}
+          {MEDECINE.gatherKinds.includes(loc.kind) && <button className="btn" disabled={over} onClick={() => act(s => gatherHerbs(s, 2))} title={`2 h · Agriculture et Médecine · tu as ${p.remedies ?? 0} remède${(p.remedies ?? 0) > 1 ? 's' : ''}`}>🌿 Cueillir des simples (2 h)</button>}
+          {needsCare(p) && (p.remedies ?? 0) > 0 && <button className="btn" disabled={over} onClick={() => act(s => treat(s, s.playerId))} title="1 h · un remède · Médecine">🩹 Te soigner</button>}
           {loc.kind === 'woodlot' && <button className="btn" disabled={over} onClick={() => act(s => forage(s, 3, 'grain'))} title="3 h · racines, baies et glands : maigre pitance, surtout l’hiver">🌰 Cueillir (3 h)</button>}
         </div>
         {/* un convoi part d'ici : l'offre en une phrase, un seul bouton (stories 002 et 003, comme « Y aller », C115) */}
@@ -59,6 +62,17 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
             <button className="btn" disabled={over} onClick={() => act(s => escortConvoy(s, o.id))} aria-label={`Escorter ${o.label} jusqu’à ${o.toName}`}>🛡 Escorter</button>
           </div>
         ))}
+        {((p.remedies ?? 0) > 0 || p.skills.medecine > 0) && patientsNear(state).length > 0 && (
+          <details className="training">
+            <summary className="small">Malades et blessés ici ({patientsNear(state).length})</summary>
+            <ul className="patients small">
+              {patientsNear(state).slice(0, 6).map(c => (
+                <li key={c.id}><b>{c.firstName} {c.lastName}</b> · {c.sick > 0 ? 'fièvre' : `blessé${c.sex === 'F' ? 'e' : ''}`}, santé {Math.floor(c.health)} · {c.locationId === p.locationId ? 'ici : ouvre sa fiche' : state.locations[c.locationId].name}
+                  {c.locationId !== p.locationId && <> <button className="btn sm ghost" disabled={over} onClick={() => act(s => moveTo(s, c.locationId))}>Y aller</button></>}</li>
+              ))}
+            </ul>
+          </details>
+        )}
         {practicableHere(state).length > 0 && (
           <details className="training">
             <summary className="small">S’entraîner ici ({practicableHere(state).length} exercice{practicableHere(state).length > 1 ? 's' : ''}, 1 h chacun)</summary>

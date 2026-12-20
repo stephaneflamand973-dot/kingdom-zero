@@ -40,6 +40,7 @@ import { merchantFulfils, postOrder, processOrders, weeklyContractReview } from 
 import { announceTourneys, hourlyTourneys } from './tourney';
 import { weeklyBooks } from './enterprise';
 import { weeklyTransmissions } from './transmission';
+import { physicianWeek } from './medecine';
 import { gestionSpoil } from './mastery';
 import { festivalTonight, initialAmbition, jobHopping, processAmbitions, startFestivals, trySlander } from './society';
 import { ITEM_IDS } from './data';
@@ -156,6 +157,7 @@ export function hourTick(state: GameState): void {
   if (d.hour === 7) {
     if (d.weekday === 0 && d.day > 0) jobHopping(state);
     if (d.weekday === 0 && d.day > 0) weeklyTransmissions(state); // la transmission des ateliers (story 028)
+    if (d.weekday === 0 && d.day > 0) physicianWeek(state); // les gages du médecin d'une maison (story 029)
     npcBorrowing(state);
   }
   if (d.hour === 7 || d.hour === 13) for (const b of allBusinesses(state)) manageBusiness(state, b, d.hour === 13);
@@ -536,7 +538,7 @@ function migrant(state: GameState, settlementId: string, sex: 'M' | 'F', ages: [
     locationId: st.squareId, money, inventory: { bread: 2 }, health: 90, sick: 0,
     needs: { hunger: 30, energy: 70, social: 40 },
     attributes: { force: randInt(state, 3, 7), endurance: randInt(state, 3, 7), agilite: randInt(state, 3, 7), intelligence: randInt(state, 3, 7), charisme: randInt(state, 3, 7), perception: randInt(state, 3, 7), volonte: randInt(state, 3, 7) },
-    skills: { agriculture: randInt(state, 5, 30), artisanat: randInt(state, 5, 25), commerce: randInt(state, 0, 15), combat: randInt(state, 0, 15), diplomatie: randInt(state, 0, 15), discretion: randInt(state, 0, 15), gestion: randInt(state, 0, 10), commandement: 0 },
+    skills: { agriculture: randInt(state, 5, 30), artisanat: randInt(state, 5, 25), commerce: randInt(state, 0, 15), combat: randInt(state, 0, 15), diplomatie: randInt(state, 0, 15), discretion: randInt(state, 0, 15), gestion: randInt(state, 0, 10), commandement: 0, medecine: 0 },
     skillXp: {}, traits: [pick(state, ['travailleur', 'sociable', 'timide', 'honnete', 'malhonnete', 'paresseux'] as const), pick(state, ['ambitieux', 'loyal', 'bavard', 'prudent', 'rancunier', 'genereux'] as const)],
     goal: { kind: 'trouver_emploi' }, relations: {}, knownEvents: [],
     activity: { kind: 'idle', locationId: st.squareId, since: state.time, note: 'Vient d’arriver' },
