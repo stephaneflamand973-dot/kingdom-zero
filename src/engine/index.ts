@@ -50,3 +50,4 @@ export * from './transmission';
 export * from './medecine';
 export * from './eglise';
 export * from './guilde';
+export * from './echevinage';

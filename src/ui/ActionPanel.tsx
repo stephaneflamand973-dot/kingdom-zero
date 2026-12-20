@@ -2,6 +2,7 @@ import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, T
 import { gatherHerbs, MEDECINE, needsCare, patientsNear, treat } from '../engine';
 import { writeLetters, abbeyRefusal, churchTitle, cureName, cureRefusal, EGLISE, giveAlms, holdSchool, joinChurch, joinRefusal, leaveChurch, preach, pupilsOf, sermonPower, sermonRefusal, serveChurch, takeAbbey, takeCure } from '../engine';
 import { craftOf, craftGuild, daysToElection, GUILDE, guildMembers, guildTitle, guildVotes, joinGuild, joinGuildRefusal, juryChance, leaveGuild, masterpieceRefusal, mastersOf, playerGuild, presentMasterpiece, presentRefusal, setGuildDues, workMasterpiece } from '../engine';
+import { banquetCost, banquetRefusal, breadRecipients, breadRefusal, corveeCrew, corveeRefusal, councilOf, councilVotes, councilRanking, distributeBread, ECHEVINAGE, holdBanquet, isNotable, notablesOf, payCorvee, standForCouncil, standRefusal, withdrawCandidacy, manorOf } from '../engine';
 import type { GameState } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
@@ -78,6 +79,7 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
         )}
         <Church state={state} act={act} over={over} />
         <Guild state={state} act={act} over={over} />
+        <Council state={state} act={act} over={over} />
         {practicableHere(state).length > 0 && (
           <details className="training">
             <summary className="small">S’entraîner ici ({practicableHere(state).length} exercice{practicableHere(state).length > 1 ? 's' : ''}, 1 h chacun)</summary>
@@ -209,6 +211,49 @@ function Guild({ state, act, over }: { state: GameState; act: Game['act']; over:
         <summary className="muted">Quitter la guilde…</summary>
         <button className="btn sm ghost" disabled={over} onClick={() => act(leaveGuild)}>Oui, quitter : le titre de {guildTitle(state, p)} sera perdu</button>
       </details>
+    </details>
+  );
+}
+
+/** L'échevinage de sa localité (story 032) : briguer, recevoir les notables, et les gestes du maire. */
+function Council({ state, act, over }: { state: GameState; act: Game['act']; over: boolean }) {
+  const p = state.characters[state.playerId];
+  const loc = state.locations[p.locationId];
+  const sid = settlementIdOf(state, p.homeId);
+  const st = state.settlements[sid];
+  if (loc.settlementId !== sid || (loc.kind !== 'square' && loc.kind !== 'tavern')) return null;
+  const k = councilOf(state, sid);
+  const notable = isNotable(state, p, sid);
+  const running = !!k?.candidates.includes(p.id), seated = !!k?.members.includes(p.id), mayor = k?.mayorId === p.id;
+  if (loc.kind === 'tavern' && !running && !seated) return null;
+  const notables = notablesOf(state, sid).filter(c => !c.isPlayer);
+  const name = (id: string) => id === p.id ? 'toi' : `${state.characters[id].firstName} ${state.characters[id].lastName}`;
+  const day = toDate(state.time).day;
+  const votes = k ? councilVotes(state, sid) : {};
+  const ranking = k ? councilRanking(state, sid) : [];
+  const myRank = ranking.indexOf(p.id);
+  const stand = standRefusal(state), banquet = banquetRefusal(state);
+  const bread = breadRefusal(state), corvee = corveeRefusal(state);
+  return (
+    <details className="training council" open={running || seated}>
+      <summary className="small">🏛 L’échevinage de {st.name}{mayor ? ' · tu es maire' : seated ? ` · tu es ${p.sex === 'F' ? 'échevine' : 'échevin'}` : running ? ' · candidat' + (p.sex === 'F' ? 'e' : '') : ''}</summary>
+      {!k && <p className="small muted">Les {notables.length + (notable ? 1 : 0)} notables de {st.name} (patrons d’un atelier ou d’un commerce, maîtres d’une guilde) éliraient {ECHEVINAGE.seats} échevins, dont le maire, pour un an. Le maire touche {ECHEVINAGE.mayorPay} d par semaine et dispose de la caisse de l’intendance pour le pain et les chemins.</p>}
+      {k && <p className="small muted">{k.mayorId ? `Maire : ${name(k.mayorId)}` : 'Pas encore de maire'}{k.members.length > 1 ? ` · échevins : ${k.members.slice(1).map(name).join(', ')}` : ''} · élection dans {k.nextElection - day} jours · intendance {manorOf(state, sid).treasury} d.</p>}
+      {running && <p className="small muted">Si l’on votait aujourd’hui : {votes[p.id] ?? 0} voix sur {notables.length}, {myRank + 1}<sup>e</sup>{myRank >= 0 && myRank < ECHEVINAGE.seats ? ' : élu' + (p.sex === 'F' ? 'e' : '') : ` : il faut être dans les ${ECHEVINAGE.seats} premiers`}. Chaque notable vote pour celui qu’il estime le plus.</p>}
+      <div className="action-grid">
+        {loc.kind === 'square' && !running && <button className="btn" disabled={over || !!stand} title={stand ?? '30 min'} onClick={() => act(standForCouncil)}>🏛 Briguer l’échevinage</button>}
+        {(running || seated) && <button className="btn" disabled={over || !!banquet} title={banquet ?? `2 h · ${notables.length} convives · chacun t’estime de ${ECHEVINAGE.banquetAffinity} de plus`} onClick={() => act(holdBanquet)}>🍷 Recevoir les notables ({banquetCost(state)} d)</button>}
+        {mayor && loc.kind === 'square' && <>
+          <button className="btn" disabled={over || !!bread} title={bread ?? `1 h · ${breadRecipients(state, sid).length} habitants pauvres qui ont faim · ${ECHEVINAGE.breadLoaves} miches chacun, prises au pain en trop des fournils ; payées par l’intendance tant qu’elle garde ${ECHEVINAGE.townReserve} d, sinon de ta poche`} onClick={() => act(distributeBread)}>🍞 Distribuer le pain</button>
+          <button className="btn" disabled={over || !!corvee} title={corvee ?? `2 h · ${corveeCrew(state, sid).length} sans-emploi à ${ECHEVINAGE.corveePay} d · chemins ${Math.round(st.infrastructure)} · payés par l’intendance tant qu’elle garde ${ECHEVINAGE.townReserve} d, sinon de ta poche`} onClick={() => act(payCorvee)}>⛏ Payer la corvée des chemins</button>
+        </>}
+      </div>
+      {loc.kind === 'square' && !running && stand && notable && <p className="small muted">{stand}</p>}
+      {loc.kind === 'square' && !k && !notable && <p className="small muted">{stand}</p>}
+      {(running || seated) && banquet && loc.kind === 'tavern' && <p className="small muted">{banquet}</p>}
+      {(running || seated) && loc.kind === 'square' && <p className="small muted">Le banquet des notables se donne le soir, à l’auberge, une fois par semaine.</p>}
+      {running && loc.kind === 'square' && <details className="small"><summary className="muted">Ne plus briguer…</summary>
+        <button className="btn sm ghost" disabled={over} onClick={() => act(withdrawCandidacy)}>Oui, je ne me représenterai pas</button></details>}
     </details>
   );
 }

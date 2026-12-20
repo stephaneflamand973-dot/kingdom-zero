@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 601 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 619 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2640,6 +2640,22 @@ Fiche : `design/gdd/guilde.md`. Vérifié : 601 tests (18 nouveaux, 36 mutations
 `simulate.ts 1792 42` identique ; 224 jours sur 5 graines avec et sans guilde (maître juré au 28e jour, argent et
 défauts de paiement inchangés à la marge, deux fois plus de secours de guilde) ; entrée, jury, maîtresse de la guilde
 joués dans le jeu construit, sur ordinateur et au téléphone. Preuves : `production/qa/evidence/story-031-*.png`.
+
+## L'échevinage (story 032, 20 décembre)
+
+Les notables d'une localité élisent trois échevins, dont le premier est maire. Sont notables les patrons d'un atelier
+ou d'un commerce et les maîtres d'une guilde. Sur la place, « 🏛 L'échevinage de … » permet de **briguer** : l'élection
+a lieu un lundi, au moins 7 jours plus tard, puis chaque année. Chaque notable vote pour celui qu'il estime le plus.
+- **Campagne** : « Recevoir les notables » à l'auberge, le soir, une fois par semaine (3 d par convive, +4 d'estime).
+- **Maire** : 5 d de gages par semaine ; « Distribuer le pain » aux pauvres qui ont faim (pris au pain en trop des
+  fournils) et « Payer la corvée des chemins » aux sans-emploi, une fois par semaine chacun. L'intendance paie tant
+  qu'elle garde 300 d (sa soupe, ses gardes) ; au-delà, c'est de ta poche.
+- Le titre « maire de … » ou « échevin(e) de … » s'affiche dans l'en-tête.
+
+Fiche : `design/gdd/echevinage.md`. Vérifié : 619 tests (18 nouveaux ; toutes les mutations du code attrapées) ;
+`simulate.ts 1792 42` identique ; 224 jours sur 45 graines avec et sans maire (chemins 56 → 90, prospérité 75 → 79,5,
+grogne 29,2 → 27,5, faim et crimes inchangés). Une supplique au seigneur, essayée puis mesurée, a été retirée : elle
+appauvrissait la maison seigneuriale. Preuves : `production/qa/evidence/story-032-*.png`.
 
 ## Playtests
 

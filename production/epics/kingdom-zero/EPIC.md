@@ -43,3 +43,4 @@
 | 029 | Le guérisseur | Logic | Complete | N/A (minimal — no ADRs) |
 | 030 | L'Église | Logic | Complete | N/A (minimal — no ADRs) |
 | 031 | Les guildes de métier | Logic | Complete | N/A (minimal — no ADRs) |
+| 032 | L'échevinage (échevin et maire) | Logic | Complete | N/A (minimal — no ADRs) |

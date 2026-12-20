@@ -43,6 +43,7 @@ import { weeklyTransmissions } from './transmission';
 import { physicianWeek } from './medecine';
 import { titheWeek } from './eglise';
 import { craftGuildWeek } from './guilde';
+import { councilWeek } from './echevinage';
 import { gestionSpoil } from './mastery';
 import { festivalTonight, initialAmbition, jobHopping, processAmbitions, startFestivals, trySlander } from './society';
 import { ITEM_IDS } from './data';
@@ -162,6 +163,7 @@ export function hourTick(state: GameState): void {
     if (d.weekday === 0 && d.day > 0) physicianWeek(state); // les gages du médecin d'une maison (story 029)
     if (d.weekday === 0 && d.day > 0) titheWeek(state); // la dîme du curé joueur (story 030)
     if (d.weekday === 0 && d.day > 0) craftGuildWeek(state); // guildes de métier : élection, gages (story 031)
+    if (d.weekday === 0 && d.day > 0) councilWeek(state); // l'échevinage : élection, gages du maire (story 032)
     npcBorrowing(state);
   }
   if (d.hour === 7 || d.hour === 13) for (const b of allBusinesses(state)) manageBusiness(state, b, d.hour === 13);

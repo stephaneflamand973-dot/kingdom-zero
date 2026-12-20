@@ -206,7 +206,7 @@ export type EventType =
   | 'ambush' | 'racket' | 'vandalism' | 'recruit' | 'arrest' | 'jail' | 'bounty' | 'tribute' | 'tax_change'
   | 'revolt' | 'war' | 'battle' | 'conquest' | 'peace' | 'plot' | 'assassination' | 'succession' | 'title' | 'combat' | 'diplomacy'
   | 'courtship' | 'wedding' | 'pregnancy' | 'birth' | 'coming_of_age' | 'estate' | 'adoption' | 'widowhood'
-  | 'incident' | 'approach' | 'promotion' | 'sermon' | 'asylum' | 'tithe';
+  | 'incident' | 'approach' | 'promotion' | 'sermon' | 'asylum' | 'tithe' | 'election';
 
 /** Aléa du monde (phase 6) : météo, épidémie, incendie, foire… */
 export type IncidentKind = 'secheresse' | 'recolte' | 'grand_froid' | 'epidemie' | 'incendie' | 'foire';
@@ -522,7 +522,19 @@ export interface Settlement {
   works?: { id: WorkId; ready: number }[]; // aménagements commandés par le seigneur (phase 12)
   audienceDay?: number;          // dernière audience tenue par le seigneur (phase 12)
   sermon?: { day: number; power: number }; // dernier sermon du curé joueur (story 030) : grogne − power pendant 7 jours
+  council?: Council;              // l'échevinage, né quand le joueur le brigue (story 032)
   history: SettlementSnapshot[];
+}
+
+/** L'échevinage d'une localité (story 032) : échevins et maire élus par les notables. */
+export interface Council {
+  members: string[];             // échevins élus, le maire en tête
+  mayorId: string | null;
+  nextElection: number;          // jour de la prochaine élection (un lundi)
+  candidates: string[];          // candidats déclarés (le joueur ; les notables PNJ sont toujours candidats)
+  banquetDay?: number;           // dernier banquet des notables offert par le joueur
+  breadDay?: number;             // dernière distribution de pain ordonnée par le maire joueur
+  corveeDay?: number;            // dernière corvée payée
 }
 
 export interface SettlementSnapshot { day: number; prosperity: number; population: number; employed: number; prices: Partial<Record<ItemId, number>> }
