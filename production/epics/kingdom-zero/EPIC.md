@@ -48,3 +48,4 @@
 | 034 | Le prêt de guerre (titre contre financement) | Logic | Complete | N/A (minimal — no ADRs) |
 | 035 | La compagnie franche (contrat de guerre, rançons) | Logic | Complete | N/A (minimal — no ADRs) |
 | 036 | L'ombre (filer, faire chanter, vendre ses secrets) | Logic | Complete | N/A (minimal — no ADRs) |
+| 037 | Élever ses enfants (voie, temps passé ensemble, fiançailles) | Logic | Complete | N/A (minimal — no ADRs) |

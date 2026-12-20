@@ -82,7 +82,7 @@ export function birthdays(state: GameState): void {
 // ── Cour et mariage ─────────────────────────────────────────
 
 function eligible(state: GameState, c: Character): boolean {
-  return c.alive && !c.spouseId && c.age >= 16 && c.age <= 60 && (c.jailedUntil ?? 0) <= state.time;
+  return c.alive && !c.spouseId && !c.betrothedTo && c.age >= 16 && c.age <= 60 && (c.jailedUntil ?? 0) <= state.time;
 }
 
 /** Chaque semaine : l'attirance grandit entre adultes libres qui s'apprécient ; à son comble, ils se marient. */

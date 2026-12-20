@@ -143,6 +143,32 @@ export interface Character {
   pregnantUntil?: number; // jour de l'accouchement
   pregnancyFather?: string;
   masterId?: string;      // domestique au service de ce maître (phase 5)
+  /** Story 037 : la voie de l'enfant (élevé par le joueur), le temps passé avec lui, le bilan à sa majorité. */
+  upbringing?: Upbringing;
+  /** Story 037 : promis à ce personnage ; les noces ont lieu quand les deux ont 16 ans. */
+  betrothedTo?: string;
+}
+
+/** Story 037 : la voie d'un enfant de 6 à 13 ans. */
+export type UpbringingPath = 'foyer' | 'apprentissage' | 'page' | 'eglise' | 'ecole';
+
+/** Story 037 : l'éducation d'un enfant du joueur. */
+export interface Upbringing {
+  path: UpbringingPath;
+  /** L'atelier (apprentissage) ou la maison (page) qui l'accueille. */
+  placeId?: string;
+  /** Qui paie la pension (celui qui a placé l'enfant). */
+  payerId?: string;
+  /** Jour où la voie a commencé. */
+  since: number;
+  /** Moments passés avec l'enfant ; jour du dernier. */
+  care: number;
+  careDay?: number;
+  /** Semaines payées dans une voie. */
+  weeks: number;
+  /** La majorité est passée ; `outcome` dit ce que l'enfance a donné. */
+  done?: boolean;
+  outcome?: string;
 }
 
 export type BusinessKind = 'farm' | 'woodlot' | 'mine' | 'bakery' | 'tavern' | 'forge' | 'market' | 'manor';

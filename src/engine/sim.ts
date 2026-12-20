@@ -34,6 +34,7 @@ import { onDeathOrgs, orgsOf } from './orgs';
 import { feedPrisoners, hourlyJustice } from './justice';
 import { caravanAmbushes, grainConvoyAmbushes, weeklyGangs } from './gangs';
 import { monthlyIntrigues, weeklyGovernance } from './nobility';
+import { weeklyUpbringing } from './education';
 import { birthdays, dailyFamily, dailyServants, feedChildren, settleEstate, successionCandidates, weeklyCourtship } from './family';
 import { npcBorrowing, ownedBusinesses, processLoans } from './finance';
 import { merchantFulfils, postOrder, processOrders, weeklyContractReview } from './contracts';
@@ -349,6 +350,7 @@ export function dayTick(state: GameState): void {
     weeklyGovernance(state);
     weeklyGangs(state);
     weeklyCourtship(state);
+    weeklyUpbringing(state); // story 037 : pensions, leçons, majorités et noces des promis
     weeklyPatronage(state);
     weeklyStewardship(state);
     weeklyPublicWorks(state);

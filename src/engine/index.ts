@@ -55,3 +55,4 @@ export * from './banque';
 export * from './pretguerre';
 export * from './compagnie';
 export * from './ombre';
+export * from './education';

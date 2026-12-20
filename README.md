@@ -2710,6 +2710,20 @@ Fiche : `design/gdd/ombre.md`. Vérifié : 659 tests (10 nouveaux ; toutes les m
 `simulate.ts 1792 42` identique ; 20 graines × 224 jours, une filature par jour : +183 d par le chantage, +77 d par la
 vente, aucune graine en perte ; faim, grogne et morts inchangées. Preuves : `production/qa/evidence/story-036-*.png`.
 
+## Élever ses enfants (story 037, 20 décembre)
+
+Dans l'onglet **Famille**, la section « Élever tes enfants » donne, pour chaque enfant de 6 à 13 ans, une **voie** :
+au foyer (rien à payer), **apprentissage** chez un maître de la localité (3 d par semaine, le métier de l'atelier),
+**page** chez un seigneur qui t'estime (6 d, combat et commandement ; écuyer à 14 ans avec 25 en combat), **Église**
+(1 d, lettres et médecine ; clerc à 14 ans avec 20 en gestion) ou **école** (2 d, gestion et commerce ; +1
+d'intelligence). **Passer une heure** avec un enfant, une fois par jour : 24 moments avant ses 14 ans corrigent un
+défaut, moins de 6 peuvent lui en donner un. Dès 8 ans, on **fiance** un enfant à un parti contre une dot ; les noces
+ont lieu quand les deux ont 16 ans. L'écran de succession montre ce que l'enfance de chaque héritier a donné.
+
+Fiche : `design/gdd/education.md`. Vérifié : 685 tests (26 nouveaux ; 44 mutations sur 44 attrapées) ;
+`simulate.ts 1792 42` identique ; 20 graines × 448 jours : argent exact, faim et grogne inchangées ; placés à 7 ans,
+8 pages sur 8 faits écuyers et 8 oblats sur 8 clercs. Preuves : `production/qa/evidence/story-037-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :

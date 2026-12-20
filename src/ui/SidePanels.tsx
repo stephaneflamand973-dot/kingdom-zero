@@ -23,6 +23,10 @@ import { leLieu, ouLieu } from '../engine';
 import { warLoanRemaining, warLoans } from '../engine';
 import { activeCondotta, battlePay, COMPAGNIE, companyMen } from '../engine';
 import { KIND_LABEL, knowersOf, OMBRE, playerSecrets } from '../engine';
+import {
+  betroth, betrothRefusal, breakBetrothal, childTimeRefusal, dowryFor, EDUCATION, FLAWS, matchCandidates, myChildren, pathLabel,
+  pathGoal, placeChild, placementOptions, spendTime, TRAIT_NAMES, TRAIT_NAMES_F, type UpbringingPath,
+} from '../engine';
 
 type Tab = 'perso' | 'famille' | 'inv' | 'affaires' | 'rel' | 'journal' | 'monde' | 'pouvoir' | 'requetes';
 const TABS: { id: Tab; label: string }[] = [
@@ -878,6 +882,73 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
   );
 }
 
+/** Story 037 : élever ses enfants (voie, temps passé ensemble, fiançailles). */
+function Enfants({ game }: { game: Game }) {
+  const kids = myChildren(game.state).filter(c => !c.spouseId && (c.age < 14 || c.age <= 30));
+  if (!kids.length) return null;
+  return (<>
+    <h4>Élever tes enfants</h4>
+    <p className="muted small">De 6 à 13 ans, choisis leur voie : chaque voie coûte une pension le lundi et leur apprend un métier. Passe du temps avec eux : à 14 ans, cela corrige un défaut ou en donne un. Dès 8 ans, tu peux les promettre à un parti contre une dot ; les noces ont lieu à 16 ans.</p>
+    <ul className="rel-list enfants">{kids.map(c => <ChildCard key={c.id} game={game} c={c} />)}</ul>
+  </>);
+}
+
+function ChildCard({ game, c }: { game: Game; c: Character }) {
+  const { state, act } = game;
+  const over = !!state.gameOver;
+  const opts = placementOptions(state, c.id);
+  const u = c.upbringing;
+  const key = (path: UpbringingPath, placeId?: string) => `${path}|${placeId ?? ''}`;
+  const current = key(u?.path ?? 'foyer', u?.placeId);
+  const [choice, setChoice] = useState(current);
+  const chosen = opts.find(o => key(o.path, o.placeId) === choice);
+  const matches = matchCandidates(state, c.id);
+  const [match, setMatch] = useState('');
+  const partner = match ? state.characters[match] : undefined;
+  const [breaking, setBreaking] = useState(false);
+  const promised = c.betrothedTo ? state.characters[c.betrothedTo] : undefined;
+  const names = c.sex === 'F' ? TRAIT_NAMES_F : TRAIT_NAMES;
+  const careWhy = c.age < 14 ? childTimeRefusal(state, c.id) : undefined;
+  const f = c.sex === 'F';
+  return (
+    <li className="child-card">
+      <div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">{c.age} ans · {c.age < 14 ? pathLabel(state, c) : 'majeur' + (f ? 'e' : '')}</span></div>
+      <div className="traits">{c.traits.map(t => <span key={t} className={FLAWS.includes(t) ? 'trait flaw' : 'trait'}>{names[t]}</span>)}</div>
+      {u?.outcome && <p className="muted small">{u.outcome}</p>}
+      {c.age < 14 && <>
+        <div className="child-row">
+          <select aria-label={`Voie de ${c.firstName}`} value={choice} onChange={e => setChoice(e.target.value)} disabled={over}>
+            {opts.map(o => <option key={key(o.path, o.placeId)} value={key(o.path, o.placeId)} disabled={!!o.refusal}>{o.label}{o.pension ? ` · ${o.pension} d/sem.` : ''}</option>)}
+          </select>
+          <button className="btn sm" disabled={over || choice === current || !chosen || !!chosen.refusal} onClick={() => chosen && act(s => placeChild(s, c.id, chosen.path, chosen.placeId))}>Placer</button>
+        </div>
+        {chosen && choice !== current && <p className="muted small">{chosen.refusal ?? (chosen.teaches ? `Apprend : ${chosen.teaches.toLowerCase()}. ${pathGoal(chosen.path, c.sex)}` : 'Ne coûte rien, mais n’apprend rien de plus.')}</p>}
+        <div className="card-line">
+          <div className="muted small">Moments passés ensemble : {u?.care ?? 0}/{EDUCATION.careGood}{(u?.care ?? 0) < EDUCATION.careLow ? ` (moins de ${EDUCATION.careLow} : risque de défaut)` : ''}</div>
+          <button className="btn sm ghost" disabled={!!careWhy} title={careWhy ?? `${EDUCATION.careMinutes} min`} onClick={() => act(s => spendTime(s, c.id))}>Passer une heure</button>
+        </div>
+      </>}
+      {promised ? (
+        <div className="card-line">
+          <div className="muted small">Promis{f ? 'e' : ''} à <b>{fullName(promised)}</b> ({promised.age} ans) : noces à {EDUCATION.weddingAge} ans.</div>
+          {breaking
+            ? <span><button className="btn sm danger" onClick={() => { setBreaking(false); act(s => breakBetrothal(s, c.id)); }}>Rompre</button> <button className="btn sm ghost" onClick={() => setBreaking(false)}>Non</button></span>
+            : <button className="btn sm ghost" disabled={over} onClick={() => setBreaking(true)}>Rompre…</button>}
+        </div>
+      ) : c.age >= EDUCATION.betrothMinAge && matches.length > 0 && (<>
+        <div className="child-row">
+          <select aria-label={`Parti pour ${c.firstName}`} value={match} onChange={e => setMatch(e.target.value)} disabled={over}>
+            <option value="">— un parti —</option>
+            {matches.map(o => <option key={o.id} value={o.id}>{fullName(o)} ({o.age} ans) · dot {dowryFor(state, o)} d</option>)}
+          </select>
+          <button className="btn sm" disabled={over || !partner || !!betrothRefusal(state, c.id, partner.id)} onClick={() => partner && act(s => betroth(s, c.id, partner.id))}>Fiancer</button>
+        </div>
+        {partner && <p className="muted small">{betrothRefusal(state, c.id, partner.id) ?? `Dot de ${dowryFor(state, partner)} d, versée à la famille ${partner.lastName}.`}</p>}
+      </>)}
+    </li>
+  );
+}
+
 function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void }) {
   const { state, act } = game;
   const p = state.characters[state.playerId];
@@ -899,7 +970,7 @@ function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void })
         <div className="mini-bars">
           {c.alive ? <>
             <span>{c.age} ans</span>
-            <span>{c.age < 14 ? 'Enfant' : professionName(c)}</span>
+            <span>{c.age < 14 ? (c.upbringing && c.upbringing.path !== 'foyer' ? pathLabel(state, c) : 'Enfant') : professionName(c)}</span>
             <span className={c.needs.hunger > 60 ? 'ko' : ''}>faim {Math.round(c.needs.hunger)}</span>
             <span className="muted">{state.locations[c.locationId].name}</span>
           </> : <span>† {c.activity.note}</span>}
@@ -926,6 +997,7 @@ function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void })
         {p.childIds.map(id => person(id, state.characters[id]?.sex === 'F' ? 'Fille' : 'Fils'))}
       </ul>
       {p.childIds.some(id => state.characters[id]?.alive && state.characters[id].age < 14) && <p className="muted small">Tes enfants mangent ce que ton foyer leur donne : garde du pain, ou de quoi en acheter.</p>}
+      <Enfants game={game} />
       {(p.parentIds.length > 0 || siblingIds.length > 0) && <h4>Parents</h4>}
       <ul className="rel-list">
         {p.parentIds.map(id => person(id, state.characters[id]?.sex === 'F' ? 'Mère' : 'Père'))}
