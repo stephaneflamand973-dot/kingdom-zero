@@ -41,3 +41,4 @@
 | 026 | Parler librement aux habitants | Logic | Complete | N/A (minimal — no ADRs) |
 | 028 | La transmission des ateliers | Logic | Complete | N/A (minimal — no ADRs) |
 | 029 | Le guérisseur | Logic | Complete | N/A (minimal — no ADRs) |
+| 030 | L'Église | Logic | Complete | N/A (minimal — no ADRs) |

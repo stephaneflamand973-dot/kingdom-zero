@@ -509,6 +509,7 @@ export function proposeMarriage(state: GameState, npcId: string): ActionResult {
   const n = state.characters[npcId];
   if (!n?.alive || n.locationId !== p.locationId) return no('Cette personne n’est pas là.');
   if (p.spouseId || n.spouseId || kin(state, p, n) || p.age < 16 || n.age < 16) return no('Ce mariage est impossible.');
+  if ((p.church?.rank ?? 0) >= 3) return no(`${p.sex === 'F' ? 'Une prieure' : 'Un curé'} ne se marie pas.`); // story 030
   const r = getRelation(state, n.id, p.id);
   if ((r.romance ?? 0) < 70 || r.affinity < 50 || r.trust < 30) {
     finish(state, p, 15);

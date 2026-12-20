@@ -13,6 +13,7 @@ import { MIN_PER_DAY, toDate } from './time';
 import type { Character, GameState, Wanted } from './types';
 import { aliveCharacters, businessesIn, charactersAt, fullName, manorOf, qty, residents, settlementIdOf } from './util';
 import { deLieu } from './grammaire';
+import { inSanctuary } from './eglise';
 
 export function wantedFor(state: GameState, charId: string): Wanted | undefined {
   return state.wanted.find(w => w.characterId === charId);
@@ -64,6 +65,7 @@ export function hourlyJustice(state: GameState): void {
     const c = state.characters[w.characterId];
     if (!c || !c.alive || isJailed(state, c) || c.isPlayer && state.encounter) continue;
     if (state.locations[c.locationId]?.kind === 'road') continue;
+    if (inSanctuary(state, c)) continue; // asile de l'église (story 030)
     const sid = settlementIdOf(state, c.locationId);
     if (houseOf(state, sid)?.id !== w.houseId) continue; // hors de la juridiction de la maison
     const law = charactersAt(state, c.locationId).filter(x => x.id !== c.id && isLawman(state, x));

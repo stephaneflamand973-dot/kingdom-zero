@@ -48,3 +48,4 @@ export * from './grammaire';
 export * from './parole';
 export * from './transmission';
 export * from './medecine';
+export * from './eglise';

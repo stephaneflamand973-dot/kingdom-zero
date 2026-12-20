@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 563 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 583 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2604,6 +2604,25 @@ Fiche : `design/gdd/guerisseur.md`. Vérifié : 563 tests (17 nouveaux, 24 mutat
 une année de guérisseur mesurée sur 3 graines (33 à 53 soins, 81 à 136 d, réputation locale jusqu'à 47) ; soins,
 cueillette et prix joués dans le jeu construit, sur ordinateur et au téléphone. Preuves :
 `production/qa/evidence/story-029-*.png`.
+
+## L'Église (story 030, 20 décembre)
+
+Sur la place, « ⛪ L'église de … » propose d'**entrer au service de l'église**. Quatre rangs : sacristain (sacristine),
+clerc (clergesse), curé (prieure), abbé (abbesse). Le service monte avec chaque tâche.
+- **Sacristain** : « Servir à l'église (2 h) ». À 40 de service, on devient clerc.
+- **Clerc** : « Écrire pour les gens (2 h) », une fois par jour : les 3 habitants les plus aisés paient 2 d chacun.
+  « Faire l'école » quand il y a des enfants de 6 à 13 ans (pas au début d'une partie : ce sont les enfants nés en jeu).
+- **Curé** (200 de service, ne pas être marié, et on ne se marie plus ensuite) : la dîme chaque lundi (1 d par 50 d de
+  bourse de chaque adulte, au plus 2 d) ; le dimanche matin, « Prêcher la paix » (la grogne baisse de 4 à 8 pour la
+  semaine) ou « Prêcher contre les puissants » (elle monte, le peuple t'aime, le seigneur moins) ; les noces de la
+  paroisse bénies (5 d) ; l'aumône (10 d aux cinq plus pauvres) ; « Donner asile » à un recherché, dans sa fiche :
+  7 jours sans arrestation dans la localité.
+- **Abbé** (un an de cure, 600 de service, affinité 30 du seigneur) : la dîme et le sermon sur toutes ses terres.
+
+Fiche : `design/gdd/eglise.md`. Vérifié : 583 tests (20 nouveaux, 34 mutations du code, 33 attrapées et une sans effet) ;
+`simulate.ts 1792 42` identique ; une carrière de 224 jours sur 3 graines (curé au 36e jour, +327 à +407 d, grogne en
+baisse de 2 à 6 points, faim et défauts de paiement inchangés à la marge) ; écritoire, prieuré, sermon, asile joués
+dans le jeu construit, sur ordinateur et au téléphone. Preuves : `production/qa/evidence/story-030-*.png`.
 
 ## Playtests
 

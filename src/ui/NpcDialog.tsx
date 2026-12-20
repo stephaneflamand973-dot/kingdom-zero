@@ -9,6 +9,7 @@ import {
 import { freeTalk, paroleInput, paroleRefusal, PAROLE, type ParoleTurn } from '../engine';
 import { leLieu, takeOver, takeoverOffer } from '../engine';
 import { becomePhysician, careChance, careFee, careRefusal, healerTitle, MEDECINE, needsCare, physicianRefusal, treat } from '../engine';
+import { asylumRefusal, EGLISE, grantAsylum } from '../engine';
 import { Crest } from './icons';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
@@ -116,7 +117,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
                 {n.spouseId !== p.id && <Bar v={Math.round(r.romance ?? 0)} label="Attirance" />}
                 <div className="talk-grid">
                   <button className="btn ghost" disabled={!!state.gameOver || !!p.spouseId || !!n.spouseId} onClick={() => run(s => court(s, npcId))}>Faire la cour<small>30 min · Charisme</small></button>
-                  <button className="btn ghost" disabled={!!state.gameOver || !!p.spouseId || !!n.spouseId} onClick={() => run(s => proposeMarriage(s, npcId))}>Demander en mariage<small>attirance 70, affinité 50</small></button>
+                  {(p.church?.rank ?? 0) < 3 && <button className="btn ghost" disabled={!!state.gameOver || !!p.spouseId || !!n.spouseId} onClick={() => run(s => proposeMarriage(s, npcId))}>Demander en mariage<small>attirance 70, affinité 50</small></button>}
                 </div>
               </>
             )}
@@ -149,6 +150,16 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
             <div className="talk-grid">
               <button className="btn" disabled={!!why} onClick={() => run(s => treat(s, npcId))}>Soigner<small>1 h · un remède · {odds}</small></button>
               {fee > 0 && <button className="btn ghost" disabled={!!why} onClick={() => run(s => treat(s, npcId, true))}>Soigner contre {fee} d<small>payé si le soin réussit · moins de gratitude</small></button>}
+            </div>
+          </>);
+        })()}
+        {(p.church?.rank ?? 0) >= 3 && wantedFor(state, npcId) && (() => {
+          const why = asylumRefusal(state, npcId);
+          return (<>
+            <h3 className="dialog-sub">Asile</h3>
+            <p className="muted small">{n.firstName} est recherché{n.sex === 'F' ? 'e' : ''} pour {wantedFor(state, npcId)!.reason}.{why ? ` ${why}` : ''}</p>
+            <div className="talk-grid">
+              <button className="btn" disabled={!!why} onClick={() => run(s => grantAsylum(s, npcId))}>Donner asile<small>{EGLISE.asylumDays} jours à l’abri des gardes · le seigneur s’en souviendra</small></button>
             </div>
           </>);
         })()}

@@ -41,6 +41,7 @@ import { announceTourneys, hourlyTourneys } from './tourney';
 import { weeklyBooks } from './enterprise';
 import { weeklyTransmissions } from './transmission';
 import { physicianWeek } from './medecine';
+import { titheWeek } from './eglise';
 import { gestionSpoil } from './mastery';
 import { festivalTonight, initialAmbition, jobHopping, processAmbitions, startFestivals, trySlander } from './society';
 import { ITEM_IDS } from './data';
@@ -158,6 +159,7 @@ export function hourTick(state: GameState): void {
     if (d.weekday === 0 && d.day > 0) jobHopping(state);
     if (d.weekday === 0 && d.day > 0) weeklyTransmissions(state); // la transmission des ateliers (story 028)
     if (d.weekday === 0 && d.day > 0) physicianWeek(state); // les gages du médecin d'une maison (story 029)
+    if (d.weekday === 0 && d.day > 0) titheWeek(state); // la dîme du curé joueur (story 030)
     npcBorrowing(state);
   }
   if (d.hour === 7 || d.hour === 13) for (const b of allBusinesses(state)) manageBusiness(state, b, d.hour === 13);

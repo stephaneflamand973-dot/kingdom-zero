@@ -1,5 +1,7 @@
 import { defaultSleep, formatDate, settlementOf, enterTourney, settlementIdOf, TOURNEY_FEE, tourneyOpen, upcomingTourney, liveDays, orgsOf, patrol, festivalAt, festivalTonight, businessesAt, feastDrink, drinkAle, eat, forage, formatClock, minutesUntilHour, qty, sleep, sleepMinutes, sleepOptions, nearbyBed, moveTo, toDate, train, wait, practicableHere, PRACTICE, SKILL_NAMES, escortOffers, escortOfferText, escortConvoy } from '../engine';
 import { gatherHerbs, MEDECINE, needsCare, patientsNear, treat } from '../engine';
+import { writeLetters, abbeyRefusal, churchTitle, cureName, cureRefusal, EGLISE, giveAlms, holdSchool, joinChurch, joinRefusal, leaveChurch, preach, pupilsOf, sermonPower, sermonRefusal, serveChurch, takeAbbey, takeCure } from '../engine';
+import type { GameState } from '../engine';
 import { goals } from './HelpModal';
 import type { Game } from './useGame';
 
@@ -73,6 +75,7 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
             </ul>
           </details>
         )}
+        <Church state={state} act={act} over={over} />
         {practicableHere(state).length > 0 && (
           <details className="training">
             <summary className="small">S’entraîner ici ({practicableHere(state).length} exercice{practicableHere(state).length > 1 ? 's' : ''}, 1 h chacun)</summary>
@@ -103,5 +106,54 @@ export function ActionPanel({ game, showGuide = true, onHelp }: { game: Game; sh
         {goal && <p className="guide"><b>Objectif :</b> {goal.label}. <span className="muted">{goal.hint}</span> <button className="link" onClick={onHelp}>Tous les repères</button></p>}
       </div>
     </section>
+  );
+}
+
+/** L'église de la localité (story 030) : entrer à son service, puis servir, faire l'école, prêcher, l'aumône, les charges. */
+function Church({ state, act, over }: { state: GameState; act: Game['act']; over: boolean }) {
+  const p = state.characters[state.playerId];
+  const loc = state.locations[p.locationId];
+  if (loc.kind !== 'square') return null;
+  const st = state.settlements[loc.settlementId];
+  const ch = p.church;
+  if (!ch) {
+    const why = joinRefusal(state);
+    return (
+      <details className="training church">
+        <summary className="small">⛪ L’église de {st.name}</summary>
+        <p className="small muted">Sacristain, puis clerc (l’école), curé (la dîme, le sermon, les mariages, l’aumône, l’asile) et abbé. Un curé ne se marie pas.</p>
+        <button className="btn" disabled={over || !!why} title={why ?? '30 min'} onClick={() => act(joinChurch)}>⛪ Entrer au service de l’église</button>
+      </details>
+    );
+  }
+  if (ch.parishId !== st.id) return null;
+  const f = p.sex === 'F';
+  const cure = cureRefusal(state), abbey = abbeyRefusal(state), sermon = sermonRefusal(state);
+  const pupils = pupilsOf(state, st.id).length;
+  const today = toDate(state.time).day;
+  const next = ch.rank === 1 ? `${f ? 'clergesse' : 'clerc'} à ${EGLISE.ranks.clerc}` : ch.rank === 2 ? `${cureName(p)} à ${EGLISE.ranks.cure}` : ch.rank === 3 ? `abbaye à ${EGLISE.ranks.abbe}, après ${EGLISE.abbeDays} jours de charge` : '';
+  return (
+    <details className="training church" open>
+      <summary className="small">⛪ L’église de {st.name} · {churchTitle(p)} · service {ch.service}{next && ` (${next})`}</summary>
+      <div className="action-grid">
+        <button className="btn" disabled={over} onClick={() => act(serveChurch)} title={`${EGLISE.serveHours} h · service +${EGLISE.servePerHour * EGLISE.serveHours}`}>🕯 Servir à l’église (2 h)</button>
+        {ch.rank >= 2 && <button className="btn" disabled={over || ch.writingDay === today} onClick={() => act(writeLetters)} title={ch.writingDay === today ? 'Déjà fait aujourd’hui' : `2 h · une fois par jour · ${EGLISE.writingFee} d par écrit, pour les ${EGLISE.writingClients} habitants les plus aisés`}>✒ Écrire pour les gens (2 h)</button>}
+        {ch.rank >= 2 && <button className="btn" disabled={over || !pupils || ch.schoolDay === today} onClick={() => act(holdSchool)} title={ch.schoolDay === today ? 'Déjà fait aujourd’hui' : pupils ? `2 h · ${pupils} enfant${pupils > 1 ? 's' : ''} · ${EGLISE.schoolFee} d par enfant dont un parent peut payer` : 'Pas d’enfant de 6 à 13 ans ici'}>📜 Faire l’école ({pupils})</button>}
+        {ch.rank >= 3 && <>
+          <button className="btn" disabled={over || !!sermon} title={sermon ?? `1 h · la grogne baisse de ${sermonPower(p)} pour la semaine`} onClick={() => act(s => preach(s, 'paix'))}>🙏 Prêcher la paix</button>
+          <button className="btn ghost" disabled={over || !!sermon} title={sermon ?? `1 h · la grogne monte de ${sermonPower(p)} ; le seigneur s’en souviendra`} onClick={() => act(s => preach(s, 'colere'))}>🔥 Prêcher contre les puissants</button>
+          <button className="btn ghost" disabled={over || p.money < EGLISE.almsAmount} title={`${EGLISE.almsAmount} d aux plus pauvres`} onClick={() => act(giveAlms)}>🪙 Faire l’aumône ({EGLISE.almsAmount} d)</button>
+        </>}
+        {ch.rank === 2 && <button className="btn" disabled={over || !!cure} title={cure ?? '1 h'} onClick={() => act(takeCure)}>✝ Demander {cureName(p)}</button>}
+        {ch.rank === 3 && <button className="btn" disabled={over || !!abbey} title={abbey ?? '1 h'} onClick={() => act(takeAbbey)}>✝ Demander l’abbaye</button>}
+      </div>
+      {ch.rank >= 3 && <p className="small muted">Chaque lundi, la dîme : 1 d par 50 d de bourse (au plus {EGLISE.titheCap} d) de chaque adulte. Les recherchés peuvent te demander asile (dans leur fiche).</p>}
+      {ch.rank === 2 && cure && <p className="small muted">{cure}</p>}
+      {ch.rank === 3 && abbey && <p className="small muted">Abbaye : {abbey}</p>}
+      <details className="small">
+        <summary className="muted">Quitter l’Église…</summary>
+        <button className="btn sm ghost" disabled={over} onClick={() => act(leaveChurch)}>Oui, quitter : le rang de {churchTitle(p)!.toLowerCase()} sera perdu</button>
+      </details>
+    </details>
   );
 }

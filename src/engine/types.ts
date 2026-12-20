@@ -101,6 +101,11 @@ export interface Character {
   remedies?: number;
   /** Story 029 : la maison dont le joueur est le médecin (gages chaque lundi). */
   physicianOf?: string;
+  /** Story 030 : le service de l'Église (rang, paroisse, service accumulé, dernier jour d'école, de sermon, de cure). */
+  church?: { rank: 1 | 2 | 3 | 4; parishId: string; service: number; since: number; schoolDay?: number; writingDay?: number; sermonDay?: number; cureDay?: number };
+  /** Story 030 : asile de l'église (minute de fin, localité où il protège). */
+  sanctuaryUntil?: number;
+  sanctuaryAt?: string;
   herbProgress?: number;
   /** Plus haut grade obtenu par métier (phase 8) : un maître le reste chez un nouveau patron. */
   gradeHeld?: Partial<Record<SkillId, 'apprenti' | 'compagnon' | 'maitre' | 'contremaitre'>>;
@@ -197,7 +202,7 @@ export type EventType =
   | 'ambush' | 'racket' | 'vandalism' | 'recruit' | 'arrest' | 'jail' | 'bounty' | 'tribute' | 'tax_change'
   | 'revolt' | 'war' | 'battle' | 'conquest' | 'peace' | 'plot' | 'assassination' | 'succession' | 'title' | 'combat' | 'diplomacy'
   | 'courtship' | 'wedding' | 'pregnancy' | 'birth' | 'coming_of_age' | 'estate' | 'adoption' | 'widowhood'
-  | 'incident' | 'approach' | 'promotion';
+  | 'incident' | 'approach' | 'promotion' | 'sermon' | 'asylum' | 'tithe';
 
 /** Aléa du monde (phase 6) : météo, épidémie, incendie, foire… */
 export type IncidentKind = 'secheresse' | 'recolte' | 'grand_froid' | 'epidemie' | 'incendie' | 'foire';
@@ -512,6 +517,7 @@ export interface Settlement {
   convoyDay?: number;            // dernier convoi de grain d'urgence (phase 6)
   works?: { id: WorkId; ready: number }[]; // aménagements commandés par le seigneur (phase 12)
   audienceDay?: number;          // dernière audience tenue par le seigneur (phase 12)
+  sermon?: { day: number; power: number }; // dernier sermon du curé joueur (story 030) : grogne − power pendant 7 jours
   history: SettlementSnapshot[];
 }
 

@@ -2,6 +2,7 @@
 // Familles et générations (phase 5) : anniversaires, cour, mariage, naissances, enfance,
 // succession (dettes, partage, biens, tutelle des orphelins) et continuité de la lignée du joueur.
 // ─────────────────────────────────────────────────────────────
+import { churchWedding } from './eglise';
 import { eatFood as eat } from './kernel';
 import { FIRST_NAMES_F, FIRST_NAMES_M, ITEM_IDS } from './data';
 import { askPrice, P, trade, transferItem, transferMoney } from './economy';
@@ -137,11 +138,12 @@ export function wed(state: GameState, a: Character, b: Character): void {
   const tavern = businessesIn(state, sid).find(x => x.kind === 'tavern');
   const feast = Math.min(30, rich.money);
   if (tavern && feast > 0) transferMoney(state, P.c(rich.id), P.b(tavern.id), feast);
+  const blessed = churchWedding(state, a, b, sid); // le curé joueur bénit les noces de sa paroisse (story 030)
   modifyRelation(state, a.id, b.id, 15, 15);
   modifyRelation(state, b.id, a.id, 15, 15);
   for (const c of [a, b]) if (!c.isPlayer && c.ambition.kind === 'vie_paisible') c.goal = { kind: 'prosperer' };
   logEvent(state, { type: 'wedding', actorId: a.id, targetId: b.id, importance: 3, locationId: state.settlements[sid].squareId,
-    text: `Noces ${de(fullName(a))} et ${fullName(b)} à ${state.settlements[sid].name}${feast ? ` ; ${rich.firstName} offre ${feast} d de festin` : ''}.`,
+    text: `Noces ${de(fullName(a))} et ${fullName(b)} à ${state.settlements[sid].name}${feast ? ` ; ${rich.firstName} offre ${feast} d de festin` : ''}${blessed}.`,
     witnesses: residents(state, sid).map(c => c.id).concat(a.id, b.id) });
   // Alliance matrimoniale entre deux maisons
   const ha = orgsOf(state, a.id, 'house')[0], hb = orgsOf(state, b.id, 'house')[0];

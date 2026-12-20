@@ -2,6 +2,7 @@
 // Noblesse et gouvernement (phase 4) : tribut, garnison, impôts, grogne et révoltes,
 // diplomatie entre maisons, guerres et conquêtes, complots, guilde des marchands.
 // ─────────────────────────────────────────────────────────────
+import { sermonRelief } from './eglise';
 import { SOLDIER_PAY } from './data';
 import { killCharacter } from './kernel';
 import { afterBattle, musteredFor, ownHost } from './warband';
@@ -48,7 +49,8 @@ export function computeUnrest(state: GameState, st: Settlement): number {
   const claimed = orgList(state, 'house').some(h => h.claimId === st.id && h.id !== st.lordHouseId && h.leaderId && state.characters[h.leaderId]?.alive);
   const yoke = claimed && conquest !== undefined && day - conquest < 224 ? Math.round(30 * (1 - (day - conquest) / 224)) : 0;
   const v = hunger * 0.35 + st.taxRate * 250 + Math.min(20, crimes * 1.5) + (100 - st.prosperity) * 0.25 + war + yoke
-    - (hasWork(state, st.id, 'chapelle') ? 8 : 0) - audienceRelief(state, st); // chapelle, audience (phase 12)
+    - (hasWork(state, st.id, 'chapelle') ? 8 : 0) - audienceRelief(state, st) // chapelle, audience (phase 12)
+    - sermonRelief(state, st); // sermon du curé joueur (story 030)
   return Math.round(Math.max(0, Math.min(100, v)));
 }
 
