@@ -5,7 +5,7 @@
 import { askPrice, fireEmployee, hireBest, isHiring, P, transferMoney } from './economy';
 import { activeLoans, considerVengeance, createLoan, loanTerms, ownedBusinesses, transferBusiness } from './finance';
 import { getEvent, logEvent } from './events';
-import { businessesForSale, npcFounding } from './enterprise';
+import { businessesForSale, npcFounding, SAVER, saverTarget, tradesOf } from './enterprise';
 import { chance } from './rng';
 import { getRelation, modifyRelation } from './social';
 import { toDate } from './time';
@@ -50,6 +50,15 @@ export function buyBusiness(state: GameState, buyer: Character, b: Business, pri
   return true;
 }
 
+/** Un artisan en âge, sans affaire, qui a de quoi bâtir l'atelier de son métier (story 027). */
+export function wouldGoItAlone(state: GameState, c: Character): boolean {
+  if (c.isPlayer || !c.alive || c.age < SAVER.minAge || c.age > SAVER.maxAge) return false;
+  if (c.profession === 'seigneur' || c.profession === 'garde' || c.profession === 'intendant' || c.profession === 'soldat' || c.captainId || c.masterId) return false;
+  if (ownedBusinesses(state, c).length) return false;
+  const target = saverTarget(c);
+  return target !== undefined && c.money >= target;
+}
+
 /** Quotidien : poursuite des ambitions de long terme. */
 export function processAmbitions(state: GameState): void {
   for (const c of npcs(state)) {
@@ -69,11 +78,20 @@ export function processAmbitions(state: GameState): void {
       }
       continue;
     }
+    // l'occasion fait le larron (story 027) : un artisan riche de ses économies veut son propre atelier ; il y
+    // renonce s'il les dépense
+    if (c.ambition.kind === 'ouvrir_commerce' && c.ambition.saved && c.money < (c.ambition.target ?? 0) * SAVER.giveUp) {
+      c.ambition = initialAmbition(state, c);
+    } else if ((c.ambition.kind === 'meilleur_salaire' || c.ambition.kind === 'vie_paisible') && wouldGoItAlone(state, c)) {
+      c.ambition = { kind: 'ouvrir_commerce', target: saverTarget(c), since: state.time, saved: true };
+    }
     if (c.ambition.kind === 'ouvrir_commerce') {
-      const offers = businessesForSale(state, c);
-      if (offers.length) c.ambition.target = offers[0].price;
+      // l'artisan (story 027) ne rachète que l'atelier de son métier, avec ses seules économies, et garde sa somme visée
+      const saved = !!c.ambition.saved;
+      const offers = businessesForSale(state, c).filter(o => !saved || tradesOf(c).includes(o.b.kind));
+      if (offers.length && !saved) c.ambition.target = offers[0].price;
       const deal = offers.find(o => o.seller !== c.id && o.price <= c.money)
-        ?? offers.find(o => o.seller !== c.id && o.price - c.money <= 150 && c.money >= o.price * 0.6);
+        ?? (saved ? undefined : offers.find(o => o.seller !== c.id && o.price - c.money <= 150 && c.money >= o.price * 0.6));
       if (!deal) { npcFounding(state, c); continue; }
       if (deal.price > c.money) {
         // Emprunter le complément : risque d'une saisie future si l'affaire périclite

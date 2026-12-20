@@ -423,7 +423,7 @@ function socialize(state: GameState, c: Character, tavern: Business, hour: numbe
     return;
   }
   // Qui épargne pour s'établir se prive de bière
-  const saving = c.ambition.kind === 'ouvrir_commerce' && c.money < (c.ambition.target ?? 0) && c.needs.social > 30;
+  const saving = c.ambition.kind === 'ouvrir_commerce' && !c.ambition.saved && c.money < (c.ambition.target ?? 0) && c.needs.social > 30;
   // Les gens aisés dînent à l'auberge plutôt que de manger leur pain (le joueur, seulement s'il mène grand train)
   if (isOpen(tavern, hour) && c.money > 150 && !(c.isPlayer && thrifty(c)) && c.needs.hunger > 25 && qty(tavern.stock, 'bread') > 0) {
     const mp = askPrice(state, tavern, 'bread');

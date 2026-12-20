@@ -215,16 +215,53 @@ export function opportunityLabel(state: GameState, kind: BusinessKind, settlemen
   return { level, why };
 }
 
-/** PNJ ambitieux sans affaire à racheter : il fonde là où l'offre manque. */
+/**
+ * L'occasion fait le larron (story 027) : un artisan qui a mis de côté de quoi bâtir un atelier de son métier
+ * se met à vouloir son propre commerce. Fiche : design/gdd/village-qui-change.md.
+ */
+export const SAVER = {
+  /** Compétence du métier pour se sentir capable de tenir l'atelier. */
+  minSkill: 30,
+  /** Économies au-delà du coût des travaux pour se lancer (fonds de roulement et réserve). */
+  cushion: 100,
+  /** Âges où l'on se lance. */
+  minAge: 20, maxAge: 55,
+  /** L'envie s'éteint quand les économies tombent sous cette part de la somme visée. */
+  giveUp: 0.5,
+} as const;
+
+/** L'atelier qu'un artisan sait tenir : celui de son métier (boulanger, aubergiste, forgeron, marchand), à `SAVER.minSkill` au moins. */
+export function tradesOf(c: Character): BusinessKind[] {
+  return FOUNDABLE.filter(k => PROFESSION_BY_BUSINESS[k] === c.profession && c.skills[WORK_SKILL[k]] >= SAVER.minSkill);
+}
+
+/** Somme qu'un artisan doit avoir pour se lancer dans son métier, ou undefined s'il n'en a pas. */
+export function saverTarget(c: Character): number | undefined {
+  const costs = tradesOf(c).map(k => foundingCost(c, k)!).filter(x => x > 0);
+  return costs.length ? Math.min(...costs) + SAVER.cushion : undefined;
+}
+
+/**
+ * Les matières premières d'un atelier se produisent-elles dans la localité ? (story 027) Une forge sans mine de fer
+ * ne reçoit son fer que des caravanes : un habitant n'y risque pas ses économies.
+ */
+export function inputsMadeIn(state: GameState, kind: BusinessKind, settlementId: string): boolean {
+  const needs = Object.keys(RECIPES[kind]?.inputs ?? {}) as ItemId[];
+  const local = businessesIn(state, settlementId);
+  return needs.every(it => local.some(b => (RECIPES[b.kind]?.outputs[it] ?? 0) > 0));
+}
+
+/** PNJ ambitieux sans affaire à racheter : il fonde là où l'offre manque (l'artisan, dans son métier seulement). */
 export function npcFounding(state: GameState, c: Character): Business | undefined {
   if (c.ambition.kind !== 'ouvrir_commerce') return undefined;
   const sid = settlementIdOf(state, c.homeId);
-  const best = FOUNDABLE
+  const kinds = c.ambition.saved ? tradesOf(c) : FOUNDABLE;
+  const best = kinds
     .map(k => ({ k, score: foundingOpportunity(state, k, sid) }))
-    .filter(x => x.score >= 1.3 && c.money >= (FOUNDING_COST[x.k] ?? 999) + 60)
+    .filter(x => x.score >= 1.3 && c.money >= (foundingCost(c, x.k) ?? 999) + 60 && inputsMadeIn(state, x.k, sid))
     .sort((a, b) => b.score - a.score)[0];
   if (!best) return undefined;
-  const capital = Math.min(150, c.money - FOUNDING_COST[best.k]! - 20);
+  const capital = Math.min(150, c.money - foundingCost(c, best.k)! - 20);
   if (capital < 40) return undefined;
   // quitte son emploi actuel
   if (c.employerId) {

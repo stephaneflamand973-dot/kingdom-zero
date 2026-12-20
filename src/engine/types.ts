@@ -74,6 +74,8 @@ export interface Ambition {
   since: number;       // minute de début
   count?: number;      // actes accomplis (calomnies…)
   lastDay?: number;    // jour du dernier acte
+  /** Ambition née des économies d'un artisan (story 027) : elle s'éteint s'il les dépense. */
+  saved?: boolean;
 }
 
 export interface Character {
