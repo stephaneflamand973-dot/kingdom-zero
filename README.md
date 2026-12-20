@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 537 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 546 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2563,6 +2563,25 @@ Fiche : `design/gdd/parler-librement.md`. Vérifié : 537 tests (11 nouveaux, ch
 identiques (graine 42) ; dans le jeu construit, sur ordinateur et au téléphone, avec une fausse réponse de Claude
 injectée par le navigateur de test. Une vraie réponse ne se voit que dans la page publiée. Preuves :
 `production/qa/evidence/story-026-*.png`.
+
+## La transmission des ateliers (story 028, 20 décembre)
+
+Les patrons vieillissent. À 58 ans, un patron cède son atelier à quelqu'un qui y travaille et sait le métier
+(18 à 55 ans, au moins 30 dans la compétence du métier). Son enfant, son père ou son frère le reçoit pour rien. Un
+autre ouvrier, s'il est apprécié du patron, le rachète avec ses économies : tout ce qu'il peut payer jusqu'à la valeur
+de l'atelier, en gardant 20 d, et au moins la moitié de cette valeur. L'atelier garde sa caisse, son stock et ses
+ouvriers ; l'ancien patron y reste comme ouvrier s'il y a de la place. La chronique le raconte : « Aubin Lessart,
+58 ans, cède les Essarts à Mainard Cognée, son ouvrier, pour 549 d. »
+- Si c'est à toi que le patron pense (tu travailles chez lui, tu sais le métier, il t'apprécie et tu as de quoi
+  payer), il t'attend et te le dit dans le journal. Dans sa fenêtre, « Son affaire » propose « Reprendre … » avec
+  le prix, souvent bien moins cher qu'un rachat. Il faut être avec lui.
+- Ton affaire à toi n'est jamais cédée à ta place.
+
+Fiche : `design/gdd/transmission.md`. Vérifié : 546 tests (9 nouveaux, 11 mutations du code toutes attrapées) ;
+10 parties de 8 ans comparées à l'ancienne version (2,4 transmissions par partie ; chômage, faim et défauts de
+paiement inchangés à la marge ; intégrité et bilan d'argent à 0) ; 16 ans simulés sur les graines 42, 7 et 11
+(intégrité et bilan à 0) ; reprise jouée dans le jeu construit, sur ordinateur et au téléphone. Preuves :
+`production/qa/evidence/story-028-*.png`.
 
 ## Playtests
 

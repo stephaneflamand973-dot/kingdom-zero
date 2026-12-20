@@ -46,3 +46,4 @@ export * from './moments';
 export * from './echos';
 export * from './grammaire';
 export * from './parole';
+export * from './transmission';

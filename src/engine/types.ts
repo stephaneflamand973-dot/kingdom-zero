@@ -145,6 +145,8 @@ export interface Recipe {
 export interface Books { sales: number; purchases: number; wages: number; taxes: number; ownerIn: number; ownerOut: number; other: number; start: number; day: number }
 
 export interface Business {
+  /** Jour où le vieux maître a dit au joueur qu'il pense à lui céder l'atelier (story 028). */
+  handOverOffered?: number;
   /** Prélèvement hebdomadaire du propriétaire joueur, versé chaque lundi si la caisse le permet (phase 13). */
   ownerDraw?: number;
   /** Tour de main du maître : fraction de pièce en plus accumulée fournée après fournée (phase 14). */

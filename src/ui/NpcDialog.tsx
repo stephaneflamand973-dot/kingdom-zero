@@ -7,6 +7,7 @@ import {
   moodOf, ownedBusinesses, professionName, qty, relationLabel, talk, TRAIT_NAMES, TRAIT_NAMES_F, type TalkKind,
 } from '../engine';
 import { freeTalk, paroleInput, paroleRefusal, PAROLE, type ParoleTurn } from '../engine';
+import { leLieu, takeOver, takeoverOffer } from '../engine';
 import { Crest } from './icons';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
@@ -48,6 +49,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
   const iOwe = activeLoans(state, { borrowerId: p.id, lenderId: n.id }).reduce((s, l) => s + l.remaining, 0);
   const theyOwe = activeLoans(state, { borrowerId: n.id, lenderId: p.id }).reduce((s, l) => s + l.remaining, 0);
   const needsMoney = n.money < 30 || owned.some(b => businessInTrouble(b));
+  const handOver = takeoverOffer(state, npcId);
   const run = (fn: Parameters<typeof act>[0]) => { const res = act(fn); setLast(res.message); };
   const ref = useModal<HTMLDivElement>(onClose);
   return (
@@ -58,7 +60,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
           <Crest id={n.id} initials={n.firstName[0] + n.lastName[0]} size={58} />
           <div>
             <h2>{fullName(n)}</h2>
-            <div className="muted">{professionName(n)}{owned.length ? ` · propriétaire de ${owned.map(b => b.name).join(', ')}` : job ? ` · ${job.name}` : ''} · {n.age} ans</div>
+            <div className="muted">{professionName(n)}{owned.length ? ` · propriétaire ${owned.map(b => deLieu(b.name)).join(', ')}` : job ? ` · ${job.name}` : ''} · {n.age} ans</div>
             <div className="traits">{n.traits.map(t => <span key={t} className="trait">{(n.sex === 'F' ? TRAIT_NAMES_F : TRAIT_NAMES)[t]}</span>)}<span className="trait mood">{moodOf(n)}</span></div>
           </div>
         </div>
@@ -87,6 +89,15 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
             </div>
             <FreeTalk game={game} npcId={npcId} run={run} />
             <QuestBox game={game} npcId={npcId} run={run} />
+            {handOver && (<>
+              <h3 className="dialog-sub">Son affaire</h3>
+              <div className="talk-grid">
+                <button className="btn" disabled={!!state.gameOver || p.locationId !== n.locationId} onClick={() => run(s => takeOver(s, npcId))}>
+                  Reprendre {leLieu(handOver.b.name)}
+                  <small>{handOver.price ? `${handOver.price} d` : 'sans rien payer'} · {p.locationId === n.locationId ? `${n.firstName} reste à l’atelier` : `va voir ${n.firstName} sur place`}</small>
+                </button>
+              </div>
+            </>)}
             {(gangContact(state, npcId) || recruitsHere(state).some(c => c.id === npcId) || n.captainId === p.id || soldierRecruits(state).some(c => c.id === npcId) || noRecruit) && (<>
               <h3 className="dialog-sub">Entre nous</h3>
               <div className="talk-grid">

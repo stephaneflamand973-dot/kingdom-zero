@@ -39,6 +39,7 @@ import { npcBorrowing, ownedBusinesses, processLoans } from './finance';
 import { merchantFulfils, postOrder, processOrders, weeklyContractReview } from './contracts';
 import { announceTourneys, hourlyTourneys } from './tourney';
 import { weeklyBooks } from './enterprise';
+import { weeklyTransmissions } from './transmission';
 import { gestionSpoil } from './mastery';
 import { festivalTonight, initialAmbition, jobHopping, processAmbitions, startFestivals, trySlander } from './society';
 import { ITEM_IDS } from './data';
@@ -154,6 +155,7 @@ export function hourTick(state: GameState): void {
   // 5. Gestion du matin : mobilité (lundi), emprunts de survie, puis gestion
   if (d.hour === 7) {
     if (d.weekday === 0 && d.day > 0) jobHopping(state);
+    if (d.weekday === 0 && d.day > 0) weeklyTransmissions(state); // la transmission des ateliers (story 028)
     npcBorrowing(state);
   }
   if (d.hour === 7 || d.hour === 13) for (const b of allBusinesses(state)) manageBusiness(state, b, d.hour === 13);

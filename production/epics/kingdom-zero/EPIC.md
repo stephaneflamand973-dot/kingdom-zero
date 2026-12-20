@@ -39,3 +39,4 @@
 | 024 | On vient te trouver à l'atelier | Logic | Complete | N/A (minimal — no ADRs) |
 | 025 | La barre du bas sur téléphone | UI | Complete | N/A (minimal — no ADRs) |
 | 026 | Parler librement aux habitants | Logic | Complete | N/A (minimal — no ADRs) |
+| 028 | La transmission des ateliers | Logic | Complete | N/A (minimal — no ADRs) |
