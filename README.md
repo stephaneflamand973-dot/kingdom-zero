@@ -2765,6 +2765,25 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
     - **C9** : la nuit complète commence à 17 h au lieu de 18 h, et la durée du sommeil est écrite sous les boutons
       (« Une nuit complète : jusqu'à 6 h », ou « Une sieste de 4 heures : la nuit complète commence à 17 h »).
 
+- **21 décembre 2026, profil Casseur, joué avec une joueuse (Aélis Garnier), la couronne de la story 038** :
+  ordinateur 1280 × 1400 et téléphone 390 × 844, une élection gagnée par une dame et une partie où la joueuse est
+  reine. Deux des quatre seigneurs sont des dames, et les textes de la couronne parlaient tous au masculin.
+  - **C1** (gravité 3) : « Héloïse de Clairval, seigneur de la Maison de Clairval, est élu roi » devient « …, dame de la
+    Maison de Clairval, est élue reine ». Corrigé et vu en jeu.
+  - **C2** (gravité 3) : « fait Aélis Garnier bailli » devient « baillive » ; de même pour les nominations de la
+    reine, le refus « est déjà baillive » et le bouton « Nommer · baillive de Valcendre ». Corrigé et vu en jeu.
+  - **C3** (gravité 3) : les décrets d'une reine disaient « Le roi Aélis Garnier proclame la paix du roi » ; ils disent
+    « La reine Aélis Garnier proclame la paix de la reine », et le bouton devient « Paix de la reine ». Corrigé et vu
+    en jeu, sur téléphone et sur ordinateur.
+  - **C4** (gravité 3) : l'onglet Pouvoir affichait « Ton rang : seigneur de Maison de Morin » (masculin, sans
+    article) ; il affiche « dame de la Maison de Morin » (et « héritière », « vassale », « conseillère »). Corrigé et
+    vu en jeu.
+  - Gestes de casseur sans défaut : le double-clic sur un décret n'en rend qu'un (le second est refusé, les boutons
+    se grisent) ; recharger la page juste après un décret le garde, sans erreur dans la console.
+  - **C5** (gravité 4, ouvert) : la reine peut se nommer elle-même baillive et se verser 10 d par semaine depuis le
+    trésor de sa maison. C'est permis par la règle (story 038) ; à trancher plus tard.
+  - Tests : 4 nouveaux (37 pour la couronne), vus en échec avant la correction ; simulation de 16 ans identique.
+
 ## État réel du développement
 
 ### Implémenté et testé

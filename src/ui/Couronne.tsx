@@ -6,7 +6,7 @@ import {
   decreeRefusal, electorHouses, fullName, issueDecree, playerIsKing, preference, reignLabel, settlementIdOf,
   supportCandidate, supportRefusal, voteOf,
 } from '../engine';
-import { aLieu, leLieu } from '../engine';
+import { aLieu, bailliMot, leLieu } from '../engine';
 import type { Game } from './useGame';
 
 /** « 1 an et 3 semaines », « 5 semaines », « 4 jours ». */
@@ -31,9 +31,9 @@ export function Couronne({ game }: { game: Game }) {
         {v.interregnum
           ? <>Le trône est vacant. Les électeurs votent dans <b>{delay(v.daysToElection)}</b>.</>
           : <>{king ? 'Tu règnes' : <>Règne : <b>{fullName(v.king!)}</b>, {v.house?.name}</>}. Prochaine élection dans <b>{delay(v.daysToElection)}</b>.</>}
-        {v.peaceDays > 0 && <> Paix du roi : encore {v.peaceDays} jours.</>}
+        {v.peaceDays > 0 && <> Paix {v.king?.sex === 'F' ? 'de la reine' : 'du roi'} : encore {v.peaceDays} jours.</>}
       </p>
-      <p className="muted small">Les seigneurs des {v.electors.length} maisons qui tiennent une terre élisent le roi ; nul ne vote pour sa propre maison. Chacun pèse l’estime entre maisons, son estime pour le seigneur candidat, les terres du candidat ({COURONNE.landWeight} par terre) et l’argent reçu. Soutiens une maison : si elle l’emporte, son seigneur te fait bailli de ta localité ({COURONNE.bailliPay} d par semaine, la grogne apaisée). Va voir les électeurs pour plaider sa cause ou acheter leur voix.</p>
+      <p className="muted small">Les seigneurs des {v.electors.length} maisons qui tiennent une terre élisent le roi ; nul ne vote pour sa propre maison. Chacun pèse l’estime entre maisons, son estime pour le seigneur candidat, les terres du candidat ({COURONNE.landWeight} par terre) et l’argent reçu. Soutiens une maison : si elle l’emporte, son seigneur te fait {bailliMot(p)} de ta localité ({COURONNE.bailliPay} d par semaine, la grogne apaisée). Va voir les électeurs pour plaider sa cause ou acheter leur voix.</p>
       <ul className="rel-list">
         {v.candidates.map(c => {
           const why = supportRefusal(state, c.house.id);
@@ -71,10 +71,11 @@ export function Couronne({ game }: { game: Game }) {
 function Decrees({ game }: { game: Game }) {
   const { state, act } = game;
   const why = decreeRefusal(state);
+  const reine = state.characters[state.playerId].sex === 'F';
   return (<>
     <p className="small"><b>Tes décrets</b> — {why ?? 'un par saison, au choix'}</p>
     <div className="talk-grid">
-      {DECREES.map(d => <button key={d.id} className="btn ghost" disabled={!!why} title={why} onClick={() => act(s => issueDecree(s, d.id))}>{d.label}<small>{d.hint}</small></button>)}
+      {DECREES.map(d => <button key={d.id} className="btn ghost" disabled={!!why} title={why} onClick={() => act(s => issueDecree(s, d.id))}>{reine ? d.label.replace('du roi', 'de la reine') : d.label}<small>{d.hint}</small></button>)}
     </div>
   </>);
 }
@@ -100,7 +101,7 @@ function Appoint({ game }: { game: Game }) {
       <select value={chosen?.id ?? ''} onChange={e => setCid(e.target.value)}>
         {people.map(c => <option key={c.id} value={c.id}>{c.isPlayer ? 'Toi' : `${fullName(c)} (${c.relations[p.id]?.affinity ?? 0})`}</option>)}
       </select>
-      <button className="btn" disabled={!!why} title={why} onClick={() => chosen && act(s => appointBailli(s, sid, chosen.id))}>Nommer<small>{why ?? `bailli de ${state.settlements[sid].name}`}</small></button>
+      <button className="btn" disabled={!!why} title={why} onClick={() => chosen && act(s => appointBailli(s, sid, chosen.id))}>Nommer<small>{why ?? `${bailliMot(chosen)} de ${state.settlements[sid].name}`}</small></button>
     </div>
   </>);
 }
@@ -125,8 +126,8 @@ export function CrownCampaign({ game, lordId, run }: { game: Game; lordId: strin
       {!cand && ' Choisis la maison que tu soutiens dans Pouvoir → La couronne.'}</p>
     {cand && cand.id !== voter.id && (
       <div className="talk-grid">
-        <button className="btn ghost" disabled={!!cwhy} title={cwhy} onClick={() => run(s => canvass(s, lordId))}>Plaider pour {leLieu(cand.name)}<small>{cwhy ?? `1 h · +${COURONNE.canvassBase + Math.floor(state.characters[state.playerId].skills.diplomatie / 10)} d’estime pour son seigneur`}</small></button>
-        {COURONNE.bribeAmounts.map(a => { const why = bribeRefusal(state, lordId, a); return <button key={a} className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => buyVote(s, lordId, a))}>Offrir {a} d<small>{why ?? 'un honnête homme refuse et s’en offense'}</small></button>; })}
+        <button className="btn ghost" disabled={!!cwhy} title={cwhy} onClick={() => run(s => canvass(s, lordId))}>Plaider pour {leLieu(cand.name)}<small>{cwhy ?? `1 h · +${COURONNE.canvassBase + Math.floor(state.characters[state.playerId].skills.diplomatie / 10)} d’estime pour ${state.characters[cand.leaderId ?? '']?.sex === 'F' ? 'sa dame' : 'son seigneur'}`}</small></button>
+        {COURONNE.bribeAmounts.map(a => { const why = bribeRefusal(state, lordId, a); return <button key={a} className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => buyVote(s, lordId, a))}>Offrir {a} d<small>{why ?? (lord.sex === 'F' ? 'une honnête femme refuse et s’en offense' : 'un honnête homme refuse et s’en offense')}</small></button>; })}
       </div>
     )}
   </>);

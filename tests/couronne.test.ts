@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   _crown, addWanted, appointBailli, appointRefusal, buyVote, canvass, canvassRefusal, computeUnrest, COURONNE, createWorld,
   dailyChronicle, declareWar, electorHouses, getRelation, holdElection, issueDecree, decreeRefusal, kingsPeace, modifyRelation,
-  preference, settlementIdOf, supportCandidate, supportRefusal, tally, totalMoney, voteOf, weeklyCrown, weeklyGovernance,
+  preference, rangMot, settlementIdOf, supportCandidate, supportRefusal, tally, totalMoney, voteOf, weeklyCrown, weeklyGovernance,
   type GameState,
 } from '../src/engine';
 import { toDate } from '../src/engine/time';
@@ -430,5 +430,56 @@ describe('Classement', () => {
     // les terres passent avant la force : Roche (2 terres, faible) devance Morin (1 terre, plus forte)
     s.settlements.boisnoir.lordHouseId = 'h_roche';
     expect(_crown.rank(s, H.roche, H.morin)).toBeLessThan(0);
+  });
+});
+
+// Playtest du 21/12 (joueuse, profil casseur) : « Héloïse…, seigneur…, est élu roi », « fait Aélis… bailli »
+describe('Une femme élue, une femme nommée : les textes s’accordent', () => {
+  it('une dame élue est « élue reine » et fait la joueuse « baillive »', () => {
+    const { s, p, H, L } = world();
+    weeklyCrown(s); flatten(s);
+    p.sex = 'F'; L.clairval.sex = 'F';
+    for (const h of [H.delaval, H.roche, H.morin]) { h.relations.h_clairval = 60; H.clairval.relations[h.id] = 60; }
+    supportCandidate(s, 'h_clairval');
+    expect(holdElection(s)?.id).toBe('h_clairval');
+    const texts = s.events.map(e => e.text).join(' | ');
+    expect(texts).toContain(`${L.clairval.firstName} ${L.clairval.lastName}, dame de la Maison de Clairval, est élue reine`);
+    expect(texts).toMatch(new RegExp(`fait ${p.firstName}[^|]* baillive de `));
+    expect(texts).not.toMatch(/est élu roi| bailli de /);
+  });
+
+  it('un seigneur élu reste « élu roi » et fait le joueur « bailli »', () => {
+    const { s, p, H, L } = world();
+    weeklyCrown(s); flatten(s);
+    p.sex = 'M'; L.clairval.sex = 'M';
+    for (const h of [H.delaval, H.roche, H.morin]) { h.relations.h_clairval = 60; H.clairval.relations[h.id] = 60; }
+    supportCandidate(s, 'h_clairval');
+    holdElection(s);
+    const texts = s.events.map(e => e.text).join(' | ');
+    expect(texts).toContain('seigneur de la Maison de Clairval, est élu roi');
+    expect(texts).toMatch(/ bailli de /);
+  });
+
+  it('une reine rend ses décrets et nomme ses baillis en reine', () => {
+    const { s, p } = world();
+    p.sex = 'F';
+    crownPlayer(s);
+    expect(issueDecree(s, 'paix').message).toMatch(/^La reine .* proclame la paix de la reine/);
+    const resident = s.characterOrder.map(id => s.characters[id])
+      .find(c => c.alive && !c.isPlayer && c.age >= 16 && c.sex === 'F' && settlementIdOf(s, c.homeId) === 'boisnoir')!;
+    expect(appointBailli(s, 'boisnoir', resident.id).message).toMatch(/^La reine .* fait .* baillive de /);
+    expect(appointRefusal(s, 'boisnoir', resident.id)).toMatch(/déjà baillive/);
+  });
+});
+
+describe('Le rang affiché s’accorde (playtest du 21/12)', () => {
+  it('une femme est « dame », « héritière », « vassale », « conseillère » ; un homme garde le masculin', () => {
+    expect(rangMot('seigneur', 'F')).toBe('dame');
+    expect(rangMot('heritier', 'F')).toBe('héritière');
+    expect(rangMot('vassal', 'F')).toBe('vassale');
+    expect(rangMot('conseiller', 'F')).toBe('conseillère');
+    expect(rangMot('seigneur', 'M')).toBe('seigneur');
+    expect(rangMot('heritier', 'M')).toBe('héritier');
+    expect(rangMot('membre', 'F')).toBe('membre');
   });
 });

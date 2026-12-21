@@ -100,3 +100,13 @@ export function accord(name: string): '' | 'e' | 's' | 'es' {
 export function insecables(t: string): string {
   return t.replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1');
 }
+
+/** Le nom d'un rang dans une maison ou une compagnie, accordé au sexe de la personne (« dame », « héritière »…). */
+export function rangMot(role: string, sex: 'M' | 'F'): string {
+  const m: Record<string, [string, string]> = {
+    seigneur: ['seigneur', 'dame'], heritier: ['héritier', 'héritière'], soldat: ['soldat', 'soldat'],
+    vassal: ['vassal', 'vassale'], conseiller: ['conseiller', 'conseillère'], chef: ['chef', 'cheffe'], membre: ['membre', 'membre'],
+  };
+  const w = m[role];
+  return w ? w[sex === 'F' ? 1 : 0] : role;
+}

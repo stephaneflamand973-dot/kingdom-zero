@@ -64,6 +64,13 @@ export function electorHouses(state: GameState): Organization[] {
   return orgList(state, 'house').filter(h => h.leaderId && state.characters[h.leaderId]?.alive && landsOf(state, h).length > 0);
 }
 
+/** Les titres de la couronne accordés au sexe de la personne : le roi ou la reine, le bailli ou la baillive. */
+type Sexe = { sex: 'M' | 'F' } | undefined;
+export const leRoi = (c: Sexe): string => (c?.sex === 'F' ? 'la reine' : 'le roi');
+export const LeRoi = (c: Sexe): string => (c?.sex === 'F' ? 'La reine' : 'Le roi');
+export const bailliMot = (c: Sexe): string => (c?.sex === 'F' ? 'baillive' : 'bailli');
+export const seigneurMot = (c: Sexe): string => (c?.sex === 'F' ? 'dame' : 'seigneur');
+
 /** Le seigneur (vivant) d'une maison. */
 function lordOf(state: GameState, h: Organization): Character | undefined {
   const l = h.leaderId ? state.characters[h.leaderId] : undefined;
@@ -177,7 +184,7 @@ export function holdElection(state: GameState): Organization | undefined {
   const n = votes[winner.id];
   const text = reelected
     ? `Les électeurs gardent ${fullName(lord)} sur le trône (${n} voix sur ${Object.keys(ballots).length}).`
-    : `${fullName(lord)}, seigneur ${deLieu(winner.name)}, est élu roi (${n} voix sur ${Object.keys(ballots).length}).`;
+    : `${fullName(lord)}, ${seigneurMot(lord)} ${deLieu(winner.name)}, est ${lord.sex === 'F' ? 'élue reine' : 'élu roi'} (${n} voix sur ${Object.keys(ballots).length}).`;
   // une élection où le joueur n'est pour rien va à la chronique, pas au journal : le journal garde un nombre fixe de
   // faits marquants, et un de plus en chasserait un autre de la mémoire des habitants (le monde sans joueur ne serait
   // plus celui d'avant la couronne)
@@ -196,7 +203,7 @@ function rewardSupporter(state: GameState, lord: Character, p: Character): void 
   modifyRelation(state, lord.id, p.id, COURONNE.supporterEsteem, COURONNE.supporterEsteem);
   if (!sid || !state.settlements[sid]) return;
   state.crown!.baillis[sid] = p.id;
-  const text = `${fullName(lord)} fait ${fullName(p)} bailli de ${state.settlements[sid].name}, pour son soutien.`;
+  const text = `${fullName(lord)} fait ${fullName(p)} ${bailliMot(p)} de ${state.settlements[sid].name}, pour son soutien.`;
   logEvent(state, { type: 'title', actorId: p.id, targetId: lord.id, importance: 3, locationId: state.settlements[sid].squareId, text, witnesses: residents(state, sid).map(c => c.id) });
 }
 
@@ -245,7 +252,7 @@ export function supportCandidate(state: GameState, houseId: string): ActionResul
   const own = h.leaderId === state.playerId;
   return { ok: true, minutes: 0, message: own
     ? `Tu brigues la couronne pour ${leLieu(h.name)}. Les autres seigneurs votent ; plaide auprès d’eux, ou paie-les.`
-    : `Tu soutiens ${leLieu(h.name)}. Si elle l’emporte, son seigneur te fera bailli de ta localité.` };
+    : `Tu soutiens ${leLieu(h.name)}. Si elle l’emporte, ${state.characters[h.leaderId ?? '']?.sex === 'F' ? 'sa dame' : 'son seigneur'} te fera ${bailliMot(player(state))} de ta localité.` };
 }
 
 /** Le seigneur que le joueur peut approcher comme électeur (sa maison), ou la raison du refus. */
@@ -353,7 +360,7 @@ export function issueDecree(state: GameState, kind: CrownDecree): ActionResult {
   let text: string;
   if (kind === 'paix') {
     crown.peaceUntil = d + COURONNE.peaceDays;
-    text = `Le roi ${fullName(p)} proclame la paix du roi : nulle guerre pendant un an.`;
+    text = `${LeRoi(p)} ${fullName(p)} proclame la paix ${p.sex === 'F' ? 'de la reine' : 'du roi'} : nulle guerre pendant un an.`;
   } else if (kind === 'taille') {
     let total = 0;
     for (const h of others) {
@@ -361,18 +368,18 @@ export function issueDecree(state: GameState, kind: CrownDecree): ActionResult {
       if (t > 0) { transferMoney(state, P.o(h.id), P.o(royal.id), t); total += t; }
       shiftRelation(h, royal, COURONNE.tailleRelation);
     }
-    text = `Le roi ${fullName(p)} lève la taille : ${total} d entrent au trésor ${deLieu(royal.name)}.`;
+    text = `${LeRoi(p)} ${fullName(p)} lève la taille : ${total} d entrent au trésor ${deLieu(royal.name)}.`;
   } else if (kind === 'grace') {
     const n = state.wanted.length;
     state.wanted = [];
-    text = n ? `Le roi ${fullName(p)} accorde sa grâce : ${n} avis de recherche ${n > 1 ? 'sont levés' : 'est levé'}.` : `Le roi ${fullName(p)} accorde sa grâce, mais nul n’était recherché.`;
+    text = n ? `${LeRoi(p)} ${fullName(p)} accorde sa grâce : ${n} avis de recherche ${n > 1 ? 'sont levés' : 'est levé'}.` : `${LeRoi(p)} ${fullName(p)} accorde sa grâce, mais nul n’était recherché.`;
   } else if (kind === 'franchise') {
     for (const sid of state.settlementOrder) {
       const st = state.settlements[sid];
       st.taxRate = Math.max(COURONNE.franchiseFloor, Math.round((st.taxRate - COURONNE.franchiseCut) * 100) / 100);
     }
     for (const h of others) shiftRelation(h, royal, COURONNE.franchiseRelation);
-    text = `Le roi ${fullName(p)} accorde une franchise : l’impôt baisse d’un point dans tout le royaume.`;
+    text = `${LeRoi(p)} ${fullName(p)} accorde une franchise : l’impôt baisse d’un point dans tout le royaume.`;
   } else return no('Décret inconnu.');
   crown.lastDecreeDay = d;
   crown.decrees = [...(crown.decrees ?? []), { day: d, kind }].slice(-12);
@@ -390,7 +397,7 @@ export function appointRefusal(state: GameState, settlementId: string, charId: s
   if (!st) return 'Localité inconnue.';
   if (!c?.alive || c.age < 16) return 'Il faut un adulte vivant.';
   if (c.id !== state.playerId && settlementIdOf(state, c.homeId) !== settlementId) return `${c.firstName} n’habite pas ${st.name}.`;
-  if (state.crown!.baillis[settlementId] === c.id) return `${c.firstName} est déjà bailli de ${st.name}.`;
+  if (state.crown!.baillis[settlementId] === c.id) return `${c.firstName} est déjà ${bailliMot(c)} de ${st.name}.`;
   return undefined;
 }
 
@@ -402,7 +409,7 @@ export function appointBailli(state: GameState, settlementId: string, charId: st
   const st = state.settlements[settlementId];
   state.crown!.baillis[settlementId] = c.id;
   if (c.id !== p.id) modifyRelation(state, c.id, p.id, COURONNE.appointEsteem, COURONNE.appointEsteem);
-  const text = `Le roi ${fullName(p)} fait ${fullName(c)} bailli de ${st.name}.`;
+  const text = `${LeRoi(p)} ${fullName(p)} fait ${fullName(c)} ${bailliMot(c)} de ${st.name}.`;
   logEvent(state, { type: 'title', actorId: p.id, targetId: c.id, importance: 2, locationId: st.squareId, text, witnesses: residents(state, st.id).map(x => x.id) });
   finish(state, p, 30);
   return { ok: true, minutes: 30, message: `${text} ${COURONNE.bailliPay} d par semaine sur le trésor ${deLieu(state.orgs[state.crown!.houseId!].name)}.` };

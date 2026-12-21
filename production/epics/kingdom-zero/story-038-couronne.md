@@ -6,7 +6,7 @@
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-20
+> **Last Updated**: 2026-12-21
 
 ## Context
 
@@ -46,6 +46,7 @@ campagne, achat de voix, décrets, nomination des baillis.
 - src/engine/nobility.ts
 - src/engine/warband.ts
 - src/engine/index.ts
+- src/engine/grammaire.ts (21/12 : rang accordé, playtest casseur)
 - src/ui/Couronne.tsx (nouveau)
 - src/ui/SidePanels.tsx
 - src/ui/NpcDialog.tsx
