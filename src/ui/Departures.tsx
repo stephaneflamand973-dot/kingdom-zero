@@ -1,4 +1,5 @@
 import { announcedDepartures, formatClock, localMerchantsNews, settlementIdOf, toDate, TRIP_DEPART_HOUR, TRIP_PLAN_HOUR, WEEKDAYS } from '../engine';
+import { Section } from './Section';
 import type { Game } from './useGame';
 
 /** Tableau de l'auberge (story 012) : charrettes chargées le matin, convois de grain commandés le samedi. */
@@ -15,8 +16,7 @@ export function DeparturesBoard({ game }: { game: Game }) {
     return `${day} à ${formatClock(t)}`;
   };
   return (
-    <div className="biz departures">
-      <div className="biz-head"><div><div className="biz-name">Départs annoncés</div><div className="biz-meta">Ce qu’on dit au comptoir</div></div></div>
+    <Section id="auberge-departs" className="fold-sub departures" title="Départs annoncés" open={list.length > 0} hint={list.length ? String(list.length) : 'rien d’annoncé'}>
       {list.length === 0
         ? <p className="muted small">Rien d’annoncé pour l’instant. Les marchands chargent vers {TRIP_PLAN_HOUR} h et partent vers {TRIP_DEPART_HOUR} h ; les marchés commandent leur grain le samedi, pour un départ le lundi.</p>
         : <ul className="rel-list">
@@ -27,6 +27,6 @@ export function DeparturesBoard({ game }: { game: Game }) {
           </ul>}
       {news.map(n => <p key={n} className="small">{n}</p>)}
       <p className="muted small">Ce qui est annoncé part sans faute. Au départ, tu pourras proposer ton escorte, contre une solde.</p>
-    </div>
+    </Section>
   );
 }

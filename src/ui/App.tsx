@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activeIncidents, chapterWaiting, charactersAt, pendingAffairCard, setAffairLater, defaultSleep, drinkAle, eat, liveDays, minutesUntilHour, moveTo, setChapterLater, settlementIdOf, sleep, toDate, wait } from '../engine';
+import { activeIncidents, chapterWaiting, charactersAt, pendingAffairCard, setAffairLater, defaultSleep, drinkAle, eat, minutesUntilHour, moveTo, setChapterLater, settlementIdOf, sleep, toDate, wait } from '../engine';
 import { ActionPanel, nextStop } from './ActionPanel';
 import { sound } from './audio';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -19,6 +19,9 @@ import { useGame } from './useGame';
 import { usePrefs } from './prefs';
 import { VillageMap } from './VillageMap';
 import { useModal } from './a11y';
+import { DaysPass } from './DaysPass';
+import { openFold } from './folds';
+import { Asleep } from './Section';
 import { MobileNav, useNarrow, type MobileButton, type MobilePane } from './MobileNav';
 
 const INDOOR = new Set(['tavern', 'bakery', 'forge', 'manor', 'houses', 'market']);
@@ -58,6 +61,7 @@ function Game() {
     const open = () => {
       setTab('affaires');
       setPaneRaw('side');
+      openFold('biens-charrettes');
       window.setTimeout(() => {
         const d = document.getElementById('charrettes') as HTMLDetailsElement | null;
         if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
@@ -92,7 +96,7 @@ function Game() {
   const blocked = !!state.encounter || !!state.pendingSuccession || !!state.gameOver;
   const saved = !game.startupError && !!game.store?.getItem('kingdom-zero:save:auto');
   // une carte de décision est une fenêtre : V (vivre une semaine) ou D (dormir) n'agissent pas derrière elle (story 039, C7)
-  const modalOpen = menu || help || !!talkTo || blocked || game.creating || chapterWaiting(state) || !!pendingAffairCard(state);
+  const modalOpen = game.living || menu || help || !!talkTo || blocked || game.creating || chapterWaiting(state) || !!pendingAffairCard(state);
 
   // Ambiance sonore : suit l'heure, la saison, le lieu et la météo
   const locKind = state.locations[p.locationId]?.kind ?? 'square';
@@ -123,7 +127,7 @@ function Game() {
       case 'b': act(drinkAle); break;
       case 'a': act(s => wait(s, 60)); break;
       case 'j': act(s => wait(s, minutesUntilHour(s.time, nextStop(toDate(s.time).hour).hour))); break;
-      case 'v': act(s => liveDays(s, 7)); break;
+      case 'v': game.live(7); break;
       case 'p': setMenu(true); break;
       case 'k': game.quickSave(); break;
       case 'l': game.quickLoad(); break;
@@ -148,16 +152,19 @@ function Game() {
       <main className="layout" data-pane={narrow ? pane : undefined}>
         <div className="col-main">
           <div className="pane" data-pane="lieu">
-            <VillageMap state={state} onTravel={id => act(s => moveTo(s, id))} onSelect={() => { /* déjà sur place */ }} />
-            <LocationPanel game={game} onTalk={setTalkTo} />
+            <Asleep awake={!narrow || pane === 'lieu'}>
+              <VillageMap state={state} onTravel={id => act(s => moveTo(s, id))} onSelect={() => { /* déjà sur place */ }} />
+              <LocationPanel game={game} onTalk={setTalkTo} />
+            </Asleep>
           </div>
         </div>
         <div className="col-side">
-          <div className="pane" data-pane="actions"><ActionPanel game={game} showGuide={prefs.guide} onHelp={() => setHelp(true)} /></div>
-          <div className="pane" data-pane="side"><SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setLater(false)} onAffair={(id: string) => { setAffairLater(state, id, false); setStoryShown(v => v + 1); }} /></div>
+          <div className="pane" data-pane="actions"><Asleep awake={!narrow || pane === 'actions'}><ActionPanel game={game} showGuide={prefs.guide} onHelp={() => setHelp(true)} /></Asleep></div>
+          <div className="pane" data-pane="side"><Asleep awake={!narrow || pane === 'side'}><SidePanels game={game} onTalk={setTalkTo} tab={tab} onTab={setTab} onStory={() => setLater(false)} onAffair={(id: string) => { setAffairLater(state, id, false); setStoryShown(v => v + 1); }} narrow={narrow} /></Asleep></div>
         </div>
       </main>
       {narrow && !game.creating && <MobileNav active={activeButton} onPick={pickView} here={here} />}
+      {game.living && <DaysPass game={game} />}
       <Toasts toasts={game.toasts} onDismiss={game.dismiss} />
       {state.encounter && !state.gameOver && !state.pendingSuccession && <EncounterModal game={game} />}
       {afterFight && !state.encounter && <EncounterEnd text={afterFight} onClose={() => setAfterFight(null)} />}

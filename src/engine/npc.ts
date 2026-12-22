@@ -185,11 +185,13 @@ export function npcDecide(state: GameState, c: Character, hour: number, weekday:
   }
 
   // Sociabiliser à la taverne (la fête de saison attire tout le village)
-  const feast = festivalTonight(state, home.squareId);
-  const tavern = chooseTavern(state, c, home.id, !!feast);
+  // on ne choisit une auberge que le soir : le reste du jour, la réponse ne servait à rien (7 % d'une journée simulée)
+  const evening = hour >= 17 && hour < 23;
+  const feast = evening && festivalTonight(state, home.squareId);
+  const tavern = evening ? chooseTavern(state, c, home.id, feast) : undefined;
   // story 006 (C121) : au pilote, le joueur passe une soirée sur PILOT_TAVERN_EVERY_DAYS à l'auberge pour se faire connaître
   const pilotEvening = c.isPlayer && allowPlayer && hour >= 18 && hour < 21 && toDate(state.time).day % PILOT_TAVERN_EVERY_DAYS === 0;
-  if (tavern && hour >= 17 && hour < 23 && (n.social < 85 || feast || pilotEvening) && n.energy > 15) {
+  if (tavern && (n.social < 85 || feast || pilotEvening) && n.energy > 15) {
     let s = 30 + (100 - n.social) * 0.45 + (feast ? 45 : 0) + (pilotEvening ? 40 : 0);
     if (hasTrait(c, 'sociable')) s += 15;
     if (hasTrait(c, 'timide')) s -= 15;

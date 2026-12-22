@@ -1,7 +1,8 @@
 // Pont entre le moteur (mutable, sans React) et l'interface.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mergeToasts } from './toastQueue';
-import { backupSlot, createWorld, formatClock, formatDate, loadFromStore, saveToStore, toDate, type ActionResult, type GameState, type KVStore, type PlayerSetup, type WorldEvent } from '../engine';
+import { progressFeed, runInSlices, type SliceRunner } from './slices';
+import { backupSlot, createWorld, formatClock, formatDate, liveDaysSteps, loadFromStore, saveToStore, toDate, type ActionResult, type GameState, type KVStore, type PlayerSetup, type WorldEvent } from '../engine';
 import { sound } from './audio';
 import { cloudStore, cloudSync, flushCloud, memoryStore } from './cloud';
 
@@ -82,6 +83,12 @@ function savedState(): { state?: GameState; error?: string; note?: string } {
   return { error: firstError };
 }
 
+/** Filet de sécurité : une erreur du moteur ne doit pas faire disparaître la partie. */
+function engineFailure(err: unknown): ActionResult {
+  console.error(err);
+  return { ok: false, message: `Une erreur inattendue a interrompu l’action (${(err as Error).message}). La partie continue ; pense à sauvegarder.`, minutes: 0 };
+}
+
 export function useGame() {
   // sans partie sauvegardée, le monde attend la création du personnage
   const saved = useRef(savedState());
@@ -116,20 +123,8 @@ export function useGame() {
     setFeed(f => feedWith(f, item));
   }, []);
 
-  /** Exécute une action du moteur, journalise son résultat et rafraîchit l'affichage. */
-  const act = useCallback((fn: (s: GameState) => ActionResult) => {
-    acted.current = true;
-    const before = ref.current;
-    const seq0 = before.eventSeq, money0 = before.characters[before.playerId].money;
-    const pid = before.playerId;
-    let r: ActionResult;
-    try {
-      r = fn(ref.current);
-    } catch (err) {
-      // filet de sécurité : une erreur du moteur ne doit pas faire disparaître la partie
-      console.error(err);
-      r = { ok: false, message: `Une erreur inattendue a interrompu l’action (${(err as Error).message}). La partie continue ; pense à sauvegarder.`, minutes: 0 };
-    }
+  /** Ce qui suit une action : son résultat au récit, les nouvelles, la sauvegarde du matin, l'affichage. */
+  const settle = useCallback((r: ActionResult, seq0: number, money0: number, pid: string) => {
     push(r.message, r.ok);
     // le récit est hors de l'écran (onglet Biens, page défilée…) : le résultat s'affiche aussi en notification (C8)
     if (r.message && !feedVisible()) {
@@ -148,8 +143,42 @@ export function useGame() {
       try { saveToStore(store, 'auto', ref.current); } catch { /* stockage plein : ignoré */ }
     }
     setVersion(v => v + 1);
-    return r;
   }, [push, notify]);
+
+  /** Exécute une action du moteur, journalise son résultat et rafraîchit l'affichage. */
+  const act = useCallback((fn: (s: GameState) => ActionResult) => {
+    // les jours passent (story 040) : rien d'autre ne touche à la partie avant le bilan
+    if (days.current?.running()) return { ok: false, message: '', minutes: 0 };
+    acted.current = true;
+    const before = ref.current;
+    const seq0 = before.eventSeq, money0 = before.characters[before.playerId].money, pid = before.playerId;
+    let r: ActionResult;
+    try { r = fn(ref.current); } catch (err) { r = engineFailure(err); }
+    settle(r, seq0, money0, pid);
+    return r;
+  }, [settle]);
+
+  // ── Les jours qui passent ────────────────────────────────
+  // « Vivre une semaine » figeait l'écran plus d'une seconde sur un téléphone moyen, « une saison » quatre fois plus
+  // (mesure du 22/12/2026) : le moteur avance par tranches et l'écran compte les jours.
+  const days = useRef<SliceRunner<ActionResult> | null>(null);
+  const [living, setLiving] = useState(false);
+  const progress = useRef(progressFeed()).current;
+  const live = useCallback((n: number) => {
+    if (days.current?.running()) return;
+    acted.current = true;
+    const s = ref.current;
+    const seq0 = s.eventSeq, money0 = s.characters[s.playerId].money, pid = s.playerId;
+    const total = n * 24 * 60;
+    progress.set({ done: 0, total });
+    setLiving(true);
+    const end = (r: ActionResult) => { days.current = null; setLiving(false); settle(r, seq0, money0, pid); };
+    days.current = runInSlices(liveDaysSteps(s, n), {
+      onProgress: done => progress.set({ done, total }),
+      onDone: end, onError: err => end(engineFailure(err)),
+    });
+  }, [settle, progress]);
+  const stopLiving = useCallback(() => days.current?.stop(), []);
 
   const replace = useCallback((s: GameState, msg: string) => {
     ref.current = s;
@@ -209,7 +238,7 @@ export function useGame() {
   }, [push]);
   // filet de sécurité : sauvegarde automatique quand on quitte ou masque la page
   useEffect(() => {
-    const flush = () => { if (!creatingRef.current) { saveTo('auto', true); flushCloud(store!); } };
+    const flush = () => { days.current?.finish(); if (!creatingRef.current) { saveTo('auto', true); flushCloud(store!); } };
     const onVis = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', onVis);
@@ -226,9 +255,9 @@ export function useGame() {
     if (store) { try { saveToStore(store, 'auto', s); } catch { /* stockage plein */ } }
   }, [replace]);
 
-  return useMemo(() => ({ state: ref.current, version, act, feed, push, replace, newGame, store, toasts, dismiss, creating, setCreating, saveTo, loadFrom, quickSave, quickLoad, lastSaved, startupError }),
+  return useMemo(() => ({ state: ref.current, version, act, live, living, progress, stopLiving, feed, push, replace, newGame, store, toasts, dismiss, creating, setCreating, saveTo, loadFrom, quickSave, quickLoad, lastSaved, startupError }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [version, feed, toasts, creating, lastSaved]);
+    [version, living, feed, toasts, creating, lastSaved]);
 }
 
 export type Game = ReturnType<typeof useGame>;

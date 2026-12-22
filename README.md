@@ -19,7 +19,7 @@ Autres commandes :
 
 | Commande | Rôle |
 |---|---|
-| `npm test` | 619 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
+| `npm test` | 784 tests automatisés (scénarios A–G, phases 2 à 15, affaires, invariants, fuzz) |
 | `node scripts/check-sound.cjs` | vérifie dans un vrai navigateur (Playwright) que le son est produit, se coupe et revient |
 | `npx vite-node scripts/generations.ts 1792 42` | 16 ans simulés : population, couples, naissances, majorités |
 | `npm run build` | vérification TypeScript stricte + build de production dans `dist/` |
@@ -2753,6 +2753,31 @@ Fiche : `design/gdd/complots.md`. Vérifié : 759 tests (37 nouveaux ; 50 mutati
 renforcement de 4 tests) ; `simulate.ts 1792 42` identique ; sans joueur, un complot tous les 2,6 ans, 2 réussis sur 14.
 Preuves : `production/qa/evidence/story-039-*.png`.
 
+## Rangement et fluidité (story 040, 22 décembre)
+
+Les longs onglets sont rangés en **sections repliables** : fermée, une section dit l'essentiel (« 3 · 1006 d en caisse »,
+« grogne 54 » en rouge) ; ce qui presse s'ouvre tout seul, et ton choix est retenu sur l'appareil. Les explications sont
+derrière « Comment ça marche ? ». « **Vivre une semaine** » et « **une saison** » montrent les jours qui passent, avec
+« S'arrêter là » (ou Échap) pour reprendre la main. Au téléphone, l'en-tête est plus court, les onglets restent en haut
+et la croix des fenêtres reste visible quand on défile.
+
+Mesuré sur une partie de 8 ans (dame, 2 terres, 3 ateliers, 7 enfants), téléphone 390 × 844, processeur ralenti 4 fois :
+
+| | Avant | Après |
+|---|---|---|
+| Pouvoir | 6,1 écrans | 1,0 |
+| Biens | 3,7 écrans | 0,7 |
+| Famille | 3,7 écrans | 1,5 |
+| Relations | 1,8 écran | 0,2 |
+| Monde | 2,3 écrans | 1,2 |
+| Auberge (le lieu le plus long) | 2,8 écrans | 2,1 |
+| « Vivre une semaine » : plus long gel | 1 300 ms | 146 ms |
+
+Une reine garde un onglet Pouvoir de 1,9 écran, et un atelier à soi 2,3 écrans. Moteur : `src/ui/slices.ts` découpe les jours
+en tranches de 40 ms (`liveDaysSteps`) ; `src/ui/Section.tsx` ne construit pas une section fermée. Vérifié : 784 tests
+(25 nouveaux, 16 mutations sur 16 attrapées) ; `simulate.ts 1792 42` et cinq empreintes de parties identiques.
+Preuves : `production/qa/evidence/story-040-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -2812,6 +2837,19 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
     revu en jeu.
   - Points forts : le jugement de la reine, et la nuit du coup (72 % de chances, gagnée). Entre deux cartes de cour, la
     vie du village continue (fête, dette, apprenti, prêt).
+
+- **22 décembre 2026, profil Pressé, rangement et fluidité (story 040)** : téléphone 390 × 844 (une boulangère, une
+  dame qui complote, une reine qui juge) ; à l'ordinateur, captures et mesures seulement, pas de partie jouée.
+  - **C1** (gravité 2) : la croix d'un dialogue disparaissait en défilant ; le clic à sa place ne faisait rien. Elle
+    reste visible dans toutes les fenêtres. Corrigé et vu.
+  - **C2** (gravité 3) : « mettre dans le secret » était tout en bas du dialogue ; complot, soins et asile passent juste
+    après les paroles. Corrigé et vu pour le complot ; soins et asile non revus en jeu.
+  - **C3** (gravité 3) : un premier rangement coupait le bilan de la semaine dans le Récit. Hauteur d'origine rendue.
+  - **C4** (gravité 4) : après une filature, la carte proposait de « brûler la lettre » sans lettre : « Garder ça pour
+    toi ». « Le mettre dans le secret » s'accorde à une dame. Corrigés, testés ; l'accord seul est revu en jeu.
+  - Vus en jeu, ce qui manquait à la story 039 : rallier une dame en face à face, la filature qui livre un complot, la
+    confiscation d'une terre (parties préparées pour ces scènes, puis jouées à l'écran).
+  - Points forts : Pouvoir se lit d'un regard ; la semaine passe sans gel, même en double-cliquant.
 
 ## État réel du développement
 

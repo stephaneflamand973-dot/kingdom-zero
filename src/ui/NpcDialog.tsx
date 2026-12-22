@@ -17,6 +17,7 @@ import { Crest } from './icons';
 import { CrownCampaign, PlotTalk } from './Couronne';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
+import { Section } from './Section';
 import type { Game } from './useGame';
 
 import { aLieu, deLieu } from '../engine';
@@ -58,6 +59,33 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
   const handOver = takeoverOffer(state, npcId);
   const run = (fn: Parameters<typeof act>[0]) => { const res = act(fn); setLast(res.message); };
   const ref = useModal<HTMLDivElement>(onClose);
+  // ce qui presse passe avant le reste : un malade, un proscrit, un complot (story 040)
+  const urgent = (<>
+      {needsCare(n) && (() => {
+        const why = careRefusal(state, npcId);
+        const fee = careFee(p, n);
+        const odds = `${Math.round(careChance(p) * 100)} % de réussite`;
+        return (<>
+          <h3 className="dialog-sub">Soins</h3>
+          <p className="muted small">{n.sick > 0 ? `${n.firstName} a la fièvre` : `${n.firstName} est ${n.sex === 'F' ? 'blessée' : 'blessé'}`} (santé {Math.floor(n.health)}).{why ? ` ${why}` : ''}</p>
+          <div className="talk-grid">
+            <button className="btn" disabled={!!why} onClick={() => run(s => treat(s, npcId))}>Soigner<small>1 h · un remède · {odds}</small></button>
+            {fee > 0 && <button className="btn ghost" disabled={!!why} onClick={() => run(s => treat(s, npcId, true))}>Soigner contre {fee} d<small>payé si le soin réussit · moins de gratitude</small></button>}
+          </div>
+        </>);
+      })()}
+      {(p.church?.rank ?? 0) >= 3 && wantedFor(state, npcId) && (() => {
+        const why = asylumRefusal(state, npcId);
+        return (<>
+          <h3 className="dialog-sub">Asile</h3>
+          <p className="muted small">{n.firstName} est recherché{n.sex === 'F' ? 'e' : ''} pour {wantedFor(state, npcId)!.reason}.{why ? ` ${why}` : ''}</p>
+          <div className="talk-grid">
+            <button className="btn" disabled={!!why} onClick={() => run(s => grantAsylum(s, npcId))}>Donner asile<small>{EGLISE.asylumDays} jours à l’abri des gardes · le seigneur s’en souviendra</small></button>
+          </div>
+        </>);
+      })()}
+    {!err && <PlotTalk game={game} lordId={npcId} run={run} />}
+  </>);
   return (
     <div className="modal-back" onClick={onClose}>
       <div ref={ref} className="modal dialog" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Parler avec ${fullName(n)}`}>
@@ -72,7 +100,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
         </div>
         {/* le résultat prend la place du salut, dans un bandeau collé en haut de la fenêtre : on le voit où qu'on
             soit dans la liste (C38) sans que la fenêtre défile ni que les boutons bougent sous le doigt (playtest C49) */}
-        <p className={`greeting${last ? ' said' : ''}`} role="status">{last ?? `« ${greeting(state, n)} »`}</p>
+        <p className={`greeting${last ? ' said' : ''}`} role="status">{last ?? `«\u00a0${greeting(state, n)}\u00a0»`}</p>
         <div className="rel-box">
           <div className="rel-title">Ce que {n.firstName} pense de toi : <strong>{relationLabel(r, n.sex)}</strong></div>
           <Bar v={r.affinity} label="Affinité" />
@@ -80,7 +108,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
           {(iOwe > 0 || theyOwe > 0) && <div className="debt-line">{iOwe > 0 && <span>Tu lui dois <b>{iOwe} d</b></span>}{theyOwe > 0 && <span>{n.firstName} te doit <b>{theyOwe} d</b></span>}</div>}
         </div>
         <p className="muted small">Activité : {n.activity.note} · Ambition : {ambitionLabel(state, n)}</p>
-        {err ? <p className="warn">{err}</p> : (
+        {err ? <><p className="warn">{err}</p>{urgent}</> : (
           <>
             <div className="talk-grid">
               {TALKS.map(t => {
@@ -93,6 +121,7 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
                 );
               })}
             </div>
+            {urgent}
             <FreeTalk game={game} npcId={npcId} run={run} />
             <QuestBox game={game} npcId={npcId} run={run} />
             {handOver && (<>
@@ -117,16 +146,15 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
             {n.age >= 16 && <Shadow game={game} npcId={n.id} run={run} />}
             {houseLedBy(state, n.id) && <LordRequests game={game} lordId={n.id} run={run} />}
             {n.age >= 16 && p.age >= 16 && !kin(state, p, n) && (
-              <>
-                <h3 className="dialog-sub">Cœur {n.spouseId ? `— ${n.spouseId === p.id ? 'ton conjoint' : `marié${n.sex === 'F' ? 'e' : ''} à ${state.characters[n.spouseId].firstName}`}` : ''}</h3>
+              <Section id="parler-coeur" title="Cœur" open={!p.spouseId && (r.romance ?? 0) > 0} hint={n.spouseId ? (n.spouseId === p.id ? 'ton conjoint' : `marié${n.sex === 'F' ? 'e' : ''} à ${state.characters[n.spouseId].firstName}`) : p.spouseId ? 'libre' : `attirance ${Math.round(r.romance ?? 0)}`}>
                 {n.spouseId !== p.id && <Bar v={Math.round(r.romance ?? 0)} label="Attirance" />}
                 <div className="talk-grid">
                   <button className="btn ghost" disabled={!!state.gameOver || !!p.spouseId || !!n.spouseId} onClick={() => run(s => court(s, npcId))}>Faire la cour<small>30 min · Charisme</small></button>
                   {(p.church?.rank ?? 0) < 3 && <button className="btn ghost" disabled={!!state.gameOver || !!p.spouseId || !!n.spouseId} onClick={() => run(s => proposeMarriage(s, npcId))}>Demander en mariage<small>attirance 70, affinité 50</small></button>}
                 </div>
-              </>
+              </Section>
             )}
-            <h3 className="dialog-sub">Argent</h3>
+            <Section id="parler-argent" title="Argent" hint={iOwe > 0 ? `tu lui dois ${iOwe} d` : theyOwe > 0 ? `te doit ${theyOwe} d` : needsMoney ? 'a besoin d’un prêt' : 'emprunter, prêter'}>
             <div className="talk-grid">
               {[20, 50, 100].map(amount => {
                 const t = loanTerms(state, n, p, amount);
@@ -143,31 +171,9 @@ export function NpcDialog({ game, npcId, onClose }: { game: Game; npcId: string;
                 Prêter 20 d<small>{needsMoney ? '24 d rendus en 4 sem.' : 'pas dans le besoin'}</small>
               </button>
             </div>
+            </Section>
           </>
         )}
-        {needsCare(n) && (() => {
-          const why = careRefusal(state, npcId);
-          const fee = careFee(p, n);
-          const odds = `${Math.round(careChance(p) * 100)} % de réussite`;
-          return (<>
-            <h3 className="dialog-sub">Soins</h3>
-            <p className="muted small">{n.sick > 0 ? `${n.firstName} a la fièvre` : `${n.firstName} est ${n.sex === 'F' ? 'blessée' : 'blessé'}`} (santé {Math.floor(n.health)}).{why ? ` ${why}` : ''}</p>
-            <div className="talk-grid">
-              <button className="btn" disabled={!!why} onClick={() => run(s => treat(s, npcId))}>Soigner<small>1 h · un remède · {odds}</small></button>
-              {fee > 0 && <button className="btn ghost" disabled={!!why} onClick={() => run(s => treat(s, npcId, true))}>Soigner contre {fee} d<small>payé si le soin réussit · moins de gratitude</small></button>}
-            </div>
-          </>);
-        })()}
-        {(p.church?.rank ?? 0) >= 3 && wantedFor(state, npcId) && (() => {
-          const why = asylumRefusal(state, npcId);
-          return (<>
-            <h3 className="dialog-sub">Asile</h3>
-            <p className="muted small">{n.firstName} est recherché{n.sex === 'F' ? 'e' : ''} pour {wantedFor(state, npcId)!.reason}.{why ? ` ${why}` : ''}</p>
-            <div className="talk-grid">
-              <button className="btn" disabled={!!why} onClick={() => run(s => grantAsylum(s, npcId))}>Donner asile<small>{EGLISE.asylumDays} jours à l’abri des gardes · le seigneur s’en souviendra</small></button>
-            </div>
-          </>);
-        })()}
       </div>
     </div>
   );
@@ -181,14 +187,13 @@ function Shadow({ game, npcId, run }: { game: Game; npcId: string; run: (fn: Par
   const tailWhy = tailRefusal(state, npcId);
   const canBlackmail = blackmailable(state, npcId).length > 0;
   const bmWhy = blackmailRefusal(state, npcId);
-  return (<>
-    <h3 className="dialog-sub">L’ombre</h3>
+  return (<Section id="parler-ombre" title="L’ombre" open={mine.length > 0} hint={mine.length ? 'tu sais quelque chose' : `filer ${n.firstName}`}>
     {mine.length > 0 && <p className="muted small">Tu sais sur {n.firstName} : {mine.map(s => KIND_LABEL[s.kind]).join(', ')}.</p>}
     <div className="talk-grid">
       <button className="btn ghost" disabled={!!tailWhy} title={tailWhy} onClick={() => run(s => tail(s, npcId))}>Filer {n.firstName}<small>{tailWhy ?? `3 h · ${Math.round(tailChance(state, npcId) * 100)} % de passer inaperçu`}</small></button>
       {canBlackmail && <button className="btn danger" disabled={!!bmWhy} title={bmWhy} onClick={() => run(s => blackmail(s, npcId))}>Faire chanter<small>{bmWhy ?? `${blackmailPrice(state, npcId)} d pour ton silence · ${n.firstName} t’en voudra`}</small></button>}
     </div>
-  </>);
+  </Section>);
 }
 
 /** Story 034 : prêter au trésor d'une maison en guerre ; le prêt en cours, s'il y en a un. */
@@ -200,8 +205,7 @@ function WarLoan({ game, lordId, run }: { game: Game; lordId: string; run: (fn: 
   if (!war && !mine.length) return null;
   const enemy = war ? state.orgs[war.attackerId === house.id ? war.defenderId : war.attackerId] : undefined;
   const offered = war && !war.loan;
-  return (<>
-    <h3 className="dialog-sub">Financer la guerre</h3>
+  return (<Section id="parler-guerre" title="Financer la guerre" open hint={mine.length ? 'prêt en cours' : ''}>
     {mine.map(w => <p key={w.id} className="muted small">Ta créance : {warLoanRemaining(w.loan!)} d sur {w.loan!.due} · {w.status === 'active' ? 'remboursable à la paix' : 'la paix est faite, la maison rembourse chaque lundi'}{w.loan!.reward === 'défaite' ? ' · guerre perdue, pas de titre' : ''}</p>)}
     {offered && (<>
       <p className="muted small">L’argent va au trésor contre {enemy ? leLieu(enemy.name) : 'l’ennemi'} : soldes, recrues. Rendu avec un quart de plus à la paix ou dans {PRET_GUERRE.weeks} semaines. Si la maison gagne : écuyer dès {PRET_GUERRE.squireMin} d, conseiller dès {PRET_GUERRE.councilMin} d si tu es déjà son écuyer, et les droits du titre ({PRET_GUERRE.squireFee} ou {PRET_GUERRE.councilFee} d) sont pris sur ce qu’elle te doit. Si elle perd, ou si elle ne peut pas payer, tu y laisses ton argent.</p>
@@ -209,7 +213,7 @@ function WarLoan({ game, lordId, run }: { game: Game; lordId: string; run: (fn: 
         {PRET_GUERRE.amounts.map(a => { const why = warLoanRefusal(state, lordId, a); return <button key={a} className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => lendForWar(s, lordId, a))}>Prêter {a} d<small>{why ?? `rendu ${Math.round(a * (1 + PRET_GUERRE.interest))} d`}</small></button>; })}
       </div>
     </>)}
-  </>);
+  </Section>);
 }
 
 function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: (fn: Parameters<Game['act']>[0]) => void }) {
@@ -228,7 +232,7 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
   ];
   return (
     <>
-      <h3 className="dialog-sub">Requêtes {aLieu(house.name)}{wantedFor(state, p.id) ? ' — tu es recherché' : ''}</h3>
+      <Section id="parler-requetes" title={`Requêtes ${aLieu(house.name)}`} open alert={!!wantedFor(state, p.id)} hint={wantedFor(state, p.id) ? 'tu es recherché' : ''}>
       <div className="talk-grid">
         {reqs.filter(r => r.show).map(r => (
           <button key={r.k} className="btn ghost" disabled={!!state.gameOver} onClick={() => run(s => petition(s, lordId, r.k))}>{r.label}<small>{r.hint}</small></button>
@@ -249,9 +253,9 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
         const offer = secretSaleOffer(state, lordId);
         return <div className="talk-grid"><button className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => sellSecrets(s, lordId))}>Vendre tes secrets<small>{why ?? `${offer.secrets.length} coupable${offer.secrets.length > 1 ? 's' : ''} · ${offer.value} d · avis de recherche`}</small></button></div>;
       })()}
+      </Section>
       <WarLoan game={game} lordId={lordId} run={run} />
       <CrownCampaign game={game} lordId={lordId} run={run} />
-      <PlotTalk game={game} lordId={lordId} run={run} />
     </>
   );
 }

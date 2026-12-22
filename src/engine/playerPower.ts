@@ -760,16 +760,28 @@ export function lifeJournal(state: GameState, limit = 80): LifeRow[] {
  * et son intendant veille à ses affaires et à sa maison. S'interrompt en cas de rencontre, de mort ou de fin.
  */
 export function liveDays(state: GameState, days: number): ActionResult {
+  const steps = liveDaysSteps(state, days);
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+
+/**
+ * Les mêmes jours, heure par heure (story 040) : rend la main avant chaque pas avec les minutes déjà vécues, pour que
+ * l'écran reste vivant pendant le calcul. `next(true)` arrête là : le bilan porte sur le temps vécu.
+ */
+export function* liveDaysSteps(state: GameState, days: number): Generator<number, ActionResult, boolean | undefined> {
   const g = guard(state); if (g) return g;
   const p = player(state);
   const before = snapshot(state, p);
   const t0 = state.time, seq0 = state.eventSeq;
   const stewardship: string[] = [];
-  let hoursWorked = 0, tourney = false, soldePaid = 0, chapter = false, affair = '', due: string | undefined;
+  let hoursWorked = 0, halted = false, tourney = false, soldePaid = 0, chapter = false, affair = '', due: string | undefined;
   state.autopilotUntil = state.time + days * MIN_PER_DAY;
   const end = state.autopilotUntil;
   stewardship.push(...autoSteward(state, p));
   while (state.time < end) {
+    if (yield state.time - t0) { halted = true; break; }
     // C4 (18/12/2026) : la veille de l'échéance d'une affaire acceptée, on rend la main une fois ; le pilote
     // ne va pas trouver le débiteur à ta place
     if (!state.observer && (due = warnAffairDue(state))) break;
@@ -837,6 +849,7 @@ export function liveDays(state: GameState, days: number): ActionResult {
   const why = state.encounter ? ' Un imprévu interrompt le cours des jours.' : state.pendingSuccession ? ' La mort t’a surpris.'
     : chapter ? ' Un chapitre de ton histoire s’ouvre : le cours des jours s’arrête pour que tu y répondes.'
     : due ? ` ${due}`
+    : halted ? ' Tu reprends la main.'
     : affair ? ` Une affaire t’attend (« ${affair} ») : le cours des jours s’arrête pour que tu décides.`
     : tourney ? ` Les lices du tournoi sont ouvertes ici jusqu’à 13 h : le cours des jours s’arrête pour que tu puisses entrer en lice (${TOURNEY_FEE} d).` : '';
   // « 7 jours passent au fil des jours » se répétait ; le verbe s'accorde à la durée (playtest C120)

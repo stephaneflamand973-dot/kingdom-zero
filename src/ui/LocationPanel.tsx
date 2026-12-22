@@ -14,6 +14,7 @@ import { Crest } from './icons';
 import { Sellswords } from './Sellswords';
 import { DeparturesBoard } from './Departures';
 import { ACTIVITY_COLOR } from './VillageMap';
+import { Aide, Section } from './Section';
 import type { Game } from './useGame';
 import { aLieu, leLieu } from '../engine';
 
@@ -246,7 +247,7 @@ function NoticeBoard({ game }: { game: Game }) {
   return (
     <div className="board">
       <h3 className="sub">Tableau des commandes</h3>
-      <p className="muted small">Les établissements en pénurie y affichent leurs besoins. Livrer à temps rapporte un bon prix et la confiance du client ; manquer sa parole se paie.</p>
+      <Aide>Les établissements en pénurie y affichent leurs besoins. Livrer à temps rapporte un bon prix et la confiance du client ; manquer sa parole se paie.</Aide>
       {orders.length === 0 && <p className="muted">Aucune commande affichée pour l'instant.</p>}
       <ul className="orders">
         {orders.map(o => (
@@ -257,9 +258,8 @@ function NoticeBoard({ game }: { game: Game }) {
           </li>
         ))}
       </ul>
-      {far.length > 0 && <>
-        <h3 className="sub">Commandes d’ailleurs</h3>
-        <p className="muted small">Les marchands colportent les commandes de toute la région. Le délai tient compte de la route ; une charrette affrétée livre la commande à son arrivée, avant de vendre le reste.</p>
+      {far.length > 0 && <Section id="place-ailleurs" title="Commandes d’ailleurs" hint={String(far.length)} open={orders.length === 0}>
+        <Aide>Les marchands colportent les commandes de toute la région. Le délai tient compte de la route ; une charrette affrétée livre la commande à son arrivée, avant de vendre le reste.</Aide>
         <ul className="orders">
           {far.map(o => {
             const b = state.businesses[o.businessId];
@@ -279,7 +279,7 @@ function NoticeBoard({ game }: { game: Game }) {
             );
           })}
         </ul>
-      </>}
+      </Section>}
       {mine.length > 0 && <p className="small">Tes commandes en cours : {mine.map(o => `${o.qty - o.delivered} ${ITEMS[o.item].plural} → ${state.businesses[o.businessId].name} (${state.settlements[settlementIdOf(state, state.businesses[o.businessId].locationId)].name}, avant le jour ${o.deadlineDay + 1})`).join(' ; ')}</p>}
     </div>
   );
@@ -328,8 +328,10 @@ export function OwnerPanel({ game, b }: { game: Game; b: Business }) {
           minus={() => act(s => ownerOrder(s, b.id, { kind: 'draw', delta: -10 }))}
           plus={() => act(s => ownerOrder(s, b.id, { kind: 'draw', delta: 10 }))} disabled={over} />
       </div>
-      <div className="mastery small"><b>Ton savoir-faire</b><ul>{masteryNotes(state, b).map(t => <li key={t}>{t}</li>)}</ul></div>
-      <p className="muted small">Le prélèvement t’est versé chaque lundi, où que tu sois, tant que la caisse garde sa réserve de fonctionnement ({reserveFor(b)} d).</p>
+      <Section id="atelier-savoir" className="fold-sub" title="Ton savoir-faire" hint="rendement, prix, usure">
+        <div className="mastery small"><ul>{masteryNotes(state, b).map(t => <li key={t}>{t}</li>)}</ul></div>
+        <p className="muted small">Le prélèvement t’est versé chaque lundi, où que tu sois, tant que la caisse garde sa réserve de fonctionnement ({reserveFor(b)} d).</p>
+      </Section>
       <BooksView b={b} />
       <SaleRow game={game} b={b} here={here} />
     </div>
@@ -458,8 +460,7 @@ function BooksView({ b }: { b: Business }) {
   if (!weeks.length) return <p className="muted small">Livre de comptes : il s’ouvrira au premier denier qui entre ou sort.</p>;
   const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   return (
-    <details className="books" open>
-      <summary>Livre de comptes</summary>
+    <Section id="atelier-comptes" className="fold-sub books" title="Livre de comptes" alert={weekResult(weeks[0].k) < 0} hint={`cette semaine ${sign(weekResult(weeks[0].k))} d`}>
       <table className="small">
         <thead><tr><th></th>{weeks.slice(0, 3).map(w => <th key={w.label}>{w.label}</th>)}</tr></thead>
         <tbody>
@@ -471,7 +472,7 @@ function BooksView({ b }: { b: Business }) {
           <tr><td>Tes apports / prélèvements</td>{weeks.slice(0, 3).map(w => <td key={w.label}>{sign(w.k.ownerIn)} / −{w.k.ownerOut}</td>)}</tr>
         </tbody>
       </table>
-    </details>
+    </Section>
   );
 }
 

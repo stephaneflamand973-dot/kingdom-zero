@@ -457,7 +457,7 @@ export function plotCard(state: GameState): DecisionCard | undefined {
       options: [
         { id: 'jurer', label: 'Prêter serment', detail: `Forces : ${plotOdds(state, plot).plot} contre ${plotOdds(state, plot).crown}. Une charge et de l’argent si vous gagnez ; ta tête mise à prix sinon.` },
         { id: 'denoncer', label: `Tout dire ${k.sex === 'F' ? 'à la reine' : 'au roi'}`, detail: `Jusqu’à ${COMPLOT.reward} d, et ${k.sex === 'F' ? 'la reine' : 'le roi'} s’en souviendra. ${lord.firstName} aussi.` },
-        { id: 'taire', label: 'Brûler la lettre et se taire', detail: 'Tu n’as rien vu.' },
+        { id: 'taire', label: plot.surprised ? 'Garder ça pour toi' : 'Brûler la lettre et se taire', detail: 'Tu n’as rien vu.' },
       ] };
     case 'serment': {
       const target = rallyTarget(state, plot);

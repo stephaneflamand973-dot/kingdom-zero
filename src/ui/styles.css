@@ -580,7 +580,6 @@ details[open] > summary.sub::before { content: '▾'; }
   .tb-tools { order: 11; width: 100%; justify-content: flex-end; }
   .icon-btn { min-width: 32px; padding: 4px 7px; }
   .shop th, .prices th { letter-spacing: 0; font-size: .6rem; } /* en-têtes entiers sur téléphone (playtest C17) */
-  .shop .row-actions .btn { display: block; width: 100%; margin: 4px 0 0; }
   .shop td:first-child { white-space: normal; } /* Acheter et Vendre l’un sous l’autre : côte à côte, ils dépassaient du cadre (playtest C28) */
 }
 .loc-hit { fill: transparent; stroke: none; pointer-events: all; }
@@ -685,3 +684,90 @@ details[open] > summary.sub::before { content: '▾'; }
 .talk-form { display: flex; gap: 6px; }
 .talk-form input { flex: 1; min-width: 0; font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid #c4ab7c; background: #fffaf0; color: var(--ink); }
 .talk-form .btn { flex: none; }
+
+/* ── Story 040 : ranger. Sections repliables, onglets sur deux lignes, jours qui passent ── */
+.fold { border-top: 1px solid var(--line-soft); }
+.fold > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: '▸'; flex: none; width: 1em; color: var(--gold); line-height: 1; }
+.fold[open] > summary::before { content: '▾'; }
+.fold > summary:focus-visible, .aide > summary:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; border-radius: 4px; }
+.fold-title { font-family: var(--display); font-weight: 600; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.fold-hint { margin-left: auto; text-align: right; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.fold-hint.ko { color: #e08a78; }
+.fold-body { padding: 0 0 10px; }
+.fold-body > :first-child { margin-top: 0; }
+.fold.fold-sub, .fold.owned-biz { border: 1px solid var(--line-soft); border-radius: 8px; padding: 0 10px; margin-bottom: 8px; background: rgba(14,10,7,.35); }
+.fold.fold-sub > summary .fold-title, .fold.owned-biz > summary .fold-title { font-family: inherit; font-size: .98rem; letter-spacing: 0; text-transform: none; color: var(--text); }
+.child-card { padding: 0 !important; border: none !important; background: none !important; }
+.owned-biz .owner { margin-top: 6px; }
+/* dans une fenêtre de parchemin */
+.modal.dialog .fold { border-top-color: #c4ab7c; }
+.modal.dialog .fold:first-of-type { margin-top: 12px; }
+.modal.dialog .fold > summary::before { color: #6f4a22; }
+.modal.dialog .fold-title { color: #6f4a22; }
+.modal.dialog .fold-hint { color: #6b5638; }
+.modal.dialog .fold-hint.ko { color: #8e2b2b; }
+.modal.dialog .fold .talk-grid { margin-top: 4px; }
+.aide > summary { cursor: pointer; color: var(--muted); font-size: .85rem; text-decoration: underline dotted; text-underline-offset: 3px; padding: 4px 0; list-style: none; width: max-content; }
+.aide > summary::-webkit-details-marker { display: none; }
+.aide > p { margin: 4px 0 8px; }
+
+.days-pass { animation: days-in .2s .15s both; }
+@keyframes days-in { from { opacity: 0; } to { opacity: 1; } }
+.days-box { background: #20170f; border: 1px solid var(--gold); border-radius: 12px; padding: 18px 22px; text-align: center; width: min(300px, 86vw); box-shadow: var(--shadow); }
+.days-box p { margin: 6px 0 10px; }
+/* l'animation reste sur le compositeur : elle bouge même pendant une tranche de calcul */
+.days-glass { display: inline-block; font-size: 2rem; animation: days-turn 2.4s ease-in-out infinite; }
+@keyframes days-turn { 0%, 40% { transform: rotate(0); } 60%, 100% { transform: rotate(180deg); } }
+:root[data-motion="reduce"] .days-glass, :root[data-motion="reduce"] .days-pass { animation: none; }
+.days-bar { height: 8px; border-radius: 99px; overflow: hidden; background: rgba(233,220,192,.15); margin-bottom: 12px; }
+.days-bar i { display: block; height: 100%; background: var(--gold); transform-origin: left; }
+
+@media (max-width: 1180px) {
+  /* les onglets suivent le défilement */
+  .side { overflow: visible; }
+  .side .tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: #1b130c; border-radius: 12px 12px 0 0; }
+  .side .tabs button { min-height: 40px; padding: 6px 2px; }
+}
+@media (max-width: 760px) {
+  /* la bande du haut garde sa forme : le nom du lieu ne déplace plus rien */
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+  .topbar .time { grid-area: 1 / 1 / 2 / 3; }
+  .topbar .tb-tools { grid-area: 1 / 3; width: auto; gap: 4px; }
+  .topbar .money { grid-area: 2 / 1; }
+  .topbar .place { grid-area: 2 / 2; min-width: 0; }
+  .topbar .load { grid-area: 2 / 3; text-align: right; }
+  .topbar .status { grid-area: 3 / 1 / 4 / 4; }
+  .topbar .tb-gauges { grid-area: 4 / 1 / 5 / 4; }
+  .topbar .place > div, .topbar .status { min-width: 0; }
+  .topbar .place .tb-strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .menu-word, .topbar .sound-btn { display: none; } /* le son se règle dans l'aide (?) */
+  .topbar .time .tb-sub { white-space: nowrap; letter-spacing: .02em; }
+  .topbar .status { display: block; }
+  .topbar .status .tb-strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .topbar .icon-btn, .topbar .menu-btn { min-width: 38px; min-height: 38px; padding: 4px; justify-content: center; }
+  /* une échoppe : la marchandise sur une ligne, ses boutons côte à côte dessous (ils s'empilaient jusqu'à quatre) */
+  .biz > .shop, .biz > .shop thead, .biz > .shop tbody { display: block; }
+  .biz > .shop tr { display: grid; grid-template-columns: minmax(0, 1fr) 46px 46px 56px; align-items: center; border-bottom: 1px solid rgba(74,55,38,.4); }
+  .biz > .shop thead th:last-child { display: none; }
+  .biz > .shop td { border-bottom: none; }
+  .biz > .shop .row-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding-top: 0; }
+  .biz > .shop .row-actions .btn { margin: 0; min-height: 34px; }
+  .prices .row-actions .btn { display: block; width: 100%; margin: 4px 0 0; }
+  /* les réglages d'un atelier : une ligne chacun */
+  .owner-grid { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; }
+  .owner-grid .slot-btns { grid-column: auto; justify-content: flex-end; }
+  .owner-grid > :nth-child(3) { grid-column: 1 / -1; } /* la caisse a deux ou trois boutons : ils prennent leur ligne */
+  .owner-grid .slot-btns .btn { min-width: 40px; min-height: 38px; justify-content: center; }
+  /* parler : deux colonnes */
+  .modal.dialog .talk-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .modal.dialog .talk-grid .btn { padding: 7px 5px; }
+}
+.census + .more-people { display: block; width: 100%; margin: 8px 0; }
+.tab-body > div > .goal { margin-bottom: 8px; }
+.save-row + .aide, .save-row + .fold { margin-top: 8px; }
+.rel-list + .fold.fold-sub, .talk-grid + .fold.fold-sub { margin-top: 8px; }
+/* la croix reste sous la main quand la fenêtre défile (story 040) */
+.modal > .close { position: sticky; float: right; top: -12px; right: auto; z-index: 3; width: 40px; height: 40px; margin: -14px -16px -26px 0; border-radius: 50%; background: #ecdcb6; line-height: 1; }
+.modal.dialog .greeting { padding-right: 34px; }

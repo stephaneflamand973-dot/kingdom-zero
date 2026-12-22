@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   SKILL_EFFECTS, WORKS, WORK_IDS, TAX_MIN, TAX_MAX, setFiefTax, buildWork, holdAudience, computeUnrest, upcomingTourney, tourneyOpen, enterTourney, tourneyName, TOURNEY_FEE,
   garrison, garrisonCap, soldierRecruits, raiseSoldier, dismissSoldier, SOLDIER_PAY,
@@ -13,6 +13,7 @@ import {
   ownQuote, purchaseCost, saleValue, routeRisk, createTradeRoute, stopTradeRoute, tradeRoutes, rentCart, returnCart, CART_DAY_FEE, carryCapacity, weightOf, WEEKDAYS,
   eat, drinkAle, healerTitle, churchTitle, guildTitle, councilTitle,
   type AttrId, type Character, type GameState, type ItemId, type SkillId, type WorldEvent,
+  businessDiagnosis,
 } from '../engine';
 import { ACTIVITY_COLOR } from './VillageMap';
 import { lifeJournal, openChapter, storyLog } from '../engine';
@@ -30,6 +31,8 @@ import {
   pathGoal, placeChild, placementOptions, spendTime, TRAIT_NAMES, TRAIT_NAMES_F, type UpbringingPath,
 } from '../engine';
 
+import { Aide, Section } from './Section';
+
 type Tab = 'perso' | 'famille' | 'inv' | 'affaires' | 'rel' | 'journal' | 'monde' | 'pouvoir' | 'requetes';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'perso', label: 'Personnage' }, { id: 'famille', label: 'Famille' }, { id: 'inv', label: 'Besace' }, { id: 'affaires', label: 'Biens' }, { id: 'rel', label: 'Relations' },
@@ -39,15 +42,24 @@ const TABS: { id: Tab; label: string }[] = [
 export type { Tab as SideTab };
 export const SIDE_TABS = TABS.map(t => t.id);
 
-export function SidePanels({ game, onTalk, tab, onTab, onStory, onAffair }: { game: Game; onTalk: (id: string) => void; tab: Tab; onTab: (t: Tab) => void; onStory?: () => void; onAffair?: (id: string) => void }) {
+export function SidePanels({ game, onTalk, tab, onTab, onStory, onAffair, narrow = false }: { game: Game; onTalk: (id: string) => void; tab: Tab; onTab: (t: Tab) => void; onStory?: () => void; onAffair?: (id: string) => void; narrow?: boolean }) {
   const { state } = game;
-  const setTab = onTab;
+  const body = useRef<HTMLDivElement>(null);
+  // les onglets restent en haut de l'écran sur téléphone : en changer ramène au début du nouveau, pas à la même hauteur
+  const setTab = (t: Tab) => {
+    onTab(t);
+    if (body.current) body.current.scrollTop = 0;
+    const top = body.current?.parentElement?.getBoundingClientRect().top ?? 0;
+    if (narrow && top < 0) window.scrollBy({ top });
+  };
+  // sur téléphone, le Journal a déjà son bouton en bas : sans lui, les onglets tiennent sur deux lignes
+  const tabs = narrow ? TABS.filter(t => t.id !== 'journal') : TABS;
   return (
     <section className="panel side">
-      <nav className="tabs" role="tablist">
-        {TABS.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </nav>
-      <div className="tab-body">
+      {!(narrow && tab === 'journal') && <nav className="tabs" role="tablist">
+        {tabs.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
+      </nav>}
+      <div className="tab-body" ref={body}>
         {tab === 'perso' && <Perso state={state} game={game} />}
         {tab === 'famille' && <Famille game={game} onTalk={onTalk} />}
         {tab === 'inv' && <Inv game={game} />}
@@ -104,7 +116,7 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
           <option value="auto">À la mesure de ta bourse — {LIFESTYLES[life].name.toLowerCase()}, {lifestyleCost(p)} d par jour</option>
           {(Object.keys(LIFESTYLES) as Lifestyle[]).map(k => <option key={k} value={k}>{LIFESTYLES[k].name} — {LIFESTYLES[k].cost} d par jour</option>)}
         </select>
-        {!p.lifestyleChosen && <div className="muted small">Comme tout habitant, tu dépenses selon tes moyens : modeste dès {AUTO_LIFE.modeste} d d’épargne, aisé dès {AUTO_LIFE.aise} d, fastueux dès {AUTO_LIFE.fastueux} d (au-delà, la table ouverte coûte 2 % par jour de ce qui dépasse). Choisis un train de vie pour le fixer toi-même.</div>}
+        {!p.lifestyleChosen && <Aide>Comme tout habitant, tu dépenses selon tes moyens : modeste dès {AUTO_LIFE.modeste} d d’épargne, aisé dès {AUTO_LIFE.aise} d, fastueux dès {AUTO_LIFE.fastueux} d (au-delà, la table ouverte coûte 2 % par jour de ce qui dépasse). Choisis un train de vie pour le fixer toi-même.</Aide>}
         <div className="muted small">{LIFESTYLES[life].note}{life !== 'frugal' ? ` Chaque jour : vie sociale +${LIFESTYLES[life].social}, santé +${LIFESTYLES[life].health}${life === 'aise' || life === 'fastueux' ? ' ; chaque lundi, des habitants t’estiment davantage' : ''}. L’argent va aux commerçants du lieu.` : ''}</div>
         {/* ce qui part chaque nuit, d'un coup d'œil : la solde s'ajoute au train de vie sans autre trace (playtest C92) */}
         {retinue(state).length > 0 && <div className="small">Chaque nuit à minuit : {lifestyleCost(p)} d de train de vie + {retinue(state).length * RETINUE_PAY} d de solde ({retinue(state).length === 1 ? retinue(state)[0].firstName : `${retinue(state).length} hommes d’armes`}) = <b>{lifestyleCost(p) + retinue(state).length * RETINUE_PAY} d</b>.</div>}
@@ -133,8 +145,8 @@ function Perso({ state, game }: { state: GameState; game: Game }) {
       </div>
       <details className="skill-help"><summary className="small">À quoi servent tes compétences</summary>
         <ul className="small">{(Object.keys(SKILL_NAMES) as SkillId[]).map(k => <li key={k}><b>{SKILL_NAMES[k]}</b> — {SKILL_EFFECTS[k]}</li>)}</ul>
-      </details>
       <p className="muted small">Les compétences progressent par la pratique : travail, commerce, conversation, entraînement. Aucun plafond : chaque compétence peut atteindre 100 pour qui s’exerce assez (chaque lieu permet de s’exercer à son métier). Le pas grandit un peu avec le niveau.</p>
+      </details>
       <div className="facts">
         <span>Travail aujourd'hui : <b>{p.hoursWorkedToday} h</b></span>
         {p.unpaidWages > 0 && <span className="ko">Salaires impayés : {p.unpaidWages} d</span>}
@@ -190,7 +202,7 @@ function Affaires({ game }: { game: Game }) {
   const past = [...state.loans.filter(l => (l.borrowerId === p.id || l.lenderId === p.id) && l.status !== 'active')].slice(-4);
   return (
     <div className="affaires">
-      <h4>Emploi</h4>
+      <Section id="biens-emploi" title="Emploi" open hint={k ? `${state.businesses[k.businessId].name} · ${k.wage} d/h` : 'aucune place'} alert={!!k && k.noticeDay !== undefined && day - k.noticeDay <= 10}>
       {k ? (<>
         <div className="card-line">
           <div><b>{state.businesses[k.businessId].name}</b> · {k.wage} d/h<div className="muted small">{k.hoursThisWeek} h sur {k.hoursPerWeek} h exigées cette semaine · {k.goodWeeks} semaine{k.goodWeeks > 1 ? 's' : ''} satisfaisante{k.goodWeeks > 1 ? 's' : ''}{k.strikes ? ` · ${k.strikes} avertissement` : ''}</div>{k.noticeDay !== undefined && day - k.noticeDay <= 10 && <div className="ko small">Préavis : les réserves débordent, renvoi possible {day - k.noticeDay >= 3 ? 'dès maintenant' : `dans ${k.noticeDay + 3 - day} j`}.</div>}</div>
@@ -198,21 +210,25 @@ function Affaires({ game }: { game: Game }) {
         </div>
         <Carriere game={game} />
       </>) : <p className="muted small">Aucune place. Entre en apprentissage dans un atelier (aucune expérience exigée), ou travaille à la journée puis demande une place à un patron qui te connaît.</p>}
-      <h4>Logement</h4>
+      </Section>
+      <Section id="biens-logement" title="Logement" hint={homes.length ? homes.map(h => h.name).join(', ') : 'aucun'}>
       {homes.length === 0 && <p className="muted small">Aucun. Une chambre se loue à l’auberge ; une maison (chaumières, ruelles) se loue ou s’achète sur place : chaque logement libre s’affiche dans son lieu, avec « Louer » et « Acheter ».</p>}
       {homes.map(pr => (
         <div key={pr.id} className="card-line"><div><b>{pr.name}</b> · {state.settlements[pr.settlementId].name}<div className="muted small">{pr.ownerId === p.id ? 'Propriété' : `Loyer ${pr.weeklyRent} d, prochain dans ${Math.max(0, (pr.rentDueDay ?? day) - day)} j`} · coffre {Object.values(pr.storage).reduce((a, b) => a + (b ?? 0), 0)} objets</div></div></div>
       ))}
-      <h4>Tes entreprises</h4>
+      </Section>
+      <Section id="biens-entreprises" title="Tes entreprises" open={owned.length > 0} hint={owned.length ? `${owned.length} · ${owned.reduce((n, b) => n + b.treasury, 0)} d en caisse` : 'aucune'}>
       {owned.length === 0 && <p className="muted small">Aucune. Rachète une affaire en difficulté ou fonde un établissement depuis une place.</p>}
       {owned.map(b => (
-        <div key={b.id} className="owned-biz">
+        <Section key={b.id} id={`atelier-${b.id}`} className="owned-biz" open={owned.length === 1} title={b.name} alert={!businessDiagnosis(state, b).ok}
+          hint={businessDiagnosis(state, b).ok ? `${b.treasury} d · ${b.employees.length} ouvrier${b.employees.length > 1 ? 's' : ''}` : `${b.treasury} d · à surveiller`}>
           <div className="card-line"><div><b>{b.name}</b> · {state.settlements[settlementIdOf(state, b.locationId)].name}<div className="muted small">Caisse {b.treasury} d · {b.employees.length} ouvrier{b.employees.length > 1 ? 's' : ''} à {b.wage} d/h · stock {(Object.keys(b.stock) as ItemId[]).map(i => `${ITEM_ICON[i]} ${b.stock[i]}`).join(' ') || 'vide'}</div></div></div>
           <OwnerPanel game={game} b={b} />
-        </div>
+        </Section>
       ))}
+      </Section>
       <Charrettes game={game} />
-      <h4>Tes dettes</h4>
+      <Section id="biens-dettes" title="Tes dettes" open={owes.length > 0} alert={owes.some(l => l.missed > 0 || l.nextDueDay - day <= 2)} hint={owes.length ? `${owes.reduce((n, l) => n + l.remaining, 0)} d à rendre` : 'aucune'}>
       {owes.length === 0 && <p className="muted small">Tu ne dois rien à personne.</p>}
       {owes.map(l => (
         <div key={l.id} className="card-line">
@@ -224,7 +240,8 @@ function Affaires({ game }: { game: Game }) {
         </div>
       ))}
       {owes.length > 0 && <p className="muted small">Les échéances sont prélevées d’office chaque semaine. Deux échéances manquées valent défaut : saisie de ta bourse et de tes biens, et la nouvelle se répand.</p>}
-      <h4>On te doit</h4>
+      </Section>
+      <Section id="biens-creances" title="On te doit" open={owed.length + warOwed.length > 0} hint={owed.length + warOwed.length ? `${owed.reduce((n, l) => n + l.remaining, 0) + warOwed.reduce((n, x) => n + warLoanRemaining(x.loan), 0)} d` : 'rien'}>
       {owed.length === 0 && !warOwed.length && <p className="muted small">Personne ne te doit d’argent.</p>}
       {warOwed.map(({ war, loan }) => (
         <div key={war.id} className="card-line"><div><b>{warLoanRemaining(loan)} d</b> par {leLieu(state.orgs[loan.houseId]?.name ?? 'une maison disparue')}<div className="muted small">prêt de guerre de {loan.amount} d · {war.status === 'active' ? (day < loan.dueDay ? `rendu à la paix, au plus tard dans ${loan.dueDay - day} j` : 'échéance passée : la maison paie chaque lundi ce qu’elle peut') : 'la paix est faite : la maison paie chaque lundi ce qu’elle peut'}{loan.reward === 'défaite' ? ' · guerre perdue, pas de titre' : loan.reward ? ` · récompense : ${loan.reward}` : ''}</div></div></div>
@@ -232,12 +249,14 @@ function Affaires({ game }: { game: Game }) {
       {owed.map(l => (
         <div key={l.id} className="card-line"><div><b>{l.remaining} d</b> par {fullName(state.characters[l.borrowerId])}<div className="muted small">{l.installment} d par semaine · prochaine échéance dans {Math.max(0, l.nextDueDay - day)} j{l.missed ? ` · ${l.missed} manquée` : ''}</div></div></div>
       ))}
-      <h4>Commandes en cours</h4>
+      </Section>
+      <Section id="biens-commandes" title="Commandes en cours" open={orders.length > 0} hint={orders.length ? String(orders.length) : 'aucune'}>
       {orders.length === 0 && <p className="muted small">Aucune. Le tableau des commandes est sur la Place du Puits.</p>}
       {orders.map(o => (
         <div key={o.id} className="card-line"><div><b>{o.qty - o.delivered} {ITEMS[o.item].plural}</b> pour {leLieu(state.businesses[o.businessId].name)}<div className="muted small">{o.unitPrice} d pièce · à livrer sur place d’ici {Math.max(0, o.deadlineDay - day)} j · tu en as {qty(p.inventory, o.item)}</div></div></div>
       ))}
-      {past.length > 0 && <><h4>Historique</h4>{past.map(l => <p key={l.id} className="muted small">{l.borrowerId === p.id ? `Emprunt de ${l.principal} d à ${state.characters[l.lenderId].firstName}` : `Prêt de ${l.principal} d à ${state.characters[l.borrowerId].firstName}`} — {l.status === 'repaid' ? 'remboursé' : 'défaut'}</p>)}</>}
+      </Section>
+      {past.length > 0 && <Section id="biens-historique" title="Historique" hint={`${past.length} prêt${past.length > 1 ? 's' : ''} réglé${past.length > 1 ? 's' : ''}`}>{past.map(l => <p key={l.id} className="muted small">{l.borrowerId === p.id ? `Emprunt de ${l.principal} d à ${state.characters[l.lenderId].firstName}` : `Prêt de ${l.principal} d à ${state.characters[l.borrowerId].firstName}`} — {l.status === 'repaid' ? 'remboursé' : 'défaut'}</p>)}</Section>}
     </div>
   );
 }
@@ -273,8 +292,8 @@ function Charrettes({ game }: { game: Game }) {
   const room = (l: { item: ItemId; weight: number; avail: number; demand: number }) =>
     Math.max(0, Math.min(l.avail, l.demand, Math.floor((CARAVAN_CAPACITY - weight + n(l.item) * l.weight) / l.weight)));
   return (
-    <>
-      <h4>Charrettes</h4>
+    <Section id="biens-charrettes" title="Charrettes" open={mine.length + routes.length > 0 || !!p.cart}
+      hint={[mine.length ? `${mine.length} en route` : '', routes.length ? `${routes.length} tournée${routes.length > 1 ? 's' : ''}` : '', p.cart ? 'tu en mènes une' : ''].filter(Boolean).join(' · ') || 'aucune en route'}>
       {mine.map(cv => (
         <div key={cv.id} className="card-line"><div>
           <b>{cv.returning ? `Retour vers ${state.settlements[cv.to].name}` : `Vers ${state.settlements[cv.to].name}`}</b> · arrivée {formatClock(cv.arriveTime)}{Math.floor(cv.arriveTime / 1440) > Math.floor(state.time / 1440) ? ' (demain ou plus tard)' : ''}
@@ -373,7 +392,7 @@ function Charrettes({ game }: { game: Game }) {
           </>)}
         </details>
       )}
-    </>
+    </Section>
   );
 }
 
@@ -381,20 +400,30 @@ function Rel({ state, onTalk }: { state: GameState; onTalk: (id: string) => void
   const p = state.characters[state.playerId];
   const known = aliveCharacters(state).filter(c => !c.isPlayer && c.relations[p.id])
     .map(c => ({ c, r: getRelation(state, c.id, p.id) })).sort((a, b) => b.r.affinity - a.r.affinity);
+  // les ennemis étaient tout en bas d'une longue liste : trois groupes, les indifférents repliés (story 040)
+  const groups = [
+    { id: 'amis', title: 'Ils t’apprécient', list: known.filter(x => x.r.affinity >= 10) },
+    { id: 'ennemis', title: 'Ils t’en veulent', list: known.filter(x => x.r.affinity <= -10).reverse() },
+    { id: 'autres', title: 'Ils te connaissent à peine', list: known.filter(x => Math.abs(x.r.affinity) < 10) },
+  ].filter(g => g.list.length > 0);
   return (
     <div>
       {known.length === 0 && <p className="muted">Personne ne te connaît encore. Parle aux habitants, travaille pour eux, rends-leur service.</p>}
-      <ul className="rel-list">
-        {known.map(({ c, r }) => (
-          <li key={c.id}>
-            <div className="rel-row-head">
-              <button className="link" onClick={() => c.locationId === p.locationId && onTalk(c.id)} disabled={c.locationId !== p.locationId} title={c.locationId === p.locationId ? 'Parler' : `Se trouve ${ouLieu(state.locations[c.locationId])}`}>{fullName(c)}</button>
-              <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r, c.sex)}</span>
-            </div>
-            <div className="mini-bars"><span>Aff. <b className={r.affinity < 0 ? 'ko' : 'ok'}>{r.affinity}</b></span><span>Conf. <b className={r.trust < 0 ? 'ko' : 'ok'}>{r.trust}</b></span><span className="muted">{professionName(c)}</span></div>
-          </li>
-        ))}
-      </ul>
+      {groups.map(g => (
+        <Section key={g.id} id={`rel-${g.id}`} title={g.title} hint={String(g.list.length)} open={g.id !== 'autres' || g.list.length <= 6}>
+          <ul className="rel-list">
+            {g.list.map(({ c, r }) => (
+              <li key={c.id}>
+                <div className="rel-row-head">
+                  <button className="link" onClick={() => c.locationId === p.locationId && onTalk(c.id)} disabled={c.locationId !== p.locationId} title={c.locationId === p.locationId ? 'Parler' : `Se trouve ${ouLieu(state.locations[c.locationId])}`}>{fullName(c)}</button>
+                  <span className={`rel-chip ${r.affinity >= 10 ? 'good' : r.affinity <= -10 ? 'bad' : ''}`}>{relationLabel(r, c.sex)}</span>
+                </div>
+                <div className="mini-bars"><span>Aff. <b className={r.affinity < 0 ? 'ko' : 'ok'}>{r.affinity}</b></span><span>Conf. <b className={r.trust < 0 ? 'ko' : 'ok'}>{r.trust}</b></span><span className="muted">{professionName(c)}</span></div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ))}
     </div>
   );
 }
@@ -546,6 +575,11 @@ function Monde({ state }: { state: GameState }) {
   const manor = state.businesses[st.manorId];
   const hist = st.history.slice(-12);
   const day = toDate(state.time).day;
+  // vingt-deux habitants tenaient deux écrans de téléphone : les huit premiers, puis un bouton ; les morts repliés
+  const [everyone, setEveryone] = useState('');
+  const CENSUS_SHOWN = 8;
+  const folk = everyone === sid || pop.length <= CENSUS_SHOWN + 2 ? pop : pop.slice(0, CENSUS_SHOWN);
+  const dead = state.characterOrder.filter(id => !state.characters[id].alive && settlementIdOf(state, state.characters[id].homeId) === sid);
   return (
     <div>
       <div className="seg">
@@ -567,9 +601,9 @@ function Monde({ state }: { state: GameState }) {
         <button className={view === 'economie' ? 'on' : ''} onClick={() => setView('economie')}>Établissements</button>
         <button className={view === 'prix' ? 'on' : ''} onClick={() => setView('prix')}>Prix de la région</button>
       </div>
-      {view === 'habitants' && (
+      {view === 'habitants' && (<>
         <ul className="census">
-          {pop.map(c => (
+          {folk.map(c => (
             <li key={c.id}>
               <i style={{ background: ACTIVITY_COLOR[c.activity.kind] }} />
               <div><b>{fullName(c)}</b>{c.spouseId ? ' ⚭' : ''} <span className="muted small">{c.age < 14 ? 'Enfant' : professionName(c)}, {c.age} ans · {moodOf(c)}</span>
@@ -577,11 +611,14 @@ function Monde({ state }: { state: GameState }) {
                 <div className="small muted">Ambition : {ambitionLabel(state, c)}</div></div>
             </li>
           ))}
-          {state.characterOrder.filter(id => !state.characters[id].alive && settlementIdOf(state, state.characters[id].homeId) === sid).map(id => (
-            <li key={id} className="dead"><i /><div><b>{fullName(state.characters[id])}</b> <span className="muted small">† {state.characters[id].activity.note}</span></div></li>
-          ))}
         </ul>
-      )}
+        {folk.length < pop.length && <button className="btn sm ghost more-people" onClick={() => setEveryone(sid)}>Voir les {pop.length - folk.length} autres</button>}
+        {dead.length > 0 && <Section id="monde-morts" title="Au cimetière" hint={String(dead.length)}>
+          <ul className="census">{dead.map(id => (
+            <li key={id} className="dead"><i /><div><b>{fullName(state.characters[id])}</b> <span className="muted small">† {state.characters[id].activity.note}</span></div></li>
+          ))}</ul>
+        </Section>}
+      </>)}
       {view === 'economie' && (
         <ul className="biz-list">
           {businessesIn(state, sid).map(b => (
@@ -628,9 +665,8 @@ function Garrison({ state, game }: { state: GameState; game: Game }) {
   const here = state.settlements[settlementIdOf(state, p.locationId)];
   const affordable = house.treasury >= RETINUE_BOUNTY + SOLDIER_PAY;
   return (
-    <div className="house">
-      <div className="rel-row-head"><b>Garnison ({soldiers.length}/{cap})</b><span className="muted small">solde : {soldiers.length * SOLDIER_PAY} d chaque lundi, sur le trésor</span></div>
-      <p className="muted small">Lève tes soldats parmi les adultes valides de la localité où tu te trouves (sans emploi, ou prêts à quitter leur place) : {RETINUE_BOUNTY} d de prime, puis {SOLDIER_PAY} d par semaine, payés par le trésor de la maison. Ils gardent tes terres, patrouillent contre les brigands et combattent dans tes guerres. Chaque terre tenue permet deux soldats de plus (12 au plus). Sans solde, ils désertent. Un travailleur qui ne t’est pas hostile peut quitter sa place pour te servir.</p>
+    <Section id="pouvoir-garnison" className="fold-sub" title="Garnison" hint={`${soldiers.length} sur ${cap}${soldiers.length ? ` · ${soldiers.length * SOLDIER_PAY} d chaque lundi` : ''}`}>
+      <Aide>Lève tes soldats parmi les adultes valides de la localité où tu te trouves (sans emploi, ou prêts à quitter leur place) : {RETINUE_BOUNTY} d de prime, puis {SOLDIER_PAY} d par semaine, payés par le trésor de la maison. Ils gardent tes terres, patrouillent contre les brigands et combattent dans tes guerres. Chaque terre tenue permet deux soldats de plus (12 au plus). Sans solde, ils désertent. Un travailleur qui ne t’est pas hostile peut quitter sa place pour te servir.</Aide>
       {guards.length > 0 && <p className="muted small">Gardes de l’intendance à ton service (payés par l’intendance) : {guards.map(c => fullName(c)).join(', ')}.</p>}
       <ul className="rel-list">
         {soldiers.map(c => (
@@ -649,7 +685,7 @@ function Garrison({ state, game }: { state: GameState; game: Game }) {
             ))}
           </ul>
         </>)}
-    </div>
+    </Section>
   );
 }
 
@@ -666,8 +702,8 @@ function Fief({ state, game, sid }: { state: GameState; game: Game; sid: string 
   const pct = Math.round(st.taxRate * 100);
   const audienceIn = st.audienceDay !== undefined ? 7 - (day - st.audienceDay) : 0;
   return (
-    <div className="house">
-      <div className="rel-row-head"><b>Fief : {st.name}</b><span className="muted small">grogne {st.unrest} (estimée {computeUnrest(state, st)}) · prospérité {st.prosperity}</span></div>
+    <Section id={`fief-${sid}`} className="fold-sub" title={`Fief : ${st.name}`} open={landsOf(state, house).length === 1} alert={st.unrest >= 50} hint={`impôt ${pct} % · grogne ${st.unrest}`}>
+      <p className="muted small">Grogne {st.unrest} (estimée {computeUnrest(state, st)}) · prospérité {st.prosperity}</p>
       <div className="save-row">
         <span className="small">Impôt {pct} %</span>
         <button className="btn sm ghost" disabled={over || st.taxRate <= TAX_MIN} onClick={() => act(s => setFiefTax(s, sid, st.taxRate - 0.01))} aria-label={`Baisser l'impôt de ${st.name}`}>−1 %</button>
@@ -675,7 +711,7 @@ function Fief({ state, game, sid }: { state: GameState; game: Game; sid: string 
         <button className="btn sm" disabled={over || !atManor || audienceIn > 0} title={atManor ? 'Arbitrer la pire querelle, faire l’aumône aux plus pauvres (sur le trésor) ; la grogne s’apaise deux semaines' : `Rends-toi à l’intendance de ${st.name}`} onClick={() => act(holdAudience)}>
           Tenir audience (2 h){audienceIn > 0 ? ` · dans ${audienceIn} j` : ''}</button>
       </div>
-      <p className="muted small">L’impôt prélève chaque lundi une part de la caisse des ateliers ; l’intendance reverse 40 % à ta maison, et un tribut sur ses réserves. Chaque point d’impôt ajoute environ 2,5 points de grogne.</p>
+      <Aide>L’impôt prélève chaque lundi une part de la caisse des ateliers ; l’intendance reverse 40 % à ta maison, et un tribut sur ses réserves. Chaque point d’impôt ajoute environ 2,5 points de grogne.</Aide>
       <ul className="rel-list">
         {WORK_IDS.map(id => {
           const w = WORKS[id];
@@ -688,7 +724,7 @@ function Fief({ state, game, sid }: { state: GameState; game: Game; sid: string 
           );
         })}
       </ul>
-    </div>
+    </Section>
   );
 }
 
@@ -700,8 +736,8 @@ function Tourneys({ state, game }: { state: GameState; game: Game }) {
   const last = (state.tourneys ?? []).filter(t => t.status === 'done' && t.championId).sort((a, b) => b.day - a.day)[0];
   if (!list.length && !last) return null;
   const here = upcomingTourney(state, settlementIdOf(state, p.locationId));
-  return (<>
-    <h4>Tournois</h4>
+  return (<Section id="pouvoir-tournois" title="Tournois" open={!!here && tourneyOpen(state, here)} alert={!!here && tourneyOpen(state, here)}
+    hint={list[0] ? (list[0].day === day ? 'aujourd’hui' : `le prochain dans ${list[0].day - day} j`) : 'aucun d’annoncé'}>
     <ul className="rel-list">
       {list.map(t => (
         <li key={t.id}><div className="rel-row-head"><b>{tourneyName(state, t)}</b><span className="small">{t.day === day ? 'aujourd’hui, 8 h – 13 h' : `dans ${t.day - day} j`}</span></div>
@@ -710,7 +746,7 @@ function Tourneys({ state, game }: { state: GameState; game: Game }) {
     </ul>
     {here && tourneyOpen(state, here) && <button className="btn" disabled={!!state.gameOver || p.money < TOURNEY_FEE} onClick={() => game.act(enterTourney)}>Entrer en lice ({TOURNEY_FEE} d)</button>}
     {last && <p className="muted small">Dernier champion : {last.championId === p.id ? 'toi' : fullName(state.characters[last.championId!])} ({tourneyName(state, last)}).</p>}
-  </>);
+  </Section>);
 }
 
 // congédier se confirme : un clic de trop faisait perdre la prime (playtest, C90)
@@ -739,8 +775,7 @@ function Compagnie({ state, men }: { state: GameState; men: number }) {
 /** Story 036 : les secrets dont le joueur peut se servir (chantage, vente au seigneur, dénonciation). */
 function Dossier({ state }: { state: GameState }) {
   const secrets = playerSecrets(state);
-  return (<>
-    <h4>Ton dossier ({secrets.length})</h4>
+  return (<Section id="pouvoir-dossier" title="Ton dossier" hint={secrets.length ? `${secrets.length} secret${secrets.length > 1 ? 's' : ''}` : 'aucun secret'} open={secrets.length > 0}>
     {secrets.length === 0 && <p className="muted small">Aucun secret. Ouvre le dialogue d’un habitant et file-le trois heures : tu découvriras peut-être sa bande, ses larcins ou pire. Un secret se monnaie (faire chanter son auteur), se vend au seigneur (la moitié de sa valeur) ou se dénonce gratuitement.</p>}
     {secrets.length > 0 && <ul className="rel-list">
       {secrets.map(s => {
@@ -749,7 +784,7 @@ function Dossier({ state }: { state: GameState }) {
         return <li key={s.id}><div className="rel-row-head"><b>{fullName(a)}</b><span className="muted small">{KIND_LABEL[s.kind]} · {OMBRE.values[s.kind]} d{s.kind === 'theft_caught' || known >= OMBRE.maxKnowers ? ' · trop connu pour un chantage' : ''}</span></div></li>;
       })}
     </ul>}
-  </>);
+  </Section>);
 }
 
 function Pouvoir({ state, game }: { state: GameState; game: Game }) {
@@ -769,7 +804,30 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
     <div className="pouvoir">
       {myOrgs.length > 0 && <p className="goal">Ton rang : {myOrgs.map(o => `${rangMot(o.roles[p.id], p.sex)} ${deLieu(o.name)}`).join(', ')}</p>}
       {plotView(state) && <Plot game={game} />}
-      <h4>Tes hommes d’armes ({men.length}/{retinueCap(p, state)})</h4>
+      {(() => {
+        const mine = houseOfPlayer(state);
+        if (!mine) return p.title ? (<Section id="pouvoir-maison" title="Ta maison" open hint="à fonder">
+          <p className="muted small">Ton titre te permet de lever bannière : {HOUSE_FOUNDING} d pour doter son trésor. Tes hommes d’armes en deviennent les soldats (soldés chaque semaine par la maison), ton conjoint et ton héritier en sont membres. Sans terre, il faudra conquérir un fief.</p>
+          <button className="btn sm" disabled={over || p.money < HOUSE_FOUNDING} onClick={() => act(foundHouse)}>Fonder ta maison ({HOUSE_FOUNDING} d)</button>
+        </Section>) : null;
+        const lands = landsOf(state, mine);
+        const targets = warTargets(state);
+        const war = activeWar(state, mine.id);
+        return (<Section id="pouvoir-maison" title={mine.name} open alert={!!war} hint={war ? 'en guerre' : `trésor ${mine.treasury} d`}>
+          <p className="muted small">Trésor {mine.treasury} d · {soldiersOf(state, mine).length} soldat{soldiersOf(state, mine).length > 1 ? 's' : ''} · terres : {lands.length ? lands.map(l => l.name).join(', ') : 'aucune (pas de tribut)'}{war ? ` · en guerre pour ${state.settlements[war.targetSettlementId].name} (${war.victories.attacker}–${war.victories.defender})` : ''}</p>
+          <div className="save-row">
+            <button className="btn sm ghost" disabled={over || p.money < 1} onClick={() => act(s => houseTreasury(s, 50))}>Verser 50 d</button>
+            <button className="btn sm ghost" disabled={over || mine.treasury < 1} onClick={() => act(s => houseTreasury(s, -50))}>Prendre 50 d</button>
+          </div>
+          <Garrison state={state} game={game} />
+          {lands.map(st => <Fief key={st.id} state={state} game={game} sid={st.id} />)}
+          {!war && targets.length > 0 && <div className="save-row">{targets.map(id => (
+            <button key={id} className="btn sm danger" disabled={over || !!activeWar(state)} title={`Contre ${leLieu(state.orgs[state.settlements[id].lordHouseId]?.name)}`} onClick={() => act(s => declareWar(s, id))}>Revendiquer {state.settlements[id].name}</button>
+          ))}</div>}
+          <Aide>Une bataille chaque lundi ; deux victoires prennent la place. Toi, tes soldats et tes hommes d’armes y combattez. Conquise, une terre paie tribut à ta maison — et son ancienne maison voudra la reprendre.</Aide>
+        </Section>);
+      })()}
+      <Section id="pouvoir-hommes" title="Tes hommes d’armes" open={men.length > 0} hint={`${men.length} sur ${retinueCap(p, state)}${men.length ? ` · ${men.length * RETINUE_PAY} d par jour` : ''}`}>
       {men.length === 0 && <p className="muted small">{houseOfPlayer(state) ? 'Ton escorte personnelle, payée de ta bourse (les soldats de ta maison se lèvent plus bas, dans « Garnison »). ' : ''}Aucun. Engage un adulte sans emploi qui habite la localité, présent au même endroit que toi (ouvre son dialogue), ou un mercenaire de passage à l’auberge : {RETINUE_BOUNTY} d de prime pour un habitant, puis {RETINUE_PAY} d par jour. Tes hommes te suivent, se battent à tes côtés et dissuadent les brigands. Un écuyer en mène quatre, un conseiller six.</p>}
       {men.length > 0 && <p className="muted small">Solde : {men.length * RETINUE_PAY} d par jour. Sans solde, ils s’en vont. En embuscade, ceux qui sont près de toi combattent avec toi.</p>}
       <Compagnie state={state} men={men.length} />
@@ -802,43 +860,22 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
         </>);
       })()}
       {men.length < retinueCap(p, state) && <Sellswords game={game} />}
-      <Dossier state={state} />
-      {(() => {
-        const mine = houseOfPlayer(state);
-        if (!mine) return p.title ? (<>
-          <h4>Ta maison</h4>
-          <p className="muted small">Ton titre te permet de lever bannière : {HOUSE_FOUNDING} d pour doter son trésor. Tes hommes d’armes en deviennent les soldats (soldés chaque semaine par la maison), ton conjoint et ton héritier en sont membres. Sans terre, il faudra conquérir un fief.</p>
-          <button className="btn sm" disabled={over || p.money < HOUSE_FOUNDING} onClick={() => act(foundHouse)}>Fonder ta maison ({HOUSE_FOUNDING} d)</button>
-        </>) : null;
-        const lands = landsOf(state, mine);
-        const targets = warTargets(state);
-        const war = activeWar(state, mine.id);
-        return (<>
-          <h4>{mine.name}</h4>
-          <p className="muted small">Trésor {mine.treasury} d · {soldiersOf(state, mine).length} soldat{soldiersOf(state, mine).length > 1 ? 's' : ''} · terres : {lands.length ? lands.map(l => l.name).join(', ') : 'aucune (pas de tribut)'}{war ? ` · en guerre pour ${state.settlements[war.targetSettlementId].name} (${war.victories.attacker}–${war.victories.defender})` : ''}</p>
-          <div className="save-row">
-            <button className="btn sm ghost" disabled={over || p.money < 1} onClick={() => act(s => houseTreasury(s, 50))}>Verser 50 d</button>
-            <button className="btn sm ghost" disabled={over || mine.treasury < 1} onClick={() => act(s => houseTreasury(s, -50))}>Prendre 50 d</button>
-          </div>
-          <Garrison state={state} game={game} />
-          {lands.map(st => <Fief key={st.id} state={state} game={game} sid={st.id} />)}
-          {!war && targets.length > 0 && <div className="save-row">{targets.map(id => (
-            <button key={id} className="btn sm danger" disabled={over || !!activeWar(state)} title={`Contre ${leLieu(state.orgs[state.settlements[id].lordHouseId]?.name)}`} onClick={() => act(s => declareWar(s, id))}>Revendiquer {state.settlements[id].name}</button>
-          ))}</div>}
-          <p className="muted small">Une bataille chaque lundi ; deux victoires prennent la place. Toi, tes soldats et tes hommes d’armes y combattez. Conquise, une terre paie tribut à ta maison — et son ancienne maison voudra la reprendre.</p>
-        </>);
-      })()}
+      </Section>
+      <Couronne game={game} />
       <Tourneys state={state} game={game} />
       {myGang && (<>
-        <h4>Ta bande : {myGang.name}{myGang.leaderId === p.id ? ' — tu la mènes' : ''}</h4>
+        <Section id="pouvoir-bande" open title={`Ta bande : ${myGang.name}`} hint={myGang.leaderId === p.id ? 'tu la mènes' : `${myGang.members.length} membres`} alert={myGang.heat >= 70}>
         <p className="muted small">{myGang.members.length} membres · trésor {myGang.treasury} d · recherchée {myGang.heat >= 70 ? 'activement' : myGang.heat >= 30 ? 'un peu' : 'à peine'}. Ta part du butin tombe chaque lundi. Repaire : {state.settlements[myGang.seatId]?.name}.</p>
         <div className="save-row">
           <button className="btn sm danger" disabled={over} onClick={() => act(gangRaid)} title="6 h · si une caravane passe sur une route voisine du repaire, la bande l’attaque">Guetter la route (6 h)</button>
           {myGang.leaderId !== p.id && <button className="btn sm" disabled={over} onClick={() => act(challengeGangLeader)} title="Duel contre le chef, là où il se trouve : vainqueur, tu prends la tête (double part, racket sur ton ordre)">Défier le chef{myGang.leaderId ? ` (${state.characters[myGang.leaderId]?.firstName})` : ''}</button>}
           <button className="btn sm ghost" disabled={over} onClick={() => act(leaveGang)}>Quitter la bande</button>
         </div>
+        </Section>
       </>)}
-      <h4>Avis de recherche</h4>
+      <Dossier state={state} />
+      <Section id="pouvoir-avis" title="Avis de recherche" open={state.wanted.some(w => w.characterId === p.id)} alert={state.wanted.some(w => w.characterId === p.id)}
+        hint={state.wanted.some(w => w.characterId === p.id) ? 'ta tête est mise à prix' : state.wanted.length ? String(state.wanted.length) : 'personne'}>
       {/* on croisait un recherché à l'auberge sans savoir comment toucher la prime (playtest C47) */}
       <p className="muted small">Les gardes d’une maison n’arrêtent un recherché que sur ses terres. La prime revient à qui le met hors d’état de nuire quand il attaque sur la route.</p>
       {state.wanted.length === 0 && <p className="muted small">Personne n’est recherché.</p>}
@@ -848,8 +885,8 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
             <div className="muted small">{w.reason} · {state.orgs[w.houseId].name}</div></li>
         ))}
       </ul>
-      <Couronne game={game} />
-      <h4>Maisons nobles</h4>
+      </Section>
+      <Section id="pouvoir-maisons" title="Maisons nobles" hint={String(houses.length)}>
       {houses.map(h => {
         const lord = h.leaderId ? state.characters[h.leaderId] : undefined;
         const heir = h.members.map(id => state.characters[id]).find(c => c?.alive && h.roles[c.id] === 'heritier');
@@ -867,21 +904,25 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
           </div>
         );
       })}
-      <h4>Guerres</h4>
+      </Section>
+      <Section id="pouvoir-guerres" title="Guerres" open={!!activeWar(state)} alert={!!activeWar(state)} hint={activeWar(state) ? 'on se bat' : 'la région est en paix'}>
       {state.wars.length === 0 && <p className="muted small">La région est en paix.</p>}
       {state.wars.map(w => (
         <p key={w.id} className="small">{w.status === 'active' ? '⚔' : '🕊'} {state.orgs[w.attackerId].name} contre {state.orgs[w.defenderId].name} pour {state.settlements[w.targetSettlementId].name} — {w.status === 'active' ? `${w.victories.attacker}–${w.victories.defender} après ${w.battles} bataille${w.battles > 1 ? 's' : ''}` : w.outcome}</p>
       ))}
-      <h4>Guildes</h4>
+      </Section>
+      <Section id="pouvoir-guildes" title="Guildes" hint={String(orgList(state, 'guild').length)}>
       {orgList(state, 'guild').map(g => (
         <p key={g.id} className="small"><b>{g.name}</b> · {g.members.map(id => state.characters[id]?.firstName).filter(Boolean).join(', ')} · caisse {g.treasury} d · cotisation {g.dues} d/sem.</p>
       ))}
-      <h4>Bandes</h4>
+      </Section>
+      <Section id="pouvoir-bandes" title="Bandes" hint={gangIds.size ? String(gangIds.size) : 'aucune connue'}>
       {gangIds.size === 0 && <p className="muted small">Tu n’as entendu parler d’aucune bande organisée.</p>}
       {[...gangIds].map(id => state.orgs[id]).filter(Boolean).map(g => {
         const suspects = [...new Set(known.filter(e => e.data?.gang === g.id || e.type === 'recruit').map(e => e.actorId).filter((x): x is string => !!x && g.members.includes(x)))];
         return <p key={g.id} className="small"><b>{g.dissolved ? `${g.name} (dispersée)` : 'Une bande sévit sur les routes'}</b>{suspects.length ? ` · membres connus : ${suspects.map(x => fullName(state.characters[x])).join(', ')}` : ' · membres inconnus'}</p>;
       })}
+      </Section>
     </div>
   );
 }
@@ -890,14 +931,19 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
 function Enfants({ game }: { game: Game }) {
   const kids = myChildren(game.state).filter(c => !c.spouseId && (c.age < 14 || c.age <= 30));
   if (!kids.length) return null;
-  return (<>
-    <h4>Élever tes enfants</h4>
-    <p className="muted small">De 6 à 13 ans, choisis leur voie : chaque voie coûte une pension le lundi et leur apprend un métier. Passe du temps avec eux : à 14 ans, cela corrige un défaut ou en donne un. Dès 8 ans, tu peux les promettre à un parti contre une dot ; les noces ont lieu à 16 ans.</p>
-    <ul className="rel-list enfants">{kids.map(c => <ChildCard key={c.id} game={game} c={c} />)}</ul>
-  </>);
+  const free = kids.filter(needsPath).length;
+  return (<Section id="famille-enfants" title="Élever tes enfants" open={kids.some(c => c.age < 14)} alert={free > 0} hint={free > 0 ? `${free} sans voie` : String(kids.length)}>
+    <Aide>De 6 à 13 ans, choisis leur voie : chaque voie coûte une pension le lundi et leur apprend un métier. Passe du temps avec eux : à 14 ans, cela corrige un défaut ou en donne un. Dès 8 ans, tu peux les promettre à un parti contre une dot ; les noces ont lieu à 16 ans.</Aide>
+    <ul className="rel-list enfants">{kids.map(c => <ChildCard key={c.id} game={game} c={c} alone={kids.length <= 2} />)}</ul>
+  </Section>);
 }
 
-function ChildCard({ game, c }: { game: Game; c: Character }) {
+/** Un enfant en âge d'apprendre (6 à 13 ans) encore au foyer : une voie l'attend. */
+function needsPath(c: Character): boolean {
+  return c.age >= 6 && c.age < 14 && (c.upbringing?.path ?? 'foyer') === 'foyer';
+}
+
+function ChildCard({ game, c, alone }: { game: Game; c: Character; alone: boolean }) {
   const { state, act } = game;
   const over = !!state.gameOver;
   const opts = placementOptions(state, c.id);
@@ -915,8 +961,8 @@ function ChildCard({ game, c }: { game: Game; c: Character }) {
   const careWhy = c.age < 14 ? childTimeRefusal(state, c.id) : undefined;
   const f = c.sex === 'F';
   return (
-    <li className="child-card">
-      <div className="rel-row-head"><b>{fullName(c)}</b><span className="muted small">{c.age} ans · {c.age < 14 ? pathLabel(state, c) : 'majeur' + (f ? 'e' : '')}</span></div>
+    <li className="child-card"><Section id={`enfant-${c.id}`} className="fold-sub" title={fullName(c)} open={alone} alert={needsPath(c)}
+      hint={`${c.age} ans · ${c.age < 14 ? pathLabel(state, c) : 'majeur' + (f ? 'e' : '')}`}>
       <div className="traits">{c.traits.map(t => <span key={t} className={FLAWS.includes(t) ? 'trait flaw' : 'trait'}>{names[t]}</span>)}</div>
       {u?.outcome && <p className="muted small">{u.outcome}</p>}
       {c.age < 14 && <>
@@ -949,7 +995,7 @@ function ChildCard({ game, c }: { game: Game; c: Character }) {
         </div>
         {partner && <p className="muted small">{betrothRefusal(state, c.id, partner.id) ?? `Dot de ${dowryFor(state, partner)} d, versée à la famille ${partner.lastName}.`}</p>}
       </>)}
-    </li>
+    </Section></li>
   );
 }
 
@@ -995,32 +1041,28 @@ function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void })
           <button className="btn sm" disabled={!!state.gameOver || !!expecting} onClick={() => act(tryForChild)}>Avoir un enfant</button>
         </div>
       )}
-      <h4>Foyer</h4>
+      <Section id="famille-foyer" title="Foyer" open hint={[p.spouseId ? 'marié' + (p.sex === 'F' ? 'e' : '') : 'célibataire', p.childIds.length ? `${p.childIds.length} enfant${p.childIds.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}>
       <ul className="rel-list">
         {p.spouseId ? person(p.spouseId, p.sex === 'F' || state.characters[p.spouseId].sex === 'M' ? 'Conjoint' : 'Conjointe') : <li className="muted small">Tu n’es pas marié. Fais ta cour à quelqu’un qui t’apprécie (onglet de dialogue).</li>}
         {p.childIds.map(id => person(id, state.characters[id]?.sex === 'F' ? 'Fille' : 'Fils'))}
       </ul>
       {p.childIds.some(id => state.characters[id]?.alive && state.characters[id].age < 14) && <p className="muted small">Tes enfants mangent ce que ton foyer leur donne : garde du pain, ou de quoi en acheter.</p>}
+      </Section>
       <Enfants game={game} />
-      {(p.parentIds.length > 0 || siblingIds.length > 0) && <h4>Parents</h4>}
+      {(p.parentIds.length > 0 || siblingIds.length > 0) && <Section id="famille-parents" title="Parents" hint={String(p.parentIds.length + siblingIds.length)}>
       <ul className="rel-list">
         {p.parentIds.map(id => person(id, state.characters[id]?.sex === 'F' ? 'Mère' : 'Père'))}
         {siblingIds.map(id => person(id, state.characters[id]?.sex === 'F' ? 'Sœur' : 'Frère'))}
       </ul>
+      </Section>}
       {!p.spouseId && suitors.length > 0 && (<>
-        <h4>Attirances</h4>
+        <Section id="famille-attirances" title="Attirances" open hint={String(suitors.length)}>
         <ul className="rel-list">
           {suitors.map(([id, c]) => <li key={id}><div className="rel-row-head"><b>{fullName(c)}</b><span>{c.relations[p.id]!.romance}/100</span></div></li>)}
         </ul>
+        </Section>
       </>)}
-      <h4>Lignée</h4>
-      <ol className="journal">
-        {state.dynasty.heads.map(h => {
-          const c = state.characters[h.id];
-          return <li key={h.id}><span className="j-time">{formatDate(h.from).split(' ').slice(1).join(' ')}{h.to !== undefined ? ` → ${formatDate(h.to).split(' ').slice(1).join(' ')}` : ' → aujourd’hui'}</span><span>{fullName(c)}{c.alive ? '' : ` († ${c.age} ans)`}</span></li>;
-        })}
-      </ol>
-      <h4>Testament</h4>
+      <Section id="famille-testament" title="Testament" hint={willed?.alive ? fullName(willed) : 'selon la coutume'}>
       <p className="muted small">{willed?.alive ? <>Ton héritier désigné : <b>{fullName(willed)}</b>. Il reçoit tes biens et tes affaires, et sera le premier à pouvoir reprendre ta lignée{willed.age < 14 ? ' une fois majeur' : ''}.</> : 'Aucun testament : la coutume désigne l’héritier (enfants adultes, conjoint, enfants mineurs, puis parents).'}</p>
       {options.length > 0 && (
         <div className="testament">
@@ -1030,7 +1072,16 @@ function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void })
           </select>
         </div>
       )}
-      <h4>Chronique de la lignée</h4>
+      </Section>
+      <Section id="famille-lignee" title="Lignée" hint={`génération ${state.dynasty.generation}`}>
+      <ol className="journal">
+        {state.dynasty.heads.map(h => {
+          const c = state.characters[h.id];
+          return <li key={h.id}><span className="j-time">{formatDate(h.from).split(' ').slice(1).join(' ')}{h.to !== undefined ? ` → ${formatDate(h.to).split(' ').slice(1).join(' ')}` : ' → aujourd’hui'}</span><span>{fullName(c)}{c.alive ? '' : ` († ${c.age} ans)`}</span></li>;
+        })}
+      </ol>
+      </Section>
+      <Section id="famille-chronique" title="Chronique de la lignée" hint={(state.chronicle ?? []).length ? `${state.chronicle!.length} fait${state.chronicle!.length > 1 ? 's' : ''}` : 'vide'}>
       {(state.chronicle ?? []).length === 0
         ? <p className="muted small">Rien encore n’est digne d’être consigné. Les grands moments de ta vie (rangs, promesses tenues ou trahies, noces, naissances, titres) s’inscriront ici.</p>
         : <ol className="journal chronicle">
@@ -1038,6 +1089,7 @@ function Famille({ game, onTalk }: { game: Game; onTalk: (id: string) => void })
             <li key={i}><span className="j-time">{formatDate(e.time).split(' ').slice(1).join(' ')} · gén. {e.generation}</span><span>{e.text}</span></li>
           ))}
         </ol>}
+      </Section>
     </div>
   );
 }
@@ -1073,7 +1125,7 @@ function Requetes({ state, onTalk, act }: { state: GameState; onTalk: (id: strin
     };
     return <button className="link" disabled={!here && !near} onClick={() => here ? onTalk(id) : near && go()} title={here ? 'Lui parler' : near ? `Aller ${whereAt(id)} et lui parler` : `Se trouve ${whereAt(id)}`}>{c ? fullName(c) : '?'}</button>;
   };
-  const left = (d: number) => d - day <= 0 ? 'dernier jour' : `${d - day} j restants`;
+  const left = (d: number) => d - day <= 0 ? 'dernier jour' : d - day === 1 ? '1 j restant' : `${d - day} j restants`;
   const accepted = acceptedQuests(state);
   const offers = openOffers(state);
   const done = quests(state).filter(q => q.status === 'reussie' || q.status === 'echouee').slice(-6).reverse();

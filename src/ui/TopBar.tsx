@@ -36,7 +36,7 @@ export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { st
         <div><div className="tb-strong">{formatClock(state.time)}</div><div className="tb-sub">{formatDate(state.time)}</div></div>
         <span className={`season s${d.season}`}>{SEASONS[d.season]}</span>
       </div>
-      <div className="tb-block"><div>
+      <div className="tb-block place"><div>
         <div className="tb-sub">{settlementOf(state, p.locationId).name}
           {incidents.slice(0, 2).map(i => <button type="button" key={i.id} className={`incident-badge ${i.kind}`} aria-expanded={openIncident === i.id} title={`${INCIDENT_NAMES[i.kind]} : ${INCIDENT_EFFECTS[i.kind]}`} onClick={() => setOpenIncident(openIncident === i.id ? null : i.id)}><span aria-hidden="true">{INCIDENT_ICON[i.kind]}</span> {INCIDENT_NAMES[i.kind]}</button>)}
           {/* playtest C106 : au clic (et au toucher sur mobile), l'effet s'affiche ; le survol seul ne suffisait pas */}
@@ -50,16 +50,16 @@ export function TopBar({ state, onMenu, onHelp, soundOn, onSound, onSave }: { st
         <Gauge label="Énergie" value={p.needs.energy} color="linear-gradient(90deg,#3d6d8e,#5fa3c9)" />
         <Gauge label="Faim" value={p.needs.hunger} color="linear-gradient(90deg,#b8862f,#e3a83b)" invert />
       </div>
-      <div className="tb-block" title="Charge portée / capacité (poids)"><div><div className="tb-sub">Charge</div><div className="tb-strong">{weightOf(p.inventory)}/{carryCapacity(p)}</div></div></div>
+      <div className="tb-block load" title="Charge portée / capacité (poids)"><div><div className="tb-sub">Charge</div><div className="tb-strong">{weightOf(p.inventory)}/{carryCapacity(p)}</div></div></div>
       <div className="tb-block status">
         <div className="tb-sub">État · Réputation</div>
         <div className="tb-strong">{moodOf(p)} · {reputationLabel(rep.score, rep.known, p.sex)} <span className="tb-rep-place">à {state.settlements[repSid].name}</span></div>
       </div>
       <div className="tb-tools">
-        <button className="btn ghost icon-btn" onClick={onSound} aria-pressed={soundOn} title={soundOn ? 'Couper le son (S)' : 'Rétablir le son (S)'} aria-label={soundOn ? 'Couper le son' : 'Rétablir le son'}>{soundOn ? '🔊' : '🔇'}</button>
+        <button className="btn ghost icon-btn sound-btn" onClick={onSound} aria-pressed={soundOn} title={soundOn ? 'Couper le son (S)' : 'Rétablir le son (S)'} aria-label={soundOn ? 'Couper le son' : 'Rétablir le son'}>{soundOn ? '🔊' : '🔇'}</button>
         {onSave && <button className="btn ghost icon-btn" onClick={onSave} title="Sauvegarde rapide (K) — recharger : L" aria-label="Sauvegarde rapide">💾</button>}
         <button className="btn ghost icon-btn" onClick={onHelp} title="Aide, raccourcis et options (?)" aria-label="Aide et options">?</button>
-        <button className="btn ghost menu-btn" onClick={onMenu} title="Sauvegardes (P)">☰ Partie</button>
+        <button className="btn ghost menu-btn" onClick={onMenu} title="Sauvegardes (P)" aria-label="Partie">☰<span className="menu-word"> Partie</span></button>
       </div>
     </header>
   );

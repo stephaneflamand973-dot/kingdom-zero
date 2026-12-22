@@ -56,13 +56,26 @@ export function hereSettlement(state: GameState, c: Character): Settlement {
 export function businessSettlement(state: GameState, b: Business): Settlement {
   return settlementOf(state, b.locationId);
 }
+// Un atelier ne change jamais de localité et n'est jamais retiré de l'ordre en cours de partie : la liste par localité se
+// garde, tant que l'ordre a la même longueur (une fondation l'allonge ; une réparation au chargement en crée un autre).
+// La question revient plusieurs fois par habitant et par heure (13 % d'une journée simulée, mesure du 22/12/2026).
+const bizByPlace = new WeakMap<string[], { n: number; map: Map<string, Business[]> }>();
+/** Établissements d'une localité, dans l'ordre du monde (une copie : l'appelant peut la trier). */
 export function businessesIn(state: GameState, settlementId: string): Business[] {
-  const out: Business[] = [];
-  for (const id of state.businessOrder) {
-    const b = state.businesses[id];
-    if ((state.locations[b.locationId]?.settlementId ?? 'valcendre') === settlementId) out.push(b);
+  const order = state.businessOrder;
+  let hit = bizByPlace.get(order);
+  if (!hit || hit.n !== order.length) {
+    const map = new Map<string, Business[]>();
+    for (const id of order) {
+      const b = state.businesses[id];
+      const sid = state.locations[b.locationId]?.settlementId ?? 'valcendre';
+      const l = map.get(sid);
+      if (l) l.push(b); else map.set(sid, [b]);
+    }
+    hit = { n: order.length, map };
+    bizByPlace.set(order, hit);
   }
-  return out;
+  return hit.map.get(settlementId)?.slice() ?? [];
 }
 export function locationsIn(state: GameState, settlementId: string, kind?: Location['kind']): Location[] {
   return state.locationOrder.map(id => state.locations[id]).filter(l => l.settlementId === settlementId && (!kind || l.kind === kind));

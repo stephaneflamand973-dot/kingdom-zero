@@ -1,7 +1,7 @@
 // Fenêtres modales accessibles : focus initial, piège de tabulation, Échap pour fermer, retour du focus.
 import { useEffect, useRef } from 'react';
 
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
 export function useModal<T extends HTMLElement>(onClose?: () => void) {
   const ref = useRef<T>(null);

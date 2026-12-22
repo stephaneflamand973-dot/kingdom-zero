@@ -1,5 +1,6 @@
 // Mercenaires de passage (décision de Stéphane, playtest du 5 décembre) : à l'auberge, carte du lieu et onglet Pouvoir.
 import { hireSellsword, moveTo, MERC_BOUNTY, RETINUE_PAY, retinue, retinueCap, sellswordInn, sellswordsAt, settlementIdOf } from '../engine';
+import { Aide, Section } from './Section';
 import type { Game } from './useGame';
 
 import { aLieu } from '../engine';
@@ -26,13 +27,12 @@ export function Sellswords({ game, card }: { game: Game; card?: boolean }) {
             </div></li>
           ))}
         </ul>}
-    <p className="muted small">Des lames à louer, de passage dans la région : plus aguerries que les gens du lieu, plus chères à engager ({MERC_BOUNTY} d de prime, puis {RETINUE_PAY} d par jour). Congédiées ou sans solde, elles reprennent la route.</p>
+    <Aide>Des lames à louer, de passage dans la région : plus aguerries que les gens du lieu, plus chères à engager ({MERC_BOUNTY} d de prime, puis {RETINUE_PAY} d par jour). Congédiées ou sans solde, elles reprennent la route.</Aide>
   </>);
   if (card) return (
-    <div className="biz">
-      <div className="biz-head"><div><div className="biz-name">Mercenaires de passage</div><div className="biz-meta">Logés {aLieu(inn.name)}</div></div></div>
+    <Section id="auberge-mercenaires" className="fold-sub" title="Mercenaires de passage" hint={offers.length ? `${offers.length} cette semaine` : 'aucun cette semaine'}>
       {body}
-    </div>
+    </Section>
   );
   return (<><p className="small">Mercenaires de passage, {aLieu(inn.name)} :</p>{body}</>);
 }
