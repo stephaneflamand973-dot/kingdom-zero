@@ -27,13 +27,15 @@ Réponses de Stéphane, le 11/12/2026, mot pour mot :
 
 Le 12/12/2026 : (après les convois) « Comme tu veux » sur le danger de la route et l'annonce des départs ; « Va pour ça » sur la proposition « réputation par localité ». Plus tard : « Je pense que c'est bon comme ça » (réglages de la réputation) ; « On passe à la fonctionnalité suivante après correction » ; puis, sur l'histoire personnelle, les habitants escortes et l'annonce des départs : « Je suis d'accord », « D'accord », « D'accord aussi. Travaille sur tout ça jusqu'à la limite ».
 
+Le 22/12/2026 : « trouve des grandes améliorations majeures à apporter au jeu ». Choix : « Les grands tournants », « Une ambition à poursuivre », « De longues histoires », et « Une vraie voie vers la noblesse ».
+
 **Pitch:** Arriver sans un denier dans un royaume médiéval qui vit sans toi, et s'y faire une place, puis une lignée, par le travail, le commerce, l'épée ou la cour. *(inferred (strong))*
 
 **Genre:** simulation de vie médiévale / RPG bac à sable systémique (README, l. 3) *(inferred (strong))*
 
 **Controls:** souris ou tactile sur la carte et les panneaux ; touches M manger, B boire, A attendre 1 h, J jusqu'à la prochaine étape, V vivre une semaine, D dormir, 1-9 onglets, P menu, K/L sauvegarde/chargement rapides, S son, H ou ? aide (`src/ui/App.tsx:84-106`). « Vivre une saison » n'a pas de touche. *(inferred (strong))*
 
-**Question:** —
+**Question:** un joueur qui ne fait que « Vivre une semaine » et répondre aux cartes voit-il sa vie changer en quelques années ? *(guessed)*
 
 **Hooks:** un monde entièrement simulé (une centaine d'habitants à l'heure près, économie fermée où chaque denier et chaque objet est compté), un pilote automatique qui vit à ta place et s'arrête à l'imprévu, et une lignée qui continue après ta mort. *(inferred (strong))*
 
@@ -58,6 +60,7 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 ## Goal & fail state
 - Pas de victoire, c'est voulu (you said) : une session paraît complète quand un objectif de la liste guidée est atteint (premier salaire → emploi → maître → toit → foyer…), `src/ui/HelpModal.tsx:22-33`. *(inferred (strong))*
 - Fin : mort du personnage sans héritier possible (`src/engine/sim.ts:431`) ; avec héritier, la lignée continue (`src/engine/family.ts:375-392`).
+- Une ambition est un cap choisi, pas une victoire : atteinte ou abandonnée, la partie continue. *(guessed)*
 
 ## Features
 - [x] Monde simulé à l'heure : besoins, travail, économie fermée, prix par offre et demande (`src/engine/sim.ts`, `npc.ts`, `economy.ts`)
@@ -75,6 +78,10 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 - [x] Des affaires en cartes de décision : des histoires en plusieurs étapes nées des faits du monde (une dette, un fils perdu…), jouées sur des cartes à 2 ou 3 choix — `design/gdd/quetes-en-cartes.md`, stories 013 à 015 *(validé par Stéphane le 13/12/2026)*
 - [x] Les complots de la cour : une maison qui hait le roi tente de le déposer ; le joueur enquête et juge s'il règne, jure ou dénonce s'il est approché, ou ourdit le sien — `design/gdd/complots.md`, story 039 *(validé par Stéphane le 22/12/2026)*
 - [x] Rangement et fluidité : sections repliables, jours qui passent sans figer l'écran — story 040 *(you said)*
+- [ ] Les grands tournants viennent à toi : rencontre, mariage, enfant, toit et atelier arrivent en cartes à 2 ou 3 choix *(you said)*
+- [ ] Une ambition que la semaine poursuit : on choisit un cap, « Vivre une semaine » y travaille, les cartes montrent l'étape suivante, et l'on peut en changer *(you said ; détails guessed)*
+- [ ] Une vraie voie vers la noblesse : écuyer, chevalier, maison, terre, couronne, avec des marches visibles et une épreuve en cartes à chacune *(you said ; marches guessed)*
+- [ ] De longues histoires avec les mêmes gens : un rival, un maître ou un ami reviennent pendant des années et se souviennent des choix *(you said)*
 
 ## Your systems
 —
@@ -100,7 +107,10 @@ Dès le premier jour : manger (la faim monte, un lit coûte 12 d à l'auberge). 
 7. Des affaires en cartes de décision (Features 13) : stories 013 à 015, prototype « La dette ».
 8. Les complots de la cour (Features 14) : story 039.
 9. Rangement et fluidité (Features 15) : story 040.
-10. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
+10. Les grands tournants (Features 16). *(guessed)*
+11. L'ambition, avec la noblesse comme première ambition complète (Features 17 et 18). *(guessed)*
+12. De longues histoires avec les mêmes gens (Features 19). *(guessed)*
+13. Phase 15 restante (README « Prévu » : « à définir au prochain cycle »).
 
 ---
 **Kill condition:** —
