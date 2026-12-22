@@ -12,6 +12,7 @@
 import { P, transferMoney } from './economy';
 import { chronicle, logEvent } from './events';
 import { finish, guard } from './kernel';
+import { weeklyPlot } from './complots';
 import { landsOf, militaryStrength } from './nobility';
 import { orgList } from './orgs';
 import { getRelation, modifyRelation } from './social';
@@ -197,6 +198,18 @@ export function holdElection(state: GameState): Organization | undefined {
   return winner;
 }
 
+/** Un coup de force réussi (story 039) : le chef des conjurés prend la couronne, et on votera plus tôt que prévu. */
+export function seizeThrone(state: GameState, house: Organization, lord: Character, daysToElection: number): void {
+  const crown = state.crown!;
+  const d = day(state);
+  const last = crown.reigns[crown.reigns.length - 1];
+  if (last && last.to === undefined) last.to = d;
+  crown.kingId = lord.id; crown.houseId = house.id; crown.since = d;
+  crown.nextElection = d + daysToElection;
+  crown.reigns.push({ kingId: lord.id, houseId: house.id, from: d, votes: {}, coup: true });
+  crown.baillis = {};
+}
+
 /** Le roi élu fait bailli de sa localité celui qui l'a soutenu. */
 function rewardSupporter(state: GameState, lord: Character, p: Character): void {
   const sid = settlementIdOf(state, p.homeId);
@@ -225,6 +238,7 @@ export function weeklyCrown(state: GameState): void {
     chronicle(state, text);
   }
   if (d >= crown.nextElection) holdElection(state);
+  weeklyPlot(state); // story 039 : les complots de la cour
   // les baillis touchent leur solde sur le trésor de la maison du roi
   const royal = crown.houseId ? state.orgs[crown.houseId] : undefined;
   for (const [sid, cid] of Object.entries(crown.baillis)) {
@@ -344,7 +358,8 @@ export function decreeRefusal(state: GameState): string | undefined {
   return undefined;
 }
 
-function shiftRelation(a: Organization, b: Organization, dv: number): void {
+/** Rapproche ou éloigne deux maisons (−100 à 100, des deux côtés). */
+export function shiftRelation(a: Organization, b: Organization, dv: number): void {
   const v = Math.max(-100, Math.min(100, Math.round((a.relations[b.id] ?? 0) + dv)));
   a.relations[b.id] = v; b.relations[a.id] = v;
 }
@@ -440,7 +455,7 @@ export function crownView(state: GameState) {
 export function reignLabel(state: GameState, r: Crown['reigns'][number]): string {
   const k = state.characters[r.kingId], h = state.orgs[r.houseId];
   const v = r.votes[r.houseId];
-  return `${k ? fullName(k) : '?'} ${h ? `(${h.name})` : ''}${v !== undefined && Object.keys(r.votes).length ? `, ${v} voix` : ''}`;
+  return `${k ? fullName(k) : '?'} ${h ? `(${h.name})` : ''}${r.coup ? ', par la force' : v !== undefined && Object.keys(r.votes).length ? `, ${v} voix` : ''}`;
 }
 
 /** Utilitaires exportés pour les tests. */

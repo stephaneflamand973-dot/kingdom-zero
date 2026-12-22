@@ -819,5 +819,38 @@ export interface Crown {
   peaceUntil?: number;
   lastDecreeDay?: number;
   decrees?: { day: number; kind: CrownDecree }[];
-  reigns: { kingId: string; houseId: string; from: number; to?: number; votes: Record<string, number> }[];
+  reigns: { kingId: string; houseId: string; from: number; to?: number; votes: Record<string, number>; coup?: true }[];
+  plot?: CrownPlot;               // story 039 : le complot en cours contre le roi (ou sa dernière carte à lire)
+  lastPlotDay?: number;           // jour où le dernier complot a pris fin
+}
+
+/** La carte qu'un complot présente au joueur (story 039). */
+export type PlotCardKind = 'conseil' | 'offre' | 'serment' | 'nuit' | 'jugement' | 'fin';
+
+/** Un complot de cour : une maison qui hait le roi rassemble des alliés pour le déposer (story 039). */
+export interface CrownPlot {
+  playerId: string;               // le personnage joué à sa naissance (un héritier n'en sait rien)
+  leaderHouseId: string;
+  leaderId: string;               // le seigneur qui mène le complot
+  kingId: string;                 // le roi visé
+  since: number;
+  coupDay: number;                // le lundi du coup de force
+  members: string[];              // maisons conjurées, la première est celle du chef
+  guard: number;                  // forces ajoutées au roi (garde doublée)
+  swords: number;                 // forces ajoutées aux conjurés (épées louées)
+  leak: number;                   // chance par semaine que le complot s'évente
+  known?: 'murmures' | 'chef';    // ce que sait le roi joueur
+  probes?: number;                // enquêtes du roi joueur
+  role?: 'chef' | 'complice';     // le joueur est du complot
+  march?: boolean;                // le joueur marche la nuit du coup
+  approached?: true;              // le joueur a déjà été approché
+  sworn?: string[];               // maisons ralliées par le joueur : elles tiennent parole
+  rallied?: Record<string, number>; // maison → jour où le joueur lui en a parlé en personne
+  card?: PlotCardKind;
+  later?: boolean;
+  told?: string;                  // ce que l'enquête vient d'apprendre, dit en tête de la carte qui suit
+  surprised?: true;               // le joueur a surpris le complot en filant un conjuré
+  over?: true;                    // le complot est fini : il ne reste qu'une carte à lire ou à trancher
+  overDay?: number;
+  outcome?: { ok: boolean; title: string; text: string };
 }

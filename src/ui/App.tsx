@@ -91,7 +91,8 @@ function Game() {
   const here = charactersAt(state, p.locationId).filter(c => !c.isPlayer).length;
   const blocked = !!state.encounter || !!state.pendingSuccession || !!state.gameOver;
   const saved = !game.startupError && !!game.store?.getItem('kingdom-zero:save:auto');
-  const modalOpen = menu || help || !!talkTo || blocked || game.creating;
+  // une carte de décision est une fenêtre : V (vivre une semaine) ou D (dormir) n'agissent pas derrière elle (story 039, C7)
+  const modalOpen = menu || help || !!talkTo || blocked || game.creating || chapterWaiting(state) || !!pendingAffairCard(state);
 
   // Ambiance sonore : suit l'heure, la saison, le lieu et la météo
   const locKind = state.locations[p.locationId]?.kind ?? 'square';

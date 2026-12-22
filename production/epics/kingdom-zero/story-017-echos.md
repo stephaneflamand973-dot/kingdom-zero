@@ -6,7 +6,7 @@
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-13
+> **Last Updated**: 2026-12-22 (critère « 13 à 28 % », accord de Stéphane)
 
 ## Context
 
@@ -53,7 +53,7 @@ la ville se souvient de ses choix.
   petites affaires : au plus 2 nouvelles cartes sur 7 jours.
 - [x] Mesure sur 2 ans de « Vivre une semaine » (graines 42, 7 et 11) :
   - décisions par semaine : 1,25 à 1,41 ;
-  - semaines sans décision : 13 à 25 % ;
+  - semaines sans décision : 13 à 28 % ;
   - au plus 4 décisions en une semaine ;
   - échos : 13 à 15 % des cartes ;
   - intégrité : 0 ;

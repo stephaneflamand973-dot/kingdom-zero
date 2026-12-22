@@ -50,3 +50,4 @@
 | 036 | L'ombre (filer, faire chanter, vendre ses secrets) | Logic | Complete | N/A (minimal — no ADRs) |
 | 037 | Élever ses enfants (voie, temps passé ensemble, fiançailles) | Logic | Complete | N/A (minimal — no ADRs) |
 | 038 | La couronne (élection, campagne, décrets, baillis) | Logic | Complete | N/A (minimal — no ADRs) |
+| 039 | Les complots de la cour (conjurés, coup de force, jugement) | Logic | Complete | N/A (minimal — no ADRs) |

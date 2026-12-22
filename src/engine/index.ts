@@ -57,3 +57,4 @@ export * from './compagnie';
 export * from './ombre';
 export * from './education';
 export * from './couronne';
+export * from './complots';

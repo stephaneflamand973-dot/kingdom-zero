@@ -16,6 +16,7 @@ import { MIN_PER_DAY, START_OFFSET_MIN, formatDuration, toDate } from './time';
 import type { ActionResult, Affair, Character, GameState, Loan } from './types';
 import { charactersAt, de, fullName, hasTrait, newId, player, settlementIdOf } from './util';
 import { ouLieu } from './grammaire';
+import { choosePlot, pendingPlotCard, PLOT_CARD, plotJournal, setPlotLater } from './complots';
 import { advanceMoment, bornMoment, bornThisWeek, byDay, chooseMoment, dayName, followThreats, momentCard, momentJournal, MOMENTS } from './moments';
 
 /** Réglages des affaires : valeurs de départ de la fiche, mesurées par simulation (story 013). */
@@ -212,6 +213,8 @@ export function affairCard(state: GameState, a: Affair): DecisionCard | undefine
 export function pendingAffairCard(state: GameState): DecisionCard | undefined {
   const p = player(state);
   if (!p || !free(state, p)) return undefined;
+  const court = pendingPlotCard(state); // story 039 : les complots de la cour passent avant les affaires du village
+  if (court) return court;
   const mine = affairsOf(state).filter(a => !a.later);
   const fin = mine.find(a => a.step === 'fin');
   if (fin) return affairCard(state, fin);
@@ -253,6 +256,7 @@ export function warnAffairDue(state: GameState): string | undefined {
 
 /** Met une carte de côté (« Plus tard ») ou la rouvre (Journal → Affaires). Le délai court toujours. */
 export function setAffairLater(state: GameState, affairId: string, later: boolean): void {
+  if (affairId === PLOT_CARD) { setPlotLater(state, later); return; }
   const a = (state.affairs ?? []).find(x => x.id === affairId);
   if (a) a.later = later || undefined;
 }
@@ -261,6 +265,7 @@ export function setAffairLater(state: GameState, affairId: string, later: boolea
 
 /** Le joueur tranche une carte. */
 export function chooseAffair(state: GameState, affairId: string, optionId: string): ActionResult {
+  if (affairId === PLOT_CARD) return choosePlot(state, optionId);
   const a = (state.affairs ?? []).find(x => x.id === affairId);
   if (!a || a.playerId !== state.playerId) return no('Cette affaire n’est plus d’actualité.');
   if (a.step === 'fin' && optionId === 'lu') { close(a); return ok('', 0); }
@@ -374,7 +379,7 @@ export function chooseAffair(state: GameState, affairId: string, optionId: strin
 
 /** Une ligne de Journal par affaire : où elle en est, ce qu'il faut faire, et où. */
 export function affairJournal(state: GameState): { id: string; title: string; status: string; hint?: string; done: boolean; later?: boolean; goId?: string }[] {
-  return affairsOf(state).slice().reverse().map(a => {
+  const rows = affairsOf(state).slice().reverse().map(a => {
     if (a.kind !== 'dette') return { id: a.id, ...momentJournal(state, a) };
     const giver = state.characters[a.giverId], target = state.characters[a.targetId], loan = loanOf(state, a);
     // une créance du joueur (story 016) : c'est lui le créancier
@@ -390,4 +395,5 @@ export function affairJournal(state: GameState): { id: string; title: string; st
       default: return { id: a.id, title, status: a.outcome ? (a.outcome.ok ? 'Réussie' : 'Manquée') : 'Close', hint: a.outcome?.text, done: true };
     }
   });
+  return [...plotJournal(state), ...rows];
 }

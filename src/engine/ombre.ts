@@ -16,6 +16,7 @@ import { toDate } from './time';
 import type { ActionResult, Character, GameState, Secret, SecretKind, Shadow } from './types';
 import { clamp, fullName, hasTrait, player, settlementIdOf } from './util';
 import { aLieu, deLieu } from './grammaire';
+import { overhearPlot } from './complots';
 
 /** Réglages de l'ombre. */
 export const OMBRE = {
@@ -158,12 +159,14 @@ export function tail(state: GameState, targetId: string): ActionResult {
     learnEvent(state, p.id, sec.id);
     file(secretFromEvent(state, sec.id));
   }
+  const court = overhearPlot(state, t.id); // story 039 : un seigneur filé peut livrer un complot
   finish(state, p, OMBRE.tailMinutes);
   const where = follow(state, p, t);
+  if (court && !found.length) return { ok: true, message: `Tu suis ${t.firstName} trois heures${where}.${court.replace('bien davantage', 'une conversation')}`, minutes: OMBRE.tailMinutes };
   if (!found.length) return { ok: true, message: `Tu suis ${t.firstName} trois heures${where} : ${elle ? 'elle' : 'il'} mène une vie sans histoire.`, minutes: OMBRE.tailMinutes };
   const what = found.map(s => KIND_LABEL[s.kind]).filter((x, i, a) => a.indexOf(x) === i).join(', ');
   const after = wantedFor(state, t.id) ? `Mais ${t.firstName} est déjà recherché${elle ? 'e' : ''} : personne ne paiera pour ses secrets.` : 'C’est dans ton dossier.';
-  return { ok: true, message: `Tu suis ${t.firstName} sans être vu${where} : ${what}. ${after}`, minutes: OMBRE.tailMinutes };
+  return { ok: true, message: `Tu suis ${t.firstName} sans être vu${where} : ${what}. ${after}${court}`, minutes: OMBRE.tailMinutes };
 }
 
 /**

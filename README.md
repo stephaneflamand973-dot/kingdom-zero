@@ -2740,6 +2740,19 @@ Fiche : `design/gdd/couronne.md`. Vérifié : 718 tests (33 nouveaux ; 54 mutati
 environ 400 d de voix ; la paix du roi supprime les guerres (2,1 → 0), la franchise baisse la grogne (37,7 → 31,5), et
 un roi qui lève la taille chaque saison n'est jamais réélu. Preuves : `production/qa/evidence/story-038-*.png`.
 
+## Les complots de la cour (story 039, 22 décembre)
+
+Une maison qui hait le roi peut **comploter** : elle rallie des alliés en secret et tente de le déposer six semaines
+plus tard. Tout se joue sur des cartes, une toutes les deux semaines, avec les chances écrites. **Roi**, tu entends des
+murmures : fais parler les gens, donne un festin ou double ta garde ; le nom trouvé, achète le chef ou accuse-le, puis
+juge-le (grâce, amende, terre). **Estimé d'un conjuré**, tu reçois une lettre sans sceau : jure, dénonce ou tais-toi.
+**Seigneur** d'une maison qui tient une terre, tu peux « Ourdir un complot » (onglet Pouvoir) et prendre la couronne.
+Perdre ne termine pas la partie : un roi renversé garde sa maison, un conjuré vaincu est recherché.
+
+Fiche : `design/gdd/complots.md`. Vérifié : 759 tests (37 nouveaux ; 50 mutations, toutes attrapées après le
+renforcement de 4 tests) ; `simulate.ts 1792 42` identique ; sans joueur, un complot tous les 2,6 ans, 2 réussis sur 14.
+Preuves : `production/qa/evidence/story-039-*.png`.
+
 ## Playtests
 
 Le jeu est aussi joué comme le ferait un humain (écran, souris, clavier), avec le skill « playtest-humain » :
@@ -2771,7 +2784,8 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
   - **C1** (gravité 3) : « Héloïse de Clairval, seigneur de la Maison de Clairval, est élu roi » devient « …, dame de la
     Maison de Clairval, est élue reine ». Corrigé et vu en jeu.
   - **C2** (gravité 3) : « fait Aélis Garnier bailli » devient « baillive » ; de même pour les nominations de la
-    reine, le refus « est déjà baillive » et le bouton « Nommer · baillive de Valcendre ». Corrigé et vu en jeu.
+    reine et le bouton « Nommer · baillive de Valcendre ». Corrigé et vu en jeu. Le refus « est déjà baillive » est
+    corrigé aussi, mais seulement testé.
   - **C3** (gravité 3) : les décrets d'une reine disaient « Le roi Aélis Garnier proclame la paix du roi » ; ils disent
     « La reine Aélis Garnier proclame la paix de la reine », et le bouton devient « Paix de la reine ». Corrigé et vu
     en jeu, sur téléphone et sur ordinateur.
@@ -2780,9 +2794,24 @@ nuit et propose ses corrections dans une pull request `playtest/…`.
     vu en jeu.
   - Gestes de casseur sans défaut : le double-clic sur un décret n'en rend qu'un (le second est refusé, les boutons
     se grisent) ; recharger la page juste après un décret le garde, sans erreur dans la console.
-  - **C5** (gravité 4, ouvert) : la reine peut se nommer elle-même baillive et se verser 10 d par semaine depuis le
-    trésor de sa maison. C'est permis par la règle (story 038) ; à trancher plus tard.
-  - Tests : 4 nouveaux (37 pour la couronne), vus en échec avant la correction ; simulation de 16 ans identique.
+  - **C5** (gravité 4) : la reine peut se nommer elle-même baillive. Elle n'est pas payée (la règle de la story 038 le
+    dit, le code aussi) : rien à trancher. Une première version de cette note disait l'inverse, à tort.
+  - Tests : 4 nouveaux (37 pour la couronne) : deux vus en échec avant la correction, un vérifié ensuite par mutation, et
+    un témoin au masculin qui n'avait pas à échouer ; simulation de 16 ans identique.
+
+- **22 décembre 2026, profil Méthodique, les complots de la cour (story 039)** : téléphone 390 × 844 (une boulangère
+  approchée, une reine menacée) et ordinateur 1280 × 1400 (une dame qui ourdit son complot et prend la couronne).
+  - **C1** (gravité 3) : la lettre voulait « déposer Guérin Delaval » sans dire qu'il est le roi. Corrigé et vu.
+  - **C2** (gravité 4) : « le coup est pour dans 5 semaines » devient « aura lieu dans 5 semaines ». Corrigé et vu.
+  - **C3** (gravité 3) : le complot était enterré sous 3 000 pixels ; il passe en tête de l'onglet Pouvoir. Corrigé et vu.
+  - **C4** (gravité 3) : la carte répétait la réponse donnée deux semaines plus tôt. Corrigé et vu.
+  - **C5, C6** (gravité 4) : le nom du chef était dit deux fois, et « de le juger » visait une dame. Corrigés et vus.
+  - **C7** (gravité 2, plus ancien que la story) : la touche V faisait passer le temps derrière une carte de décision
+    ouverte. Les raccourcis du jeu sont inactifs tant qu'une carte est à l'écran. Corrigé et vu.
+  - **C8** (gravité 3) : rien ne disait qu'un jugement remis à plus tard expire ; le Journal le dit. Corrigé, testé, non
+    revu en jeu.
+  - Points forts : le jugement de la reine, et la nuit du coup (72 % de chances, gagnée). Entre deux cartes de cour, la
+    vie du village continue (fête, dette, apprenti, prêt).
 
 ## État réel du développement
 

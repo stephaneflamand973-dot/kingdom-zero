@@ -14,7 +14,7 @@ import { lendForWar, PRET_GUERRE, warLoanRefusal, warLoanRemaining } from '../en
 import { activeCondotta, battlePay, companyMen, condottaRefusal, hireOutCompany } from '../engine';
 import { blackmail, blackmailable, blackmailPrice, blackmailRefusal, KIND_LABEL, playerSecrets, saleRefusal, secretSaleOffer, sellSecrets, tail, tailChance, tailRefusal } from '../engine';
 import { Crest } from './icons';
-import { CrownCampaign } from './Couronne';
+import { CrownCampaign, PlotTalk } from './Couronne';
 import { retireSampleIf, sampleErrorText, useSample, type SampleError } from './sample';
 import { useModal } from './a11y';
 import type { Game } from './useGame';
@@ -251,6 +251,7 @@ function LordRequests({ game, lordId, run }: { game: Game; lordId: string; run: 
       })()}
       <WarLoan game={game} lordId={lordId} run={run} />
       <CrownCampaign game={game} lordId={lordId} run={run} />
+      <PlotTalk game={game} lordId={lordId} run={run} />
     </>
   );
 }

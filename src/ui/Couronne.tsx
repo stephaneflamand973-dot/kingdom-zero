@@ -7,6 +7,7 @@ import {
   supportCandidate, supportRefusal, voteOf,
 } from '../engine';
 import { aLieu, bailliMot, leLieu } from '../engine';
+import { activePlot, plotCard, plotView, rallyChance, rallyLord, rallyRefusal, schemeRefusal, setPlotLater, startPlot } from '../engine';
 import type { Game } from './useGame';
 
 /** « 1 an et 3 semaines », « 5 semaines », « 4 jours ». */
@@ -33,6 +34,7 @@ export function Couronne({ game }: { game: Game }) {
           : <>{king ? 'Tu règnes' : <>Règne : <b>{fullName(v.king!)}</b>, {v.house?.name}</>}. Prochaine élection dans <b>{delay(v.daysToElection)}</b>.</>}
         {v.peaceDays > 0 && <> Paix {v.king?.sex === 'F' ? 'de la reine' : 'du roi'} : encore {v.peaceDays} jours.</>}
       </p>
+      {!plotView(state) && <Plot game={game} />}
       <p className="muted small">Les seigneurs des {v.electors.length} maisons qui tiennent une terre élisent le roi ; nul ne vote pour sa propre maison. Chacun pèse l’estime entre maisons, son estime pour le seigneur candidat, les terres du candidat ({COURONNE.landWeight} par terre) et l’argent reçu. Soutiens une maison : si elle l’emporte, son seigneur te fait {bailliMot(p)} de ta localité ({COURONNE.bailliPay} d par semaine, la grogne apaisée). Va voir les électeurs pour plaider sa cause ou acheter leur voix.</p>
       <ul className="rel-list">
         {v.candidates.map(c => {
@@ -65,6 +67,55 @@ export function Couronne({ game }: { game: Game }) {
       {!king && !v.interregnum && <p className="muted small">Quand {sire(v.king)} meurt ou perd sa maison, le trône reste vacant {COURONNE.interregnumDays / 7} semaines, puis les électeurs votent.</p>}
     </div>
   );
+}
+
+/** Story 039 : le complot en cours, s'il regarde le joueur (en tête de Pouvoir), ou le bouton pour en ourdir un. */
+export function Plot({ game }: { game: Game }) {
+  const { state, act } = game;
+  const v = plotView(state);
+  const why = schemeRefusal(state);
+  const leads = electorHouses(state).some(h => h.leaderId === state.playerId);
+  if (!v) {
+    if (!leads || playerIsKing(state) || !state.crown?.kingId) return null;
+    return (
+      <div className="plot-box">
+        <p className="small"><b>Prendre la couronne</b> sans attendre l’élection : six semaines pour rassembler des alliés, puis le coup de force. Si tu échoues, ta tête est mise à prix.</p>
+        <button className="btn sm" disabled={!!why} title={why} onClick={() => act(s => startPlot(s))}>Ourdir un complot</button>
+        {why && <p className="muted small">{why}</p>}
+      </div>
+    );
+  }
+  const mine = !!v.plot.role;
+  const chief = state.characters[v.plot.leaderId];
+  const a = mine ? v.odds.plot : v.odds.crown, b = mine ? v.odds.crown : v.odds.plot;
+  const chance = Math.round((mine ? v.odds.chance : 1 - v.odds.chance) * 100);
+  return (
+    <div className="plot-box">
+      <p className="small"><b>{v.plot.role === 'chef' ? 'Ton complot' : mine ? `Le complot de ${v.members[0].name.replace(/^Maison /, 'la Maison ')}` : 'On complote contre toi'}</b>
+        {v.full && <> · {v.daysLeft <= 7 ? 'le coup est pour lundi' : `le coup est dans ${v.daysLeft} jours`}</>}</p>
+      {v.full ? <>
+        <p className="small">Conjurés : {v.members.map(h => h.leaderId === state.playerId ? 'toi' : `${fullName(state.characters[h.leaderId!])} (${h.name})`).join(', ')}.
+          {v.loyal.length > 0 && <> Pour {mine ? 'le trône' : 'toi'} : {v.loyal.map(h => h.name).join(', ')}.</>}</p>
+        <div className="plot-bar" role="img" aria-label={`Tes chances : ${chance} %`}><span style={{ width: `${Math.round(a / (a + b || 1) * 100)}%` }} /></div>
+        <p className="small">{mine ? 'Vous' : 'Toi'} <b>{a}</b> · {mine ? (state.characters[v.plot.kingId]?.sex === 'F' ? 'la reine' : 'le roi') : chief?.firstName} <b>{b}</b> · environ <b>{chance} %</b> de chances pour {mine ? 'vous' : 'toi'}.</p>
+        {mine && <p className="muted small">Pour gagner un seigneur, va lui parler seul à seul : c’est plus sûr qu’un émissaire.</p>}
+      </> : <p className="muted small">Personne ne veut dire de nom. Fais parler les gens, ou suis toi-même un seigneur dont tu te méfies.</p>}
+      {v.plot.later && plotCard(state) && <button className="btn sm" onClick={() => act(s => { setPlotLater(s, false); return { ok: true, message: '', minutes: 0 }; })}>Reprendre la carte</button>}
+    </div>
+  );
+}
+
+/** Story 039 : dans le dialogue d'un seigneur, le gagner au complot. */
+export function PlotTalk({ game, lordId, run }: { game: Game; lordId: string; run: (fn: Parameters<Game['act']>[0]) => void }) {
+  const { state } = game;
+  const plot = activePlot(state);
+  const h = electorHouses(state).find(x => x.leaderId === lordId);
+  if (!plot?.role || !h || h.id === state.crown?.houseId || lordId === state.playerId || plot.members[0] === h.id) return null;
+  const why = rallyRefusal(state, lordId);
+  return (<>
+    <h3 className="dialog-sub">Le complot</h3>
+    <button className="btn ghost" disabled={!!why} title={why} onClick={() => run(s => rallyLord(s, lordId))}>Le mettre dans le secret<small>{why ?? `1 h · ${Math.round(rallyChance(state, plot, h, true) * 100)} % de chances · un refus peut délier les langues`}</small></button>
+  </>);
 }
 
 /** Les décrets du roi joueur. */

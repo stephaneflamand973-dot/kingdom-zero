@@ -18,10 +18,11 @@ import { ACTIVITY_COLOR } from './VillageMap';
 import { lifeJournal, openChapter, storyLog } from '../engine';
 import { OwnerPanel } from './LocationPanel';
 import { Sellswords } from './Sellswords';
-import { Couronne } from './Couronne';
+import { Couronne, Plot } from './Couronne';
 import type { Game } from './useGame';
 import { deLieu, leLieu, ouLieu, rangMot } from '../engine';
 import { warLoanRemaining, warLoans } from '../engine';
+import { plotView } from '../engine';
 import { activeCondotta, battlePay, COMPAGNIE, companyMen } from '../engine';
 import { KIND_LABEL, knowersOf, OMBRE, playerSecrets } from '../engine';
 import {
@@ -767,6 +768,7 @@ function Pouvoir({ state, game }: { state: GameState; game: Game }) {
   return (
     <div className="pouvoir">
       {myOrgs.length > 0 && <p className="goal">Ton rang : {myOrgs.map(o => `${rangMot(o.roles[p.id], p.sex)} ${deLieu(o.name)}`).join(', ')}</p>}
+      {plotView(state) && <Plot game={game} />}
       <h4>Tes hommes d’armes ({men.length}/{retinueCap(p, state)})</h4>
       {men.length === 0 && <p className="muted small">{houseOfPlayer(state) ? 'Ton escorte personnelle, payée de ta bourse (les soldats de ta maison se lèvent plus bas, dans « Garnison »). ' : ''}Aucun. Engage un adulte sans emploi qui habite la localité, présent au même endroit que toi (ouvre son dialogue), ou un mercenaire de passage à l’auberge : {RETINUE_BOUNTY} d de prime pour un habitant, puis {RETINUE_PAY} d par jour. Tes hommes te suivent, se battent à tes côtés et dissuadent les brigands. Un écuyer en mène quatre, un conseiller six.</p>}
       {men.length > 0 && <p className="muted small">Solde : {men.length * RETINUE_PAY} d par jour. Sans solde, ils s’en vont. En embuscade, ceux qui sont près de toi combattent avec toi.</p>}
